@@ -6925,6 +6925,24 @@ const block = (x,C)=>{
   return '';
 };
 
+/* после статьи: куда применить прочитанное, похожие статьи, поделиться */
+const AR_GO = {
+  nude:['Узнать свои цвета', "openColor()"], lash:['Макияж под форму глаз', "openMakeup()"], face:['Стрижка под форму лица', "openHair()"],
+  pro:['Подобрать уход для волос', "openHair()"], brush:['Макияж по вашей схеме', "openMakeup()"], hairtool:['Укладки по схемам', "openHair()"],
+  cloth:['Спасти любимую вещь', "openCare()"], lingerie:['Мой размер бра', "openBra()"]
+};
+Object.keys(AR_GO).forEach(k=>{ AR_GO[k] = [AR_GO[k]]; });
+AR_GO.nude.push(['Макияж по вашей схеме', "openMakeup()"]); AR_GO.lash.push(['Курс макияжа', "openCourses()"]);
+AR_GO.face.push(['Курс укладок', "openCourses()"]); AR_GO.brush.push(['Курс макияжа', "openCourses()"]);
+AR_GO.lingerie.push(['Капсула сезона', "openCapsule()"]); AR_GO.cloth.push(['Ревизия гардероба', "openTool('revision')"]);
+const AR_TOPIC = { nude:'face', lash:'face', brush:'face', face:'hair', pro:'hair', hairtool:'hair', cloth:'wear', lingerie:'wear' };
+const arRelated = C=>{ const same = ARTS.filter(x=>x.k!==C.k && AR_TOPIC[x.k]===AR_TOPIC[C.k]);
+  const rest = ARTS.filter(x=>x.k!==C.k && AR_TOPIC[x.k]!==AR_TOPIC[C.k] && !A.read[x.k]);
+  return same.concat(rest, ARTS.filter(x=>x.k!==C.k)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3); };
+window.artShare = async k=>{ const C = ARTS.find(x=>x.k===k); if(!C) return;
+  const url = location.origin + location.pathname + '#articles/' + k;
+  try{ if(navigator.share){ await navigator.share({ title: C.t, text: C.lead, url }); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(url); myToast('Ссылка на статью скопирована'); }catch(e){ myToast(url); } };
 /* время чтения считаем по тексту статьи (~180 слов в минуту), а не пишем на глаз */
 const arMin = C=>{ const w=(JSON.stringify(C).match(/[A-Za-zА-Яа-яЁё]{2,}/g)||[]).length; const m=Math.max(2, Math.round(w/180));
   const a=m%10, b=m%100; return m+' '+((a===1&&b!==11)?'минута':(a>=2&&a<=4&&(b<10||b>=20))?'минуты':'минут'); };
@@ -6944,6 +6962,10 @@ window.renderArts = ()=>{
     <div class="ar-head"><div class="ar-ic big">${C.ic}</div><div><span class="ar-min">${arMin(C)} чтения</span><h2>${C.t}</h2><p class="ar-lead">${C.lead}</p></div></div>
     <div class="ar-body">${C.body.map(x=>block(x,C)).join('')}</div>
     <div class="ar-end">Разбор собран по профессиональным источникам и ремесленной практике. Там, где доказательная база слабая, это отмечено прямо в тексте — чтобы вы знали, где факт, а где принятая в профессии привычка.</div>
+    ${(AR_GO[C.k]||[]).length?`<div class="ar-try"><div class="eyebrow">применить на себе</div><div class="ar-try-row">${AR_GO[C.k].map(g=>`<button class="btn primary" onclick="${g[1]}">${g[0]}</button>`).join('')}</div></div>`:''}
+    <div class="ar-share"><button class="btn ghost" onclick="artShare('${C.k}')">↗ Поделиться статьёй</button></div>
+    <div class="ar-more"><div class="eyebrow">читайте также</div><div class="ar-grid">${arRelated(C).map(R=>`<article class="ar-c" style="--a:${R.col[0]};--b:${R.col[1]}" onclick="artOpen('${R.k}');scrollTo({top:document.getElementById('arBox').getBoundingClientRect().top+scrollY-90})">
+      <div class="ar-c-top"><div class="ar-ic">${R.ic}</div><span class="ar-min">${arMin(R)}${A.read[R.k]?' · прочитано':''}</span></div><h3>${R.t}</h3><span class="ar-go">Читать →</span></article>`).join('')}</div></div>
     <div class="to-row" style="margin-top:16px"><button class="btn ghost" onclick="artBack()">← Все статьи</button><button class="btn ghost" onclick="openPro()">Лайфхаки от профессионалов →</button></div>
   </article>`;
   if(window.fxZone) fxZone(box);

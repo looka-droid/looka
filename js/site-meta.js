@@ -92,3 +92,26 @@ if(consent() === 'yes') loadYm();
 const start = ()=>{ syncTitle(); setTimeout(banner, 1200); };
 if(document.readyState !== 'loading') start(); else document.addEventListener('DOMContentLoaded', start);
 })();
+
+/* ===== «Что дальше»: в конце раздела — куда идти следующим шагом, чтобы не было тупиков ===== */
+(function(){
+  const N = {
+    braPage:   [['▦','Капсула сезона','14 вещей — 30 образов',"openCapsule()"],['❊','Уход за бельём и вещами','как стирать, чтобы служило годами',"openCare()"],['✦','Три образа','под фигуру и бюджет',"goQuiz()"]],
+    carePage:  [['✓','Ревизия гардероба','что есть → чего не хватает',"openTool('revision')"],['▣','Шкаф, который сам одевает','образ на сегодня из ваших вещей',"openWardrobe()"],['◠','Размер бра','две мерки — точный размер',"openBra()"]],
+    skinPage:  [['◉','Макияж по вашей схеме','14 шагов под ваши черты',"openMakeup()"],['✧','Красота на годы','что доказано работает, а что миф',"openGlow()"],['✆','Спросить консилиум','ответ по правилам профессионалов',"openPage('askPage')"]],
+    studioPage:[['✦','Три образа','готовые комплекты со ссылками',"goQuiz()"],['◐','Ваши 24 цвета','цветотип за 60 секунд',"openColor()"],['◇','Увидела — хочу так же','фото из Pinterest → под вас',"openLookRef()"]],
+    artPage:   [['◐','Ваши 24 цвета','какой нюд и какие оттенки ваши',"openColor()"],['◉','Макияж по вашей схеме','применить прочитанное на себе',"openMakeup()"],['▦','Курсы','брови, макияж, укладка — по шагам',"openCourses()"]],
+    coursePage:[['◉','Макияж по вашей схеме','отработать на своих чертах',"openMakeup()"],['✂','Стрижка и укладки','что идёт вашему лицу',"openHair()"],['❍','Статьи-разборы','как решают профессионалы',"openArts()"]],
+    glowPage:  [['☾','Кожа утро и вечер','рутина под ваш тип',"openSkin()"],['✂','Стрижка и укладки','по форме лица',"openHair()"],['✆','Спросить консилиум','любой вопрос о коже и волосах',"openPage('askPage')"]],
+    framesPage:[['✂','Стрижка под форму лица','и шесть укладок по схемам',"openHair()"],['◐','Ваши 24 цвета','металл и оправа в вашу палитру',"openColor()"],['◉','Макияж по вашей схеме','под форму глаз и лица',"openMakeup()"]]
+  };
+  const draw = ()=>{
+    document.querySelectorAll('.lk-next[data-next]').forEach(box=>{
+      if(box.dataset.done) return; const L = N[box.dataset.next]; if(!L) return;
+      box.innerHTML = '<div class="eyebrow">что дальше</div><div class="lk-next-row">' + L.map((x,i)=>
+        '<button class="lk-nx" style="--nx:' + ['#FF3EA5','#19D3F7','#A47BFF'][i%3] + '" onclick="' + x[3].replace(/"/g,'&quot;') + '"><i>' + x[0] + '</i><b>' + x[1] + '</b><span>' + x[2] + '</span><em>открыть →</em></button>').join('') + '</div>';
+      box.dataset.done = '1';
+    });
+  };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
+})();
