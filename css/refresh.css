@@ -180,3 +180,67 @@ html body details.faq[open]{border-color:rgba(255,140,205,.5) !important}
   .lk-st{grid-template-columns:1fr}
   .lk-fd{grid-template-columns:1fr;gap:16px;padding:22px;text-align:left}
 }
+
+/* ===== помощники и разделы: цвет каждого помощника на всей странице ===== */
+html body #toolPage .tl-hero{
+  background:
+    radial-gradient(520px 320px at 0% 0%, color-mix(in srgb, var(--t1,var(--tc,#19C6F7)) 42%, transparent), transparent 70%) padding-box,
+    radial-gradient(520px 320px at 100% 100%, color-mix(in srgb, var(--t2,#FF3EA5) 34%, transparent), transparent 70%) padding-box,
+    linear-gradient(135deg,#1A1530,#0F1220) padding-box,
+    linear-gradient(120deg, var(--t1,var(--tc,#19C6F7)), var(--t2,#FF3EA5)) border-box !important;
+  border-radius:26px !important;
+  box-shadow:0 24px 70px -20px color-mix(in srgb, var(--t1,var(--tc,#19C6F7)) 55%, transparent) !important;
+}
+html body #toolPage .tl-ic{
+  color:#fff !important; border:0 !important;
+  background:linear-gradient(135deg, var(--t1,var(--tc,#19C6F7)), var(--t2,#FF3EA5)) !important;
+  box-shadow:0 12px 34px -8px color-mix(in srgb, var(--t1,var(--tc,#19C6F7)) 80%, transparent), inset 0 0 0 1px rgba(255,255,255,.25) !important;
+}
+html body #toolPage .tl-eyebrow{color:color-mix(in srgb, var(--t1,var(--tc,#19C6F7)) 75%, #fff) !important}
+html body #toolPage .tool-panel{
+  border-radius:24px !important;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--t1,var(--tc,#19C6F7)) 16%, #0F1120), #10121D 55%, color-mix(in srgb, var(--t2,#FF3EA5) 10%, #10121D)) padding-box,
+    linear-gradient(120deg, color-mix(in srgb, var(--t1,var(--tc,#19C6F7)) 70%, transparent), rgba(255,255,255,.08) 50%, color-mix(in srgb, var(--t2,#FF3EA5) 60%, transparent)) border-box !important;
+}
+html body #toolPage .tool-panel .btn.primary{
+  background:linear-gradient(120deg, var(--t1,var(--tc,#19C6F7)), var(--t2,#FF3EA5)) !important; color:#0A0B12 !important;
+  box-shadow:0 10px 26px -10px color-mix(in srgb, var(--t1,var(--tc,#19C6F7)) 90%, transparent) !important;
+}
+/* сценарии: каждая карточка своего цвета */
+html body #tlCases .tl-case{border-radius:20px !important}
+html body #tlCases .tl-case:nth-child(4n+1){--tc:#FF3EA5}
+html body #tlCases .tl-case:nth-child(4n+2){--tc:#19D3F7}
+html body #tlCases .tl-case:nth-child(4n+3){--tc:#A47BFF}
+html body #tlCases .tl-case:nth-child(4n+4){--tc:#2EE59D}
+html body #tlCases .tl-case{
+  background:linear-gradient(160deg, color-mix(in srgb, var(--tc) 22%, #12131F), #11131D 70%) !important;
+  border:1px solid color-mix(in srgb, var(--tc) 45%, transparent) !important;
+}
+/* чек-лист и «почему работает» */
+html body #tlCheck{border-radius:22px !important;
+  background:linear-gradient(160deg, rgba(46,229,157,.14), rgba(25,211,247,.06) 60%, #10121D) !important;
+  border:1px solid rgba(46,229,157,.35) !important}
+html body #tlWhy .moat-item:nth-child(3n+1){--tc:#FFB547}
+html body #tlWhy .moat-item:nth-child(3n+2){--tc:#FF3EA5}
+html body #tlWhy .moat-item:nth-child(3n+3){--tc:#8B5CFF}
+html body #tlWhy .moat-item{border-radius:20px !important;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--tc) 20%, #12131F), #11131D 75%) padding-box,
+    linear-gradient(135deg, var(--tc), rgba(255,255,255,.06)) border-box !important}
+html body #tlWhy .moat-item b{color:var(--tc) !important}
+/* сетка помощников: цветные плитки */
+html body #toolGrid .tool{border-radius:20px !important;
+  background:linear-gradient(155deg, color-mix(in srgb, var(--tc,#19C6F7) 26%, #13142A), #11131D 72%) !important;
+  border:1px solid color-mix(in srgb, var(--tc,#19C6F7) 45%, transparent) !important}
+html body #toolGrid .tool:hover{box-shadow:0 18px 40px -14px color-mix(in srgb, var(--tc,#19C6F7) 70%, transparent) !important; transform:translateY(-3px)}
+html body #toolGrid .tool > i{color:var(--tc,#19C6F7) !important; text-shadow:0 0 18px color-mix(in srgb, var(--tc,#19C6F7) 80%, transparent)}
+html body #toolGrid .tool.soon{opacity:.72}
+/* карточки внутри разделов: лёгкий цветной отлив по кругу */
+html body .pageview .tp-card:nth-of-type(3n+1){--rf-a:#8B5CFF}
+html body .pageview .tp-card:nth-of-type(3n+2){--rf-a:#19D3F7}
+html body .pageview .tp-card:nth-of-type(3n+3){--rf-a:#FF3EA5}
+html body .pageview:not(#toolPage) .tp-card{background:linear-gradient(160deg, color-mix(in srgb, var(--rf-a,#8B5CFF) 14%, #12131F), #11131D 75%) !important;
+  border-color:color-mix(in srgb, var(--rf-a,#8B5CFF) 35%, transparent) !important; border-radius:18px}
+/* метка «ИИ · 1 подбор» в карточках разделов */
+html body .hub-card em.sub, html body .sub-col em.sub{color:#FFD36B !important; border:1px solid rgba(255,211,107,.45) !important; background:rgba(255,181,71,.1) !important}
+.sub-col em.sub{font-style:normal;font-size:10px;letter-spacing:1px;padding:5px 9px;border-radius:99px;white-space:nowrap}

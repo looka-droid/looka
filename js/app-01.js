@@ -41,6 +41,17 @@ const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
     try{
       const j = await r.clone().json();
       if(j && Array.isArray(j.content)) j.content.forEach(c => { if(c && typeof c.text === 'string') c.text = defang(c.text); });
+      /* Модель иногда обрывает JSON на середине (кончились токены) или заворачивает его в ```json.
+         Раньше каждая страница падала на JSON.parse и показывала «не получилось». Досклеиваем здесь,
+         один раз для всех разделов: страница получает целый JSON с тем, что успело прийти. */
+      if(j && Array.isArray(j.content)){
+        const txt = j.content.map(c => (c && c.text) || '').join('');
+        const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+        let whole = false; if(a >= 0 && b > a){ try{ JSON.parse(txt.slice(a, b + 1)); whole = true; }catch(e){} }
+        if(a >= 0 && !whole && typeof window.safeJson === 'function'){
+          try{ const fixed = window.safeJson(txt); if(fixed && typeof fixed === 'object') j.content = [{ type:'text', text: JSON.stringify(fixed) }]; }catch(e){}
+        }
+      }
       return new Response(JSON.stringify(j), { status: r.status, statusText: r.statusText, headers: r.headers });
     }catch(e){ return r; }
   };
@@ -135,6 +146,15 @@ const lkCleanVal = v => {
   return null;
 };
 window.lkCleanVal = lkCleanVal;
+/* Сохранённый город бывает испорчен (старые версии писали «undefined» вместо названия).
+   Такой город показывался как «📍 undefined», и погода не находилась. Чиним при загрузке. */
+(function(){ try{
+  const c = JSON.parse(localStorage.getItem('looka_city')||'null'); if(!c) return;
+  const bad = v => v == null || v === '' || String(v) === 'undefined' || String(v) === 'null';
+  const okNum = v => !bad(v) && isFinite(Number(v));
+  if(typeof c !== 'object' || bad(c.n) || typeof c.n !== 'string' || (c.lat != null && !okNum(c.lat)) || (c.lon != null && !okNum(c.lon)) || (okNum(c.lat) !== okNum(c.lon)))
+    localStorage.removeItem('looka_city');
+}catch(e){ try{ localStorage.removeItem('looka_city'); }catch(e2){} } })();
 /* ошибка для человека: понятным языком и без разметки */
 window.errPlain = e=>String(window.humanErr ? humanErr(e) : ((e && e.message) || e || 'Что-то пошло не так.'));
 window.errTxt = e=>String(window.humanErr ? humanErr(e) : ((e && e.message) || e || 'Что-то пошло не так.'))
@@ -1718,7 +1738,7 @@ window.statFacts = ()=>{
   try{ set('tool', live); }catch(e){}
   /* числа в тексте страниц: <span data-cnt="sect|free|tool|lesson" data-w="форма1|форма2|форма5"> */
   try{
-    let all=0, free=0; if(typeof GROUPS!=='undefined') GROUPS.forEach(g=>g.items.forEach(it=>{ all++; if(it[4]!=='PRO') free++; }));
+    let all=0, free=0; if(typeof GROUPS!=='undefined') GROUPS.forEach(g=>g.items.forEach(it=>{ all++; if(it[4]!=='PRO' && it[4]!=='подбор') free++; }));
     const N = { sect:all, free:free, tool:live, lesson:window.CR_LESSONS||0 };
     const word = (n, f)=>{ const w=f.split('|'), a=n%10, b=n%100; return (a===1&&b!==11)?w[0]:(a>=2&&a<=4&&(b<10||b>=20))?w[1]:w[2]; };
     document.querySelectorAll('[data-cnt]').forEach(e=>{ const n=N[e.dataset.cnt]; if(!(n>0)) return;
@@ -2374,7 +2394,7 @@ window.cpy = (txt, btn)=>{
 
 /* ===== город задаётся в трёх местах — храним его в одном и обновляем всё, что от него зависит ===== */
 window.citySet = async (name, lat, lon)=>{
-  if(!name) return null;
+  if(!name || String(name) === 'undefined') return null;
   let obj = { n:name, lat, lon };
   try{
     if(lat != null && lon != null && window.wxGet){
@@ -8326,9 +8346,9 @@ const GROUPS = [
   { t:'Что надеть', d:'от анкеты до вещей в корзине — без «нечего носить»', items:[
     ['✦','Три образа за две минуты','ответили на анкету — получили готовые комплекты со ссылками', "goQuiz()", 'бесплатно'],
     ['⌘','Стиль-ДНК','35 эстетик, посадки, характер, «никогда» — чтобы ИИ знал ваш вкус', 'openDna()', 'бесплатно'],
-    ['📷','Что не так с моим образом','фото в полный рост → что портит, одна замена, которая меняет всё', 'openLookCheck()', 'бесплатно'],
-    ['💎','Дорого за копейки','10 приёмов под вас и 5 вещей до 3 000 ₽, которые выглядят на 30 000', 'openRich()', 'бесплатно'],
-    ['🤍','Тело изменилось — что носить','похудела, поправилась, после родов: гардероб на сейчас, без стыда', 'openBodyShift()', 'бесплатно'],
+    ['📷','Что не так с моим образом','фото в полный рост → что портит, одна замена, которая меняет всё', 'openLookCheck()', 'подбор'],
+    ['💎','Дорого за копейки','10 приёмов под вас и 5 вещей до 3 000 ₽, которые выглядят на 30 000', 'openRich()', 'подбор'],
+    ['🤍','Тело изменилось — что носить','похудела, поправилась, после родов: гардероб на сейчас, без стыда', 'openBodyShift()', 'подбор'],
     ['◡','Обувь, которая ваша','лоферы, слингбэки, челси — что идёт росту и ногам, с картинками', 'openShoes()', 'бесплатно'],
     ['☼','Утро: что надеть сегодня','погода, ваш день и готовый образ из своих вещей — плюс напоминание в Telegram', 'openMorning()', 'бесплатно'],
     ['◖','Лень-режим','решает за вас: один образ, готовая корзина, сборы на событие по минутам', 'openLazy()', 'бесплатно'],
@@ -8368,7 +8388,7 @@ const GROUPS = [
 const PROK = { 'openStudio()':'studio', 'openLookRef()':'lookref', 'openHairLab()':'hair', "openPage('passPage')":'pass', "openPage('colorPage')":'board' };
 const card = (h,i)=>{ const pro=h[4]==='PRO';
   const act = pro ? 'gate('+JSON.stringify(h[3]).replace(/"/g,'&quot;')+','+JSON.stringify(h[1]).replace(/"/g,'&quot;')+','+JSON.stringify(PROK[h[3]]||'').replace(/"/g,'&quot;')+')' : h[3];
-  return `<button class="hub-card pop ${pro?'is-pro':''}" style="animation-delay:${(i*0.05).toFixed(2)}s" onclick="${act.replace(/"/g,'&quot;')}"><i>${h[0]}</i><b>${h[1]}</b><span>${h[2]}</span><em class="${pro?'pro':'free'}">${pro?'PRO · ваше фото':'бесплатно'}</em></button>`; };
+  return `<button class="hub-card pop ${pro?'is-pro':''}" style="animation-delay:${(i*0.05).toFixed(2)}s" onclick="${act.replace(/"/g,'&quot;')}"><i>${h[0]}</i><b>${h[1]}</b><span>${h[2]}</span><em class="${pro?'pro':(h[4]==='подбор'?'sub':'free')}">${pro?'PRO · ваше фото':(h[4]==='подбор'?'ИИ · 1 подбор':'бесплатно')}</em></button>`; };
 const SEARCH_CARD = `
   <div class="hub-search">
     <div class="hs-ic">⌕</div>
@@ -13177,9 +13197,9 @@ window.dnaPhotos = async ()=>{
   /* слово склоняем по числу: 1 раздел, 2 раздела, 5 разделов */
   const secW = n => { const a=n%10, b=n%100;
     return (a===1 && b!==11) ? 'раздел' : (a>=2 && a<=4 && (b<10 || b>=20)) ? 'раздела' : 'разделов'; };
-  if(s && typeof GROUPS!=='undefined'){ const free=[], paid=[]; GROUPS.forEach(g=>g.items.forEach(it=>(it[4]==='PRO'?paid:free).push(it)));
-    const li=(it,lock)=>`<li onclick="${lock?('gate('+JSON.stringify(it[3]).replace(/"/g,'&quot;')+','+JSON.stringify(it[1]).replace(/"/g,'&quot;')+')'):it[3].replace(/"/g,'&quot;')}"><i>${it[0]}</i><div><b>${it[1]}</b><span>${it[2]}</span></div>${lock?'<em class="pro">PRO</em>':'<em>✓</em>'}</li>`;
-    s.innerHTML=`<div class="sub-col free"><div class="sub-h"><b>Бесплатно и без лимитов</b><span>${free.length} ${secW(free.length)}: всё, что можно рассказать о вас словами и схемами — без входа, без карты, сколько угодно раз</span></div><ul>${free.map(it=>li(it,false)).join('')}</ul></div>
+  if(s && typeof GROUPS!=='undefined'){ const free=[], paid=[]; GROUPS.forEach(g=>g.items.forEach(it=>(it[4]==='PRO'?paid:free).push(it))); const freeN=free.filter(it=>it[4]!=='подбор').length;
+    const li=(it,lock)=>`<li onclick="${lock?('gate('+JSON.stringify(it[3]).replace(/"/g,'&quot;')+','+JSON.stringify(it[1]).replace(/"/g,'&quot;')+')'):it[3].replace(/"/g,'&quot;')}"><i>${it[0]}</i><div><b>${it[1]}</b><span>${it[2]}</span></div>${lock?'<em class="pro">PRO</em>':(it[4]==='подбор'?'<em class="sub">подбор</em>':'<em>✓</em>')}</li>`;
+    s.innerHTML=`<div class="sub-col free"><div class="sub-h"><b>Бесплатно и без лимитов</b><span>${freeN} ${secW(freeN)}: всё, что можно рассказать о вас словами и схемами — без входа, без карты, сколько угодно раз</span></div><ul>${free.map(it=>li(it,false)).join('')}</ul></div>
       <div class="sub-col paid"><div class="sub-h"><b>PRO · где ИИ работает с вашим фото</b><span>${paid.length} ${secW(paid.length)}, в которых вы видите себя: другой цвет волос, другой образ, личные доски разбора. Первая примерка — бесплатно</span></div><ul>${paid.map(it=>li(it,!(window.hasAccess&&hasAccess()))).join('')}<li onclick="openPage('myPage')"><i>✈</i><div><b>Находки под ваш стиль</b><span>новые магазины и средства — в Telegram</span></div><em class="${(window.hasAccess&&hasAccess())?'':'pro'}">${(window.hasAccess&&hasAccess())?'✓':'PRO'}</em></li></ul></div>`; }
   const pl=document.getElementById('subPlans');
   if(pl && window.PLANS){ pl.innerHTML=`<div class="plans">${Object.entries(PLANS).map(([k,v])=>`<button class="plan ${k===(window.curPlan||'big')?'on':''}" data-plan="${k}" onclick="pickPlan('${k}');openPay()"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT&&PLAN_HINT[k])||''}</span><em>навсегда ваши</em></button>`).join('')}</div><div class="pay-safe">
