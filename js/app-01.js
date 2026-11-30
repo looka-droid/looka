@@ -32,11 +32,24 @@ const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
     return x.indexOf(base) === 0 && /\/(ai|tryon)(\?|$)/.test(x.slice(base.length)); }catch(e){ return false; } };
   const token = () => { try{ return (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token || ''; }catch(e){ return ''; } };
   const orig = window.fetch.bind(window);
+  /* Ответ ИИ выводится в разметку во многих разделах, а модель читает чужие фото и страницы —
+     её можно уговорить вернуть HTML. Знаки < и > в тексте ответа заменяем на похожие безопасные. */
+  const isAi = u => { try{ const x = String(u && u.url ? u.url : u); return /\/ai(\?|$)/.test(x.slice(base.length)); }catch(e){ return false; } };
+  const defang = s => String(s).replace(/</g, '‹').replace(/>/g, '›');
+  const cleanAi = async r => {
+    if(!r.ok || !/json/i.test(r.headers.get('content-type') || '')) return r;
+    try{
+      const j = await r.clone().json();
+      if(j && Array.isArray(j.content)) j.content.forEach(c => { if(c && typeof c.text === 'string') c.text = defang(c.text); });
+      return new Response(JSON.stringify(j), { status: r.status, statusText: r.statusText, headers: r.headers });
+    }catch(e){ return r; }
+  };
   window.fetch = function(u, o){
     if(mine(u)){
       const t = token();
       if(t){ o = Object.assign({}, o||{});
         o.headers = Object.assign({}, o.headers||{}, { Authorization: 'Bearer ' + t }); }
+      if(isAi(u)) return orig(u, o).then(cleanAi);
     }
     return orig(u, o);
   };
@@ -111,6 +124,18 @@ const S = {
   never:[]   /* стоп-лист: что человек не носит ни при каких условиях */
 };
 window.S = S;   /* профиль нужен бьюти-разборам: они читают window.S */
+/* Значения анкеты приходят и из чужих ссылок (#p=), и выводятся в разметку без экранирования.
+   Пропускаем только числа и короткий текст без символов разметки — иначе ссылка выполняет код. */
+const lkCleanStr = v => (typeof v === 'string' && v.length <= 80 && !/[<>"'`&\\\u0000-\u001f]/.test(v)) ? v : null;
+const lkCleanVal = v => {
+  if(v === null || typeof v === 'boolean') return v;
+  if(typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if(typeof v === 'string') return lkCleanStr(v);
+  if(Array.isArray(v)) return v.slice(0, 40).map(lkCleanStr).filter(x => x !== null);
+  return null;
+};
+window.lkCleanVal = lkCleanVal;
+window.lkEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Куда реально уходят клиентки: считаем магазин и раздел, без имени вещи и без пользователя.
    Нужно, чтобы решать про бренды и площадки по поведению, а не по комментариям под видео. */
 (function(){
@@ -474,7 +499,7 @@ window.wxGet = async (url)=>{
   }
 };
 window.saveLS =window.saveLS = ()=>{ try{ const o = Object.assign({}, S); delete o.photo; localStorage.setItem('looka_profile', JSON.stringify(o)); }catch(e){} };
-window.loadLS = ()=>{ try{ const o = JSON.parse(localStorage.getItem('looka_profile')||'null'); if(o && typeof o==='object'){ delete o.gender; Object.keys(o).forEach(k=>{ if(k in S && k!=='photo') S[k]=o[k]; }); return true; } }catch(e){} return false; };
+window.loadLS = ()=>{ try{ const o = JSON.parse(localStorage.getItem('looka_profile')||'null'); if(o && typeof o==='object'){ delete o.gender; Object.keys(o).forEach(k=>{ if(k in S && k!=='photo'){ const v = lkCleanVal(o[k]); if(v !== null || o[k] === null) S[k] = v; } }); return true; } }catch(e){} return false; };
 
 window.pick = (k,v)=>{ S[k]=v; if(k==='gender'){S.figure=null;S.clothSize=null;S.shoeSize=null; if(window.updateModelPhoto) updateModelPhoto();} renderStep(); drawAvatar(); saveLS(); qzHop(); };
 /* ответили на единственный вопрос шага — переходим дальше сами */
@@ -3906,10 +3931,12 @@ window.shareProfile = async ()=>{
   const m = location.hash.match(/^#p=(.+)$/); if(!m) return;
   try{
     const pack = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-    if(pack && pack.s){ Object.keys(pack.s).forEach(k=>{ if(k in S && k!=='photo') S[k]=pack.s[k]; }); saveLS();
-      if(pack.b){ if(pack.b.style) B.style = pack.b.style; if(pack.b.budget) B.budget = pack.b.budget; if(pack.b.skin) B.skin = pack.b.skin; }
-      if(pack.r && REGIONS[pack.r]){ REGION = pack.r; try{ localStorage.setItem('looka_region', pack.r); }catch(e){} if(window.regBtnDraw) regBtnDraw(); }
-      if(pack.c){ try{ localStorage.setItem('looka_city', JSON.stringify(pack.c)); }catch(e){} }
+    if(pack && pack.s && typeof pack.s === 'object'){ Object.keys(pack.s).forEach(k=>{ if(Object.prototype.hasOwnProperty.call(S, k) && k!=='photo'){ const v = lkCleanVal(pack.s[k]); if(v !== null || pack.s[k] === null) S[k] = v; } }); saveLS();
+      if(pack.b){ ['style','budget','skin'].forEach(k=>{ const v = lkCleanStr(pack.b[k]); if(v) B[k] = v; }); }
+      if(typeof pack.r === 'string' && Object.prototype.hasOwnProperty.call(REGIONS, pack.r)){ REGION = pack.r; try{ localStorage.setItem('looka_region', pack.r); }catch(e){} if(window.regBtnDraw) regBtnDraw(); }
+      if(pack.c && typeof pack.c === 'object' && !Array.isArray(pack.c)){
+        const c = {}; Object.keys(pack.c).slice(0, 12).forEach(k=>{ if(/^\w{1,20}$/.test(k)){ const v = lkCleanVal(pack.c[k]); if(v !== null && !Array.isArray(v)) c[k] = v; } });
+        try{ localStorage.setItem('looka_city', JSON.stringify(c)); }catch(e){} }
       history.replaceState(null,'',location.pathname+location.search);
       setTimeout(()=>{ try{ renderStep(); drawAvatar(); if(window.updateModelPhoto) updateModelPhoto(); }catch(e){} myToast('Профиль перенесён — всё на месте'); }, 300);
     }
@@ -6297,11 +6324,11 @@ function drawInbox(){
   if(!INBOX.length){ el.innerHTML = inbHint(`<div class="wd-inb-go"><button class="btn ghost" onclick="findsLinkTg()">Подключить Telegram</button><span>пока здесь пусто — пришлите боту первую ссылку</span></div>`); return; }
   el.innerHTML = `<div class="wd-inb live">
     <div class="wd-inb-h"><div><span class="wd-inb-k">✈ пришло из telegram</span><h4>${INBOX.length} вещ${INBOX.length===1?'ь ждёт':INBOX.length<5?'и ждут':'ей ждут'} добавления</h4></div><button class="wd-more" onclick="wdInboxClear()">очистить всё</button></div>
-    ${INBOX.map((x,i)=>`<div class="wd-inb-i"><span class="wd-inb-n2">${i+1}</span><div class="wd-inb-b"><b>${x.brand?x.brand+' · ':''}${x.name}</b><span>${[x.price?x.price.toLocaleString('ru-RU')+' ₽':'', (x.colors&&x.colors[0])||'', x.shop||''].filter(Boolean).join(' · ')}</span></div><button class="btn ghost" onclick="wdInboxTake('${x.nm}')">Добавить →</button></div>`).join('')}
+    ${INBOX.map((x,i)=>`<div class="wd-inb-i"><span class="wd-inb-n2">${i+1}</span><div class="wd-inb-b"><b>${x.brand?lkEsc(x.brand)+' · ':''}${lkEsc(x.name)}</b><span>${[x.price?(+x.price||0).toLocaleString('ru-RU')+' ₽':'', (x.colors&&x.colors[0])||'', x.shop||''].filter(Boolean).map(lkEsc).join(' · ')}</span></div><button class="btn ghost" onclick="wdInboxTake('${lkEsc(String(x.nm).replace(/[^\w-]/g,''))}')">Добавить →</button></div>`).join('')}
     <div class="wd-inb-n">Нажмите «добавить» — название, бренд и цена подставятся в форму ниже, останется выбрать цвет и размер.</div></div>`;
 }
 window.wdInboxTake = nm=>{
-  const x = INBOX.find(i=>i.nm===nm); if(!x) return;
+  const x = INBOX.find(i=>i.nm===nm || String(i.nm).replace(/[^\w-]/g,'')===nm); if(!x) return;
   N.name = (x.brand?x.brand+' · ':'')+x.name; N.brand=x.brand||''; N.nm=x.nm;
   if(x.price) N.price = String(x.price);
   const c = (x.colors||[]).map(v=>COLORS.find(cc=>v.includes(cc[0]))).find(Boolean); if(c) N.color=c[0];
@@ -6346,7 +6373,7 @@ window.wdFind = async ()=>{
     }
     renderAdd();
     const st2 = document.getElementById('wdNmSt');
-    if(st2) st2.innerHTML = '<span class="wd-find-ok">✓ подтянула'+(j.shop?' с '+j.shop:'')+': '+(j.brand?j.brand+' · ':'')+j.name.slice(0,70)+(j.price?' · '+j.price.toLocaleString('ru-RU')+' ₽':'')+'</span>';
+    if(st2) st2.innerHTML = '<span class="wd-find-ok">✓ подтянула'+(j.shop?' с '+lkEsc(j.shop):'')+': '+(j.brand?lkEsc(j.brand)+' · ':'')+lkEsc(String(j.name).slice(0,70))+(j.price?' · '+(+j.price||0).toLocaleString('ru-RU')+' ₽':'')+'</span>';
   }catch(e){
     const st3 = document.getElementById('wdNmSt');
     if(st3) st3.innerHTML = '<span class="wd-find-no">'+e.message+'</span>';
@@ -6357,8 +6384,10 @@ window.wdAdd = ()=>{
   if(!N.sub||!N.color) return;
   if(W.items.length>=200){ myToast('Гардероб полон: 200 вещей — удалите то, что не носите'); return; }
   const cat = CAT_OF(N.big, N.sub);
-  W.items.push({ id:W.seq++, cat, sub:N.sub, name:(N.name||'').trim()||matName(N.sub,N.mat), color:N.color, size:N.size||'', mat:N.mat||'',
-    warm:N.warm, form:N.form, price:N.price?+N.price:'', nm:N.nm||'', worn:0, last:null, photo:null });
+  /* название часто приходит с чужого сайта (импорт по ссылке) — символы разметки не храним */
+  const safeName = String(N.name||'').replace(/[<>"'`\\]/g,'').trim().slice(0,120);
+  W.items.push({ id:W.seq++, cat, sub:N.sub, name:safeName||matName(N.sub,N.mat), color:N.color, size:N.size||'', mat:N.mat||'',
+    warm:N.warm, form:N.form, price:N.price?(+N.price||''):'', nm:String(N.nm||'').replace(/[^\w-]/g,''), worn:0, last:null, photo:null });
   try{ save(); }catch(e){ myToast('Память телефона заполнена — удалите что-то из гардероба'); W.items.pop(); return; }
   const added = N.name||N.sub;
   wdReset(); renderWardrobe(); myToast('Добавлено: '+added);
@@ -6420,17 +6449,17 @@ function renderAdd(){
 }
 window.wdWash = id=>{ const it = W.items.find(i=>i.id===id); if(!it) return; it.wash = !it.wash; save(); wdRefresh(); myToast(it.wash ? (it.name||it.cat)+' — в стирке' : (it.name||it.cat)+' снова в строю'); };
 const E = { id:null };
-window.wdEditField = (k,v)=>{ const it = W.items.find(i=>i.id===E.id); if(it){ it[k]=v; drawEdit(); } };
+window.wdEditField = (k,v)=>{ const it = W.items.find(i=>i.id===E.id); if(it){ it[k]= k==='name' ? String(v).replace(/[<>"'`\\]/g,'').slice(0,120) : v; drawEdit(); } };
 window.wdEditPick = (k,v)=>{ const it = W.items.find(i=>i.id===E.id); if(it){ it[k]=v; drawEdit(); } };
 function drawEdit(){
   const it = W.items.find(i=>i.id===E.id); const ov = document.getElementById('wdEdOv'); if(!it||!ov) return;
   ov.innerHTML = `<div class="to-box" style="width:min(560px,100%)"><button class="to-x" onclick="wdEditClose()">✕</button>
-    <div class="eyebrow">гардероб · правка</div><h3>${it.name||it.cat}</h3>
+    <div class="eyebrow">гардероб · правка</div><h3>${lkEsc(it.name||it.cat)}</h3>
     ${HUB.grp('Что это', HUB.chips(it,'cat',CATS,{pick:'wdEditPick'}))}
     ${HUB.grp('Цвет', HUB.chips(it,'color',COLORS.map(c=>c[0]),{colored:COLORS,pick:'wdEditPick'}))}
     ${HUB.grp('Из чего', HUB.chips(it,'mat',MATS,{pick:'wdEditPick'}))}
     <div class="wd-two">${HUB.grp('Сезон', HUB.chips(it,'warm',WARM,{pick:'wdEditPick'}))}${HUB.grp('Формат', HUB.chips(it,'form',FORM,{pick:'wdEditPick'}))}</div>
-    <div class="wd-two"><input class="ev-date" placeholder="Название" value="${(it.name||'').replace(/"/g,'&quot;')}" oninput="wdEditField('name',this.value)"><input class="ev-date" type="number" placeholder="Цена, ₽" value="${it.price||''}" oninput="wdEditField('price',this.value)"></div>
+    <div class="wd-two"><input class="ev-date" placeholder="Название" value="${lkEsc(it.name||'')}" oninput="wdEditField('name',this.value)"><input class="ev-date" type="number" placeholder="Цена, ₽" value="${+it.price||''}" oninput="wdEditField('price',this.value)"></div>
     <div class="to-row"><button class="btn primary" onclick="wdEditSave()">Сохранить</button><button class="btn ghost" onclick="wdWash(${it.id});wdEditClose()">${it.wash?'Вернуть из стирки':'В стирку'}</button><button class="btn ghost" onclick="if(confirm('Удалить вещь из гардероба?')){wdDel(${it.id});wdEditClose();}">Удалить</button></div>
   </div>`;
 }
@@ -6445,6 +6474,11 @@ window.wdEditClose = ()=>{ const ov=document.getElementById('wdEdOv'); if(ov) ov
 function wdRefresh(){ try{ if(document.getElementById('wdBox')) renderWardrobe(); }catch(e){} try{ if(window.renderMorning) renderMorning(); }catch(e){} }
 window.wdRefresh = wdRefresh;
 window.openWardrobe = ()=>{ openPage('wardrobePage'); renderAdd(); renderWardrobe(); wdInboxLoad(); };
+/* по прямой ссылке, «назад» и обновлению раздел открывается через openPage — форму рисуем и тогда */
+(function(){ const o = window.openPage; if(typeof o !== 'function') return;
+  window.openPage = function(id){ const r = o.apply(this, arguments);
+    if(id === 'wardrobePage'){ try{ renderAdd(); renderWardrobe(); wdInboxLoad(); }catch(e){} }
+    return r; }; })();
 window.renderWardrobe = renderWardrobe;
 window.WD = { items:()=>W.items, save, outfits, weather, tempBand, itemCard, hex, CATS, COLORS, WARM, FORM, gaps };
 })();
@@ -11600,24 +11634,29 @@ window.giftShare=async()=>{ const sz=sizes(); const A=(()=>{ try{ return JSON.pa
     G.id=j.id; HUB.save('looka_gift',G); const link=siteUrl()+'#gift='+j.id; try{ await navigator.clipboard.writeText(link); }catch(e){} myToast('Ссылка скопирована — отправьте тем, кто дарит'); renderGift(); if(window.lifeHearts) lifeHearts(document.getElementById('giftBox')); }
   catch(e){ myToast('Не получилось: '+e.message); } };
 /* публичная карточка */
+/* Карточки подарка и голосования видят чужие люди по ссылке, а пишет их кто угодно —
+   всё, что пришло с сервера, выводим только экранированным. */
+const pubEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pubImg = v => (typeof v === 'string' && /^(data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+|https:\/\/[^\s"'<>]+)$/.test(v)) ? v : '';
+const pubArr = a => Array.isArray(a) ? a : [];
 window.giftView=async id=>{ let ov=document.getElementById('pubOv'); if(!ov){ ov=document.createElement('div'); ov.id='pubOv'; ov.className='au-ov'; document.body.appendChild(ov); }
   ov.innerHTML=`<div class="au-box pub-box"><div class="au-aura"></div><div class="au-in"><div class="tip">Загружаю…</div></div></div>`; ov.classList.add('open'); document.body.style.overflow='hidden';
   try{ const r=await fetch(api('/gift/'+id)); const c=await r.json(); if(!r.ok) throw new Error(c.error||'нет карточки');
     ov.innerHTML=`<div class="au-box pub-box"><div class="au-aura"></div><button class="au-x" onclick="pubClose()">✕</button><div class="au-in">
-      <div class="au-mark">🎁</div><div class="cs-k">ПОДСКАЗКА ОТ LOOKA</div><h3>${c.name?c.name+' сама написала, что ей подарить':'Что подарить'}</h3>
+      <div class="au-mark">🎁</div><div class="cs-k">ПОДСКАЗКА ОТ LOOKA</div><h3>${c.name?pubEsc(c.name)+' сама написала, что ей подарить':'Что подарить'}</h3>
       <div class="gf-rule">Три правила: берите из зелёного списка · ничего из красного · сомневаетесь — сертификат, она выберет сама.</div>
-      ${c.budget?`<div class="gf-bud"><small>на какую сумму ориентироваться</small><b>${c.budget}</b></div>`:''}
-      ${c.wish.length?`<div class="cs-k gf-yes">БЕРИТЕ ОТСЮДА — ЭТО ОНА ХОЧЕТ</div><div class="chips">${c.wish.map(x=>`<span class="chip on">${x}</span>`).join('')}</div>`:''}
-      ${c.no.length?`<div class="cs-k gf-no">ЭТО НЕ ДАРИТЬ</div><div class="chips gf-nochips">${c.no.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`:''}
-      ${c.shops.length?`<div class="cs-k" style="margin-top:14px">ГДЕ ЭТО ИСКАТЬ</div><div class="tip">${c.shops.join(' · ')}</div>`:''}
-      ${[c.sizes.clothes,c.sizes.shoes,c.sizes.bra,c.sizes.height].some(Boolean)?`<div class="cs-k" style="margin-top:14px">ЕСЛИ ВСЁ-ТАКИ ОДЕЖДА — ЕЁ РАЗМЕРЫ</div>
-      <div class="gift-sizes">${[['одежда',c.sizes.clothes],['обувь',c.sizes.shoes],['бра',c.sizes.bra],['рост',c.sizes.height]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div>`:''}
-      ${c.colors&&c.colors.length?`<div class="cs-k" style="margin-top:14px">ЕЁ ЦВЕТА</div><div class="tip" style="margin-bottom:6px">Если выбираете вещь, украшение или букет — эти оттенки ей идут. Остальные лучше не брать.</div><div class="chips">${c.colors.map(x=>`<span class="chip on">${x}</span>`).join('')}</div>`:''}
-      ${c.note?`<div class="lf-say" style="margin-top:14px;font-size:15px">«${c.note}»</div>`:''}
+      ${c.budget?`<div class="gf-bud"><small>на какую сумму ориентироваться</small><b>${pubEsc(c.budget)}</b></div>`:''}
+      ${pubArr(c.wish).length?`<div class="cs-k gf-yes">БЕРИТЕ ОТСЮДА — ЭТО ОНА ХОЧЕТ</div><div class="chips">${pubArr(c.wish).map(x=>`<span class="chip on">${pubEsc(x)}</span>`).join('')}</div>`:''}
+      ${pubArr(c.no).length?`<div class="cs-k gf-no">ЭТО НЕ ДАРИТЬ</div><div class="chips gf-nochips">${pubArr(c.no).map(x=>`<span class="chip">${pubEsc(x)}</span>`).join('')}</div>`:''}
+      ${pubArr(c.shops).length?`<div class="cs-k" style="margin-top:14px">ГДЕ ЭТО ИСКАТЬ</div><div class="tip">${pubArr(c.shops).map(pubEsc).join(' · ')}</div>`:''}
+      ${(c.sizes=c.sizes||{}),[c.sizes.clothes,c.sizes.shoes,c.sizes.bra,c.sizes.height].some(Boolean)?`<div class="cs-k" style="margin-top:14px">ЕСЛИ ВСЁ-ТАКИ ОДЕЖДА — ЕЁ РАЗМЕРЫ</div>
+      <div class="gift-sizes">${[['одежда',c.sizes.clothes],['обувь',c.sizes.shoes],['бра',c.sizes.bra],['рост',c.sizes.height]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${pubEsc(x[1])}</b></div>`).join('')}</div>`:''}
+      ${c.colors&&c.colors.length?`<div class="cs-k" style="margin-top:14px">ЕЁ ЦВЕТА</div><div class="tip" style="margin-bottom:6px">Если выбираете вещь, украшение или букет — эти оттенки ей идут. Остальные лучше не брать.</div><div class="chips">${pubArr(c.colors).map(x=>`<span class="chip on">${pubEsc(x)}</span>`).join('')}</div>`:''}
+      ${c.note?`<div class="lf-say" style="margin-top:14px;font-size:15px">«${pubEsc(c.note)}»</div>`:''}
       <div class="to-row" style="margin-top:14px"><button class="btn primary" onclick="pubClose();openPage('giftPage')">🎁 Подарить LOOKA</button><button class="btn ghost" onclick="pubClose()">Закрыть</button></div>
       <div class="b-priv">Сделано в LOOKA — сервисе, который знает её стиль. Хотите такую же подсказку для себя? Это бесплатно.</div>
     </div></div>`; }
-  catch(e){ ov.querySelector('.au-in').innerHTML='<div class="tip">'+e.message+'</div><button class="btn ghost" onclick="pubClose()">Закрыть</button>'; } };
+  catch(e){ ov.querySelector('.au-in').innerHTML='<div class="tip">'+pubEsc(e.message)+'</div><button class="btn ghost" onclick="pubClose()">Закрыть</button>'; } };
 window.pubClose=()=>{ const o=document.getElementById('pubOv'); if(o){ o.classList.remove('open'); document.body.style.overflow=''; } if(location.hash.startsWith('#gift=')||location.hash.startsWith('#vote=')) history.replaceState(null,'',location.pathname); };
 
 /* --- оценит подруга --- */
@@ -11629,19 +11668,19 @@ window.voteNight=m=>{ try{ const N=JSON.parse(localStorage.getItem('looka_night'
 window.voteView=async id=>{ let ov=document.getElementById('pubOv'); if(!ov){ ov=document.createElement('div'); ov.id='pubOv'; ov.className='au-ov'; document.body.appendChild(ov); }
   ov.innerHTML=`<div class="au-box pub-box"><div class="au-aura"></div><div class="au-in"><div class="tip">Загружаю…</div></div></div>`; ov.classList.add('open'); document.body.style.overflow='hidden';
   const draw=(v,done)=>{ ov.innerHTML=`<div class="au-box pub-box"><div class="au-aura"></div><button class="au-x" onclick="pubClose()">✕</button><div class="au-in">
-      <div class="au-mark">👗</div><div class="cs-k">ПОДРУГА ПРОСИТ ОЦЕНИТЬ</div><h3>${v.q}</h3>
-      ${v.photo?`<img src="${v.photo}" class="vote-ph" alt="">`:''}<ul class="vote-items">${v.items.map(x=>`<li>${x}</li>`).join('')}</ul>
-      ${done?`<div class="lf-say">Спасибо! Сейчас: 👍 ${v.up} · 👎 ${v.down}</div>`:`<div class="vote-btns"><button class="btn primary" onclick="voteSend('${v.id}','up')">👍 Огонь</button><button class="btn ghost" onclick="voteSend('${v.id}','down')">👎 Не то</button></div><input class="acc-in" id="voteMsg" placeholder="пара слов, если хочется" style="margin-top:10px">`}
+      <div class="au-mark">👗</div><div class="cs-k">ПОДРУГА ПРОСИТ ОЦЕНИТЬ</div><h3>${pubEsc(v.q)}</h3>
+      ${pubImg(v.photo)?`<img src="${pubEsc(pubImg(v.photo))}" class="vote-ph" alt="">`:''}<ul class="vote-items">${pubArr(v.items).map(x=>`<li>${pubEsc(x)}</li>`).join('')}</ul>
+      ${done?`<div class="lf-say">Спасибо! Сейчас: 👍 ${+v.up||0} · 👎 ${+v.down||0}</div>`:`<div class="vote-btns"><button class="btn primary" onclick="voteSend('${pubEsc(v.id)}','up')">👍 Огонь</button><button class="btn ghost" onclick="voteSend('${pubEsc(v.id)}','down')">👎 Не то</button></div><input class="acc-in" id="voteMsg" placeholder="пара слов, если хочется" style="margin-top:10px">`}
       <div class="b-priv">Собрано в LOOKA — сервисе, который знает её стиль. Хотите такой же для себя? Это бесплатно.</div>
       <div class="to-row" style="margin-top:12px"><button class="btn ghost" onclick="pubClose()">Посмотреть LOOKA</button></div></div></div>`; };
   try{ const r=await fetch(api('/vote/'+id)); const v=await r.json(); if(!r.ok) throw new Error(v.error||'нет'); window._voteCur=v; draw(v,false); }
-  catch(e){ ov.querySelector('.au-in').innerHTML='<div class="tip">'+e.message+'</div><button class="btn ghost" onclick="pubClose()">Закрыть</button>'; }
+  catch(e){ ov.querySelector('.au-in').innerHTML='<div class="tip">'+pubEsc(e.message)+'</div><button class="btn ghost" onclick="pubClose()">Закрыть</button>'; }
   window.voteSend=async(id,val)=>{ const msg=(document.getElementById('voteMsg')||{}).value||''; try{ const r=await fetch(api('/vote/'+id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({v:val,msg})}); const j=await r.json(); const v=window._voteCur; v.up=j.up; v.down=j.down; draw(v,true); if(window.lifeHearts) lifeHearts(ov.querySelector('.au-box')); }catch(e){ myToast('Не отправилось'); } }; };
 window.renderVotes=async()=>{ const box=document.getElementById('voteBox'); if(!box) return; const V=HUB.ls('looka_votes',{list:[]});
   box.innerHTML=`<div class="look badv mk-wide"><div class="look-in"><div class="cs-k">ОЦЕНИТ ПОДРУГА</div><h3>Отправьте образ на голосование — как фото из примерочной, только красиво</h3>
     <div class="tip">Кнопка «Оценит подруга» есть у каждого образа дня. Подруга откроет ссылку, нажмёт 👍 или 👎 и напишет пару слов — вы увидите здесь.</div>
-    <div id="voteList">${V.list.length?V.list.map(v=>`<div class="ev" data-vid="${v.id}"><div class="ev-t"><b>${v.q}</b><span>${v.items.join(', ')}</span></div><div class="vote-res">…</div><div class="to-row"><button class="btn ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${siteUrl()}#vote=${v.id}');myToast('Ссылка скопирована')">Ссылка</button></div></div>`).join(''):'<div class="tip" style="margin-top:10px">Пока нет голосований. Соберите образ дня и нажмите «Оценит подруга».</div>'}</div></div></div>`;
-  for(const v of V.list){ try{ const r=await fetch(api('/vote/'+v.id)); const j=await r.json(); const el=box.querySelector(`[data-vid="${v.id}"] .vote-res`); if(el) el.innerHTML=`<b>👍 ${j.up||0}</b> <b>👎 ${j.down||0}</b>${(j.msgs||[]).length?`<div class="tip">${j.msgs.slice(-3).map(m=>'«'+m+'»').join(' · ')}</div>`:''}`; }catch(e){} } };
+    <div id="voteList">${V.list.length?V.list.map(v=>`<div class="ev" data-vid="${pubEsc(v.id)}"><div class="ev-t"><b>${pubEsc(v.q)}</b><span>${pubArr(v.items).map(pubEsc).join(', ')}</span></div><div class="vote-res">…</div><div class="to-row"><button class="btn ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${siteUrl()}#vote=${pubEsc(v.id)}');myToast('Ссылка скопирована')">Ссылка</button></div></div>`).join(''):'<div class="tip" style="margin-top:10px">Пока нет голосований. Соберите образ дня и нажмите «Оценит подруга».</div>'}</div></div></div>`;
+  for(const v of V.list){ try{ const r=await fetch(api('/vote/'+v.id)); const j=await r.json(); const el=box.querySelector(`[data-vid="${CSS.escape(String(v.id))}"] .vote-res`); if(el) el.innerHTML=`<b>👍 ${+j.up||0}</b> <b>👎 ${+j.down||0}</b>${pubArr(j.msgs).length?`<div class="tip">${pubArr(j.msgs).slice(-3).map(m=>'«'+pubEsc(m)+'»').join(' · ')}</div>`:''}`; }catch(e){} } };
 /* открытие по ссылке */
 const openByHash=()=>{ const m=location.hash.match(/^#(gift|vote)=([a-z0-9]+)$/i); if(!m) return; setTimeout(()=>{ if(m[1]==='gift') giftView(m[2]); else voteView(m[2]); },400); };
 if(document.readyState!=='loading') openByHash(); else document.addEventListener('DOMContentLoaded', openByHash);
