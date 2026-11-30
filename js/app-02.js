@@ -207,6 +207,8 @@ window.lkAuth = (mode, reason)=>{
     <input class="lk-in" id="lkMail" type="email" placeholder="you@mail.ru" autocomplete="email" inputmode="email">
     <label class="lk-lb">Пароль — от 6 символов</label>
     ${pwField('lkPw','Придумайте пароль')}
+    <label class="lk-tgn" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;text-align:left;margin:10px 0 4px"><input type="checkbox" id="lkConsent" style="margin-top:3px;flex:none">
+      <span>Принимаю <a href="#" onclick="event.preventDefault();openDocFromModal('offer')" style="color:inherit;text-decoration:underline">оферту</a> и даю <a href="#" onclick="event.preventDefault();openDocFromModal('consent')" style="color:inherit;text-decoration:underline">согласие на обработку персональных данных</a></span></label>
     <div class="lk-err" id="lkErr"></div>
     <button class="btn primary" id="lkGo" data-t="✦ Создать аккаунт" onclick="lkDoReg()">✦ Создать аккаунт</button>
     <div class="lk-alt"><button class="lk-link" onclick="lkAuth('in')">Уже есть аккаунт — войти</button></div>
@@ -216,7 +218,7 @@ window.lkAuth = (mode, reason)=>{
     <div class="lk-tgn">Вход в один тап, пароль придумывать не надо. Telegram передаёт нам только имя — ни телефон, ни переписку мы не видим.</div>
     ${vkBlock()}
     <div id="gBtn" class="g-slot"></div>
-    <div class="lk-foot">Пароль хранится у нас только в зашифрованном виде — восстановить его нельзя, можно только задать новый. Регистрируясь, вы соглашаетесь с офертой и политикой обработки данных.</div>`);
+    <div class="lk-foot">Пароль хранится у нас только в зашифрованном виде — восстановить его нельзя, можно только задать новый. Входя через Telegram, VK или Google, вы также принимаете оферту и даёте согласие на обработку персональных данных.</div>`);
   else if(mode === 'in') lkOpen(`
     <h3>Вход в LOOKA</h3>
     <p>Войдите — и анкеты, гардероб, палитра и планы откроются на любом устройстве.</p>
@@ -273,6 +275,7 @@ window.lkDoReg = async ()=>{
   if(!name) return errBox('Напишите, как к вам обращаться');
   if(!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) return errBox('Проверьте адрес почты — кажется, в нём опечатка');
   if(pw.length<6) return errBox('Пароль должен быть не короче 6 символов');
+  if(!document.getElementById('lkConsent')?.checked) return errBox('Отметьте согласие с офертой и на обработку персональных данных');
   if(!API()) return errBox('Сервер LOOKA не подключён — вход пока недоступен');
   busy(true,'Создаю аккаунт…');
   try{

@@ -3106,22 +3106,16 @@ window.openTool = key=>{
 /* ================= ОПЛАТА: заявка → ссылка → код ================= */
 const ACCESS_HASHES = ["abf3706d63025259f74b779b7feb12e654207e6b596d868101e8e422039abdc0", "5a510cd4b0c9e0da3d063b8d0bfbdd382f07f89f61ffb78a6f6cbf618cea0889", "b41bcda096e92906b6a8dc642329a6eefa28e2b573cff079b61e70bab0c5ec60", "db5edeb2edeb8cd63945daca6d51acb2635a8e979c01560d2d5118667163301e", "ead39ad9012c1427ff6b571033296aadae7447046acbd3c836863f4b71b337de", "80b3c1cf20287375f9db146e98210b904ba966b270050d666fbbbfd90ee161e4", "348b8a0556b418d2e70080903030104e235e409da2069b9da55b6be81fa183e5", "264496dad76bd5a182349988da3ff3d535fb3f0b33efef8e66f4a810cdea65f7", "89ac3f484b53d599f255f98bb7d0adbfa7e61e92d33757adc83e9dedb28f5d0b", "511dab7ebdbbdea6a8f954638ef30865489a72ff0e744c650bb63aa9b11e19b0", "04f9e2a8b50150d7ce6ae7a75c6af539358e19dca5fc07952fee0cc81f55731a", "7ae012fdc491932986bb62394b9a441847069b71e5b05189ff2e8c8934277fe2", "df60b9ca5b9f4fa0c03a62ad23c4844265ed09fdd58bc0d41dab4c51c422488a", "001c2c8949ae3de6e7ba2b0058c6c90a24fcc9c610aff4d56bd99eec58117991", "627be560a189a727b60d0054664ac20294fc97a904a2b92af66fa1bbb3748bb3", "ec36779fec92e762dd5317e670c937349e5e508096c52a2ae46c55f4143506de", "5e8c6c9a1ef00fc4717c0d251bdc5ca946acb8d41a0784c37bf4b2faeba52f6c", "3daf4c055e749283b86ad258d2be6614dceba550f02c8732a24ac88b28933d24", "3bb48cce4a94d437c41d10d6db83e1ed9dc24644c59d3bdbbb98751a517f6444", "a2b215c4ed362a0b769433396a0cfb5ffe4a40506cb046665d54b43e28e9f656", "92c800117d11a9b4b039d6b6a75771b5b07b4e5f59a1e52318fb60bcd0a34ffa", "7872961c4658a56e4fe2e38edc734f2b094351b2f298a2e4788e0cbb59ae5290", "67c8e8a968d004ec6bef43d9dfedcb8c225f251535e3c3c3744e0bb8858f1435", "3af3f4ac97cd186c5e0bd7990551bf60fd42d32c7fdd0761f3e97b1cfd16ecf5", "3cd60fa5ae57b51614891a35c94aa4a14c5cd685cd094614f4debd030595940f", "bd3f6816369ecc0950f81ce18c23b137c57f5b60aa3fa67ddb6d9adb91d590ed", "836efe29b75170d7c6c90d0ec5472de86ebe2ba5807e5c9840169eb6e839bc5d", "b7d1ca3e570848429f07e5bf3261a601ae9741d1ffc40507a563a08871a5113b", "068499c9e1c74f65d7b36b42bdc8f3ad1082f9b862e1a5796b70b172b0349c70", "b1a62f9b1e93614fa6a16833f64f4a8467963760d576d50f124dd32a17b8de42"];
 const PAY_TG = 'looka_style_bot', PAY_MAIL = 'looka.style@mail.ru';
-/* реквизиты: Россия — перевод на карту; заграница — крипта, если адреса заданы (иначе — через поддержку) */
-window.PAY_CARDS = [ ['ВТБ','2200 2480 7613 8501'], ['Сбербанк','2202 2036 4557 5152'] ];
-window.PAY_CRYPTO = { btc:'', usdt:'' };  // сюда — адреса кошельков, когда появятся
+/* Россия — онлайн-оплата через Robokassa; другие страны и запасной путь — заявка, в ответ присылаем ссылку на оплату */
 window.copyTxt = t=>{ try{ navigator.clipboard.writeText(t.replace(/\s/g,'')); myToast('Скопировано'); }catch(e){ myToast(t); } };
 window.PAY_GEO = [
- ['ru','Россия','Перевод по номеру карты из любого российского банка.'],
- ['kz','Казахстан','Kaspi Gold / Kaspi Pay или карта Halyk, Forte, Freedom — в тенге по курсу дня.'],
- ['by','Беларусь','Карта Беларусбанка, Альфа-Банка, Приорбанка — через СБП или картой.'],
- ['eu','Европа','Visa / Mastercard европейского банка (Revolut, N26, Wise) — списание в евро.'],
- ['us','США и Канада','Visa / Mastercard / Amex, Apple Pay и Google Pay — списание в долларах.'],
- ['ae','ОАЭ и Залив','Карты банков Залива — в дирхамах или долларах.'],
- ['tr','Турция','Карта Ziraat, Garanti, İş Bankası — в лирах.'],
- ['other','Другая страна','Подберём удобный способ и пришлём в ответ на заявку.']
+ ['ru','Россия','Картой любого российского банка или через СБП — на защищённой странице Robokassa.'],
+ ['by','Беларусь','Оставьте заявку — пришлём ссылку на оплату.'],
+ ['kz','Казахстан','Оставьте заявку — пришлём ссылку на оплату.'],
+ ['other','Другая страна','Оставьте заявку — подскажем, как оплатить из вашей страны.']
 ];
 window.payStep = st=>{ window.PW = st; payDraw(); };
-window.payGeoSet = k=>{ window.payGeoKey=k; payStep((PAY_CARDS.length&&(k==='ru'||k==='by'))?'pay':'req'); };
+window.payGeoSet = k=>{ window.payGeoKey=k; payStep(k==='ru'?'pay':'req'); };
 window.payDraw = ()=>{
   const b=document.getElementById('pwBody'); if(!b) return;
   const st=window.PW||'plan', k=window.payGeoKey||'ru', P=PLANS[window.curPlan] || PLANS.big;
@@ -3144,25 +3138,21 @@ window.payDraw = ()=>{
       <div class="pw-geo">${PAY_GEO.map(g=>`<button class="pw-g ${k===g[0]?'on':''}" onclick="payGeoSet('${g[0]}')">${g[1]}</button>`).join('')}</div>`;
   }
   if(st==='pay'){
-    /* Онлайн-оплата картой идёт первой, перевод остаётся запасным путём.
-       Если приём оплаты в воркере ещё не настроен, кнопка сама спрячется
-       после первого нажатия и человек уйдёт по старому пути. */
-    const online = (k==='ru') ? `<button class="btn primary pw-next" id="payOnlineBtn" style="margin:0 0 12px"
-        onclick="payOnline()">Оплатить картой · ${P.p}</button>
+    /* Если приём оплаты в воркере ещё не настроен, кнопка спрячется после первого нажатия
+       и останется заявка: в ответ присылаем ссылку на оплату. */
+    b.innerHTML=`${back('geo')}<div class="pw-h"><b>Оплата ${P.p}</b><span>${G[2]}</span></div>
+      <button class="btn primary pw-next" id="payOnlineBtn" style="margin:0 0 12px" onclick="payOnline()">Оплатить картой или СБП · ${P.p}</button>
       <div class="pay-msg" id="payOnMsg"></div>
-      <div class="pw-tip" style="margin-bottom:12px">Или переводом вручную:</div>` : '';
-    b.innerHTML=`${back('geo')}<div class="pw-h"><b>Перевод ${P.p}</b><span>${G[2]}</span></div>${online}
-      ${PAY_CARDS.map(c=>`<button class="pw-card" onclick="copyTxt('${c[1]}');this.classList.add('copied');this.querySelector('em').textContent='скопировано ✓'"><span>${c[0]}</span><b>${c[1]}</b><em>копировать</em></button>`).join('')}
-      <div class="pw-tip">В комментарии — ваша почта или @телеграм, чтобы мы нашли платёж.</div>
-      <button class="btn primary pw-next" onclick="payStep('req')">Перевела — дальше →</button>`;
+      <div class="pw-tip">Оплату принимает Robokassa — данные карты вводятся на её странице, мы их не видим. Чек из «Мой налог» придёт на почту.</div>
+      <button class="btn ghost pw-next" onclick="payStep('req')">Не получается оплатить — напишите нам</button>`;
   }
   if(st==='req'){
-    const ru=(k==='ru'||k==='by');
-    b.innerHTML=`${back(ru?'pay':'geo')}<div class="pw-h"><b>${ru?'Куда прислать код':'Куда прислать реквизиты'}</b><span>${ru?'ответим за несколько минут в рабочее время':G[2]}</span></div>
+    b.innerHTML=`${back(k==='ru'?'pay':'geo')}<div class="pw-h"><b>Куда прислать ссылку на оплату</b><span>ответим в течение дня</span></div>
       <input class="pw-in" id="payName" placeholder="Как к вам обращаться">
       <input class="pw-in" id="payPhone" placeholder="Телефон или @телеграм">
-      <div class="pw-two"><button class="btn primary" onclick="sendPay('tg',this)">В Telegram</button><button class="btn ghost" onclick="sendPay('mail',this)">На почту</button></div>
-      <div class="pw-tip">Данные — только для связи по этой заявке.</div>`;
+      <label class="pw-tip" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;text-align:left"><input type="checkbox" id="payConsent" style="margin-top:3px;flex:none">
+        <span>Даю <a href="#" onclick="event.preventDefault();openConsentDoc()" style="color:inherit;text-decoration:underline">согласие на обработку персональных данных</a> — имени и контакта — для ответа на эту заявку.</span></label>
+      <div class="pw-two"><button class="btn primary" onclick="sendPay('tg',this)">В Telegram</button><button class="btn ghost" onclick="sendPay('mail',this)">На почту</button></div>`;
   }
   if(st==='code'){
     b.innerHTML=`${back('plan')}<div class="pw-h"><b>Активация</b><span>код из письма или Telegram</span></div>
@@ -3214,6 +3204,12 @@ window.payOnline = async ()=>{
 /* вернулись с оплаты — проверяем, дошли ли деньги */
 (function(){
   const run = async ()=>{
+    if(location.search.indexOf('payfail=1') >= 0){
+      try{ localStorage.removeItem('looka_ykid'); }catch(e){}
+      if(window.myToast) myToast('Оплата не прошла — деньги не списаны. Можно попробовать ещё раз.');
+      history.replaceState(null,'',location.pathname);
+      return;
+    }
     let id=''; try{ id = localStorage.getItem('looka_ykid')||''; }catch(e){}
     if(!id || location.search.indexOf('paid=1') < 0) return;
     const tok = (()=>{ try{ return (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token; }catch(e){ return ''; } })();
@@ -3226,7 +3222,7 @@ window.payOnline = async ()=>{
         const j = await r.json().catch(()=>({}));
         if(j && j.paid){
           try{ localStorage.removeItem('looka_ykid'); }catch(e){}
-          if(window.toast) toast('Оплата прошла · подборов на счету: ' + (j.bal!=null?j.bal:'—'));
+          if(window.myToast) myToast('Оплата прошла · подборов на счету: ' + (j.bal!=null?j.bal:'—'));
           if(window.authState) try{ authState(); }catch(e){}
           history.replaceState(null,'',location.pathname);
           return;
@@ -3239,6 +3235,13 @@ window.payOnline = async ()=>{
   else setTimeout(run,1200);
 })();
 
+window.openDocFromModal = doc=>{
+  if(window.lkClose) lkClose();
+  if(window.closePay) closePay();
+  openPage('docsPage');
+  setTimeout(()=>{ const b=[...document.querySelectorAll('#docsNav button')].find(x=>(x.getAttribute('onclick')||'').includes(`'${doc}'`)); if(b) b.click(); }, 350);
+};
+window.openConsentDoc = ()=>openDocFromModal('consent');
 window.openPay = ()=>{ const o=document.getElementById('payOv'); if(!o) return; o.classList.add('on'); window.PW='plan'; payDraw(); };
 window.closePay = ()=>{ const o=document.getElementById('payOv'); if(o) o.classList.remove('on'); };
 window.payTab = i=>payStep(i?'code':'plan');
@@ -3248,8 +3251,9 @@ window.sendPay = (how, btn)=>{
   if(btn){ btn.parentElement.querySelectorAll('.btn').forEach(b=>{ b.classList.remove('primary'); b.classList.add('ghost'); }); btn.classList.add('primary'); btn.classList.remove('ghost'); }
   const n = document.getElementById('payName').value.trim(), c = document.getElementById('payPhone').value.trim();
   if(!n || !c){ alert('Заполните имя и способ связи'); return; }
+  if(!document.getElementById('payConsent')?.checked){ alert('Отметьте согласие на обработку персональных данных'); return; }
   const PL = (window.PLANS && PLANS[window.curPlan||'big']) || {t:'30 подборов',p:'690 ₽'};
-  const txt = 'Хочу оформить LOOKA · '+PL.t+' ('+PL.p+').\nИмя: '+n+'\nСвязь: '+c+'\nСтрана: '+(window.payGeoKey||'ru')+'\n'+((window.payGeoKey||'ru')==='ru'||window.payGeoKey==='by'?'Перевёл(а) на карту, жду код.':'Жду способ оплаты.');
+  const txt = 'Хочу оформить LOOKA · '+PL.t+' ('+PL.p+').\nИмя: '+n+'\nСвязь: '+c+'\nСтрана: '+(window.payGeoKey||'ru')+'\nПришлите, пожалуйста, ссылку на оплату.';
   if(how==='tg') window.open('https://t.me/'+PAY_TG+'?text='+encodeURIComponent(txt), '_blank');
   else location.href = 'mailto:'+PAY_MAIL+'?subject='+encodeURIComponent('Заявка на доступ LOOKA — '+n)+'&body='+encodeURIComponent(txt);
 };
@@ -12039,6 +12043,12 @@ window.authApply = async (j, via)=>{
 };
 let tgPoll=null;
 window.authTg = async ()=>{
+  const consent = document.getElementById('lkConsent');
+  if(consent && !consent.checked){
+    const e = document.getElementById('lkErr');
+    if(e){ e.textContent = 'Отметьте согласие с офертой и на обработку персональных данных'; e.classList.add('on'); }
+    return;
+  }
   try{
     const r = await fetch(api('/auth/tg/start'), {method:'POST'}); const j = await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
     const box=document.getElementById('tgLogin'); if(box) box.innerHTML=`<div class="tip">Откройте бота и нажмите <b>Start</b> — вход произойдёт сам. Код: <b>${j.code}</b></div><div class="st-load"><i></i><i></i><i></i></div>`;
