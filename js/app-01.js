@@ -3220,6 +3220,7 @@ window.payOnline = async ()=>{
         if(j && j.paid){
           try{ localStorage.removeItem('looka_ykid'); }catch(e){}
           if(window.myToast) myToast('Оплата прошла · подборов на счету: ' + (j.bal!=null?j.bal:'—'));
+          if(window.lkGoal) lkGoal('paid');
           if(window.authState) try{ authState(); }catch(e){}
           history.replaceState(null,'',location.pathname);
           return;

@@ -1,0 +1,93 @@
+/* ================= ЗАГОЛОВОК ВКЛАДКИ, АНАЛИТИКА, СОГЛАСИЕ НА COOKIE =================
+   Заголовок вкладки следует за открытым разделом — в истории браузера и закладках
+   видно, какой раздел открыт, а не всегда «LOOKA — твой ИИ-стилист».
+   Яндекс Метрика загружается только после согласия в баннере. */
+(function(){
+'use strict';
+
+const YM_ID = 0;            /* номер счётчика Яндекс Метрики; 0 — аналитика выключена, баннера нет */
+const CONSENT_KEY = 'looka_cookie';
+const HOME_TITLE = document.title;
+
+/* ---------- заголовок вкладки ---------- */
+const titleOf = page => {
+  const h = page.querySelector('h2.big') || page.querySelector('h2') || page.querySelector('h1');
+  const t = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+  return t ? t.slice(0, 70) + ' — LOOKA' : HOME_TITLE;
+};
+let lastPage = null;
+function syncTitle(){
+  const page = document.querySelector('.pageview.active-page');
+  const id = page ? page.id : '';
+  if(id === lastPage) return;
+  const first = lastPage === null;
+  lastPage = id;
+  document.title = page ? titleOf(page) : HOME_TITLE;
+  if(!first) hit();   /* первый просмотр Метрика засчитывает сама при init */
+}
+new MutationObserver(syncTitle).observe(document.body, { subtree:true, attributes:true, attributeFilter:['class'] });
+
+/* ---------- Метрика ---------- */
+const consent = ()=>{ try{ return localStorage.getItem(CONSENT_KEY) || ''; }catch(e){ return ''; } };
+const setConsent = v=>{ try{ localStorage.setItem(CONSENT_KEY, v); }catch(e){} };
+let ymOn = false;
+
+function loadYm(){
+  if(ymOn || !YM_ID) return;
+  ymOn = true;
+  (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
+    k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a);
+  })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+  window.ym(YM_ID, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false, trackHash:true });
+}
+function hit(){ if(ymOn && window.ym) window.ym(YM_ID, 'hit', location.href, { title: document.title }); }
+
+/* цели воронки: вызываются из кода сайта, без согласия ничего не отправляют */
+window.lkGoal = name => { if(ymOn && window.ym) try{ window.ym(YM_ID, 'reachGoal', name); }catch(e){} };
+
+const wrapGoal = (fn, goal)=>{
+  const o = window[fn];
+  if(typeof o !== 'function') return;
+  window[fn] = function(){ lkGoal(goal); return o.apply(this, arguments); };
+};
+wrapGoal('openPay', 'pay_open');
+wrapGoal('payOnline', 'pay_click');
+wrapGoal('goQuiz', 'quiz_start');
+
+/* ---------- баннер согласия ---------- */
+function banner(){
+  if(!YM_ID || consent() || document.getElementById('ckBar')) return;
+  const b = document.createElement('div');
+  b.id = 'ckBar';
+  b.setAttribute('role', 'dialog');
+  b.setAttribute('aria-label', 'Согласие на cookie');
+  b.innerHTML = `<p>Мы используем cookie и Яндекс Метрику, чтобы понимать, какие разделы полезны. Без вашего согласия аналитика не включится.
+    <a href="#docsPage" onclick="event.preventDefault();openDocFromModal('privacy')">Подробнее</a></p>
+    <div><button class="btn primary" data-v="yes">Принять</button><button class="btn ghost" data-v="no">Отказаться</button></div>`;
+  b.addEventListener('click', e=>{
+    const v = e.target.closest('button') && e.target.closest('button').dataset.v;
+    if(!v) return;
+    setConsent(v); b.remove();
+    if(v === 'yes') loadYm();
+  });
+  document.body.appendChild(b);
+}
+window.lkCookieReset = ()=>{
+  try{ localStorage.removeItem(CONSENT_KEY); }catch(e){}
+  if(ymOn){ location.reload(); return; }
+  banner();
+};
+
+const css = document.createElement('style');
+css.textContent = `#ckBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;
+  max-width:720px;margin:0 auto;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:14px 16px;border-radius:16px;background:rgba(20,18,34,.96);border:1px solid rgba(200,170,255,.35);
+  box-shadow:0 18px 50px -12px rgba(0,0,0,.8);color:#ECE8FF;font:13.5px/1.45 'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+#ckBar p{margin:0;flex:1 1 260px}#ckBar a{color:#E2C9FF;text-decoration:underline}
+#ckBar div{display:flex;gap:8px;flex:none}#ckBar .btn{padding:10px 16px;font-size:12.5px}`;
+document.head.appendChild(css);
+
+if(consent() === 'yes') loadYm();
+const start = ()=>{ syncTitle(); setTimeout(banner, 1200); };
+if(document.readyState !== 'loading') start(); else document.addEventListener('DOMContentLoaded', start);
+})();

@@ -281,6 +281,7 @@ window.lkDoReg = async ()=>{
   try{
     const j = await post('/auth/register', {name, email, pw});
     saveSession(j);
+    if(window.lkGoal) lkGoal('signup');
     if(window.authApply) await authApply(j, 'reg');
     const tgBtn = `<button class="btn primary" style="margin-top:16px" onclick="lkBindTg()">✈ Привязать Telegram — чтобы вернуть пароль</button>`;
     okScreen('Аккаунт создан', j.mail
