@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 
-const YM_ID = 0;            /* номер счётчика Яндекс Метрики; 0 — аналитика выключена, баннера нет */
+const YM_ID = 114776424;    /* номер счётчика Яндекс Метрики; 0 — аналитика выключена, баннера нет */
 const CONSENT_KEY = 'looka_cookie';
 const HOME_TITLE = document.title;
 
@@ -37,8 +37,9 @@ function loadYm(){
   ymOn = true;
   (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
     k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a);
-  })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
-  window.ym(YM_ID, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false, trackHash:true });
+  })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js?id=' + YM_ID, 'ym');
+  window.ym(YM_ID, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false, trackHash:true,
+    referrer: document.referrer, url: location.href });
 }
 function hit(){ if(ymOn && window.ym) window.ym(YM_ID, 'hit', location.href, { title: document.title }); }
 
