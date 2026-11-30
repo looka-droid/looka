@@ -15,7 +15,7 @@ function build(){
   wrap.innerHTML = `
     <div class="tcp-glow"></div>
     <div class="tcp-dust"></div>
-    <div class="tcp-ph"><img alt="" id="tcpImg"></div>
+    <div class="tcp-ph"><img alt="Анна — автор LOOKA" id="tcpImg"></div>
     <div class="tcp-ring"></div>
     ${sp(8,20,15,3.2,0,'✦')}${sp(88,16,12,3.8,.5,'✧')}${sp(94,58,16,3.4,1.1,'✦')}
     ${sp(4,66,13,4.2,.8,'✧')}${sp(50,2,14,3.6,1.6,'✦')}${sp(78,92,12,3.9,2.1,'✧')}

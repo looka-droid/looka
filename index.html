@@ -7594,7 +7594,7 @@ header .topnav > .nav-find,#topbar .topnav > .nav-find{margin-left:auto}
 .aest-box .to-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .aest-top{box-shadow:inset 0 -60px 60px -40px rgba(0,0,0,.5)}
 </style>
-<link rel="stylesheet" href="css/refresh.css?v=1">
+<link rel="stylesheet" href="css/refresh.css?v=9a177f4e">
 </head>
 <body>
 <div id="topbar"><div class="wrap tb-in"><div class="logo" onclick="goHome()" role="button">LOO<em>KA</em></div><nav class="topnav" id="topbarNav"></nav></div><div id="pgBar"></div></div>
@@ -8243,7 +8243,7 @@ setInterval(pgDraw, 4000);
   </div>
   <div class="pr-filters" id="prFilters"></div>
   <div class="pr-grid" id="prGrid"></div>
-  <div class="mt-note" style="margin-top:22px">Если вы мастер и видите здесь неточность — <a href="#" onclick="event.preventDefault();openPage('methodPage')" style="color:#A9C9FF">напишите, поправим и укажем вас</a>. Источники, на которых стоят эти приёмы, — во вкладке «Источники».</div>
+  <div class="mt-note" style="margin-top:22px">Если вы мастер и видите здесь неточность — <a href="#methodPage" onclick="event.preventDefault();openPage('methodPage')" style="color:#A9C9FF">напишите, поправим и укажем вас</a>. Источники, на которых стоят эти приёмы, — во вкладке «Источники».</div>
 </section>
 
 <section class="sec pageview" id="termsPage">
@@ -8279,7 +8279,7 @@ setInterval(pgDraw, 4000);
       <li>Капсула сезона и «Событие под ключ»: свадьба, собеседование, свидание — план по дням</li>
       <li>Подбор с учётом вашего фото · все будущие обновления — без доплат</li>
     </ul>
-    <a class="btn primary" href="#" onclick="openPay();return false;">Взять пакет подборов</a>
+    <a class="btn primary" href="#subSec" onclick="openPay();return false;">Взять пакет подборов</a>
     <div class="p-sub">5 подборов — бесплатно, решение о покупке — после</div>
   </div>
   <div class="pro-card"><div><b>LOOKA Pro — для стилистов и блогеров</b><p>Вести клиенток в одном месте: их анкеты, палитры, гардеробы и капсулы, ваш логотип на паспорте и карточках. Открываем по списку ожидания.</p></div><a class="btn ghost" href="mailto:looka.style@mail.ru?subject=LOOKA%20Pro%20—%20список%20ожидания">Встать в список →</a></div>
@@ -8373,7 +8373,6 @@ setInterval(pgDraw, 4000);
   <details class="faq q"><summary><span class="q-n">05</span><span class="q-t">А подписка? Её нет</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>
     <p>Подписки в LOOKA нет совсем. Вы покупаете пакет подборов — 10, 30 или 100 — и тратите их тогда, когда они нужны. Срока у пакета нет, подборы не сгорают.</p>
     <p>Ничего не продлевается само, карта нигде не сохраняется, отменять нечего. Кончились подборы — я напишу один раз; захотите, купите ещё, не захотите — ничего не произойдёт.</p>
-    <p>Разборы — паспорт, гардероб, капсула, событие — покупаются отдельно и подборы на них не тратятся.</p>
   </div></details>
 
   <details class="faq q"><summary><span class="q-n">06</span><span class="q-t">Можно написать не по делу</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>
@@ -8960,7 +8959,7 @@ setInterval(pgDraw, 4000);
       <div class="bg-f">
         <div class="bg-f-h"><span>Что чаще берут</span></div>
         <div class="bg-pls" id="bgPls"></div>
-        <input type="range" id="bgPl" min="0" max="2" step="1" value="1" hidden>
+        <input type="range" id="bgPl" min="0" max="3" step="1" value="2" hidden>
       </div>
       <div class="bg-note"><i>◈</i>Это прикидка, а не обещание. Реальная конверсия зависит от того, насколько ваша аудитория — ваша.</div>
     </div>
@@ -9036,7 +9035,7 @@ setInterval(pgDraw, 4000);
   <p class="lead">LOOKA в подарок подруге, сестре, маме: красивая именная карточка с кодом — в течение часа после оплаты.</p>
   <div class="moat-grid">
     <div class="moat-item"><b>1 · Напишите нам</b><p>«Хочу подарить» в Telegram или на почту: имя получательницы и дату, к которой нужен сертификат.</p></div>
-    <div class="moat-item"><b>2 · Оплатите как обычно</b><p>Любой пакет подборов — от 149 ₽ до 1 790 ₽ за 100 подборов, реквизиты в «Условиях». Действуют и коды блогеров.</p></div>
+    <div class="moat-item"><b>2 · Оплатите как обычно</b><p>Любой пакет подборов — от 149 ₽ до 1 790 ₽ за 100 подборов, картой или через СБП. Действуют и коды блогеров.</p></div>
     <div class="moat-item"><b>3 · Получите карточку</b><p>Пришлём именную карточку-сертификат с кодом — отправьте её или распечатайте. Активация — в одно письмо, срок не горит.</p></div>
   </div>
   <div class="to-row" style="margin-top:22px"><a class="btn primary" href="https://t.me/looka_style_bot" target="_blank" rel="noopener">✈ Хочу подарить</a><button class="btn ghost" onclick="openPage('termsPage')">Условия и возврат</button></div>
@@ -9290,7 +9289,7 @@ setInterval(pgDraw, 4000);
       <p class="f-slogan">Мы не против живых стилистов — <span>мы против того, что стиль стал роскошью.</span></p>
       </div>
     <div><b>Каждый день</b>
-      <a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">Собрать образ</a>
+      <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">Собрать образ</a>
       <a href="#morning" onclick="openMorning();return false">Утро: что надеть</a>
       <a href="#lazy" onclick="openLazy();return false">Лень-режим</a>
       <a href="#wardrobe" onclick="openWardrobe();return false">Мой гардероб</a></div>
@@ -9373,7 +9372,7 @@ setInterval(pgDraw, 4000);
   </div>
 </div>
 
-<script defer src="js/app-01.js?v=9c8d3db5"></script>
+<script defer src="js/app-01.js?v=c095e2d4"></script>
 
 
 
@@ -10236,7 +10235,7 @@ footer .f-grid > div:first-child{padding-right:30px;border-right:1px solid rgba(
 <script defer src="js/app-02.js?v=e8db01d7"></script>
 <script defer src="js/app-03.js?v=bd7a705a"></script>
 <script defer src="js/app-04.js?v=5cbdd1c4"></script>
-<script defer src="js/app-05.js?v=332f0b22"></script>
+<script defer src="js/app-05.js?v=2da37de4"></script>
 
 
 <!-- ======== СОЦИАЛЬНЫЙ СЛОЙ 25.10.2026 ======== -->

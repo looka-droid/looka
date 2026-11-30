@@ -3,7 +3,8 @@
    Подключение в основном файле воркера:
      import { handleRobokassa } from './robokassa.js';
      if (path.startsWith('/pay/')) return handleRobokassa(path, req, env, ch, { session, credit });
-   где session(req, env) -> { uid, email } | null, а credit(env, uid, n) зачисляет n подборов и возвращает новый баланс.
+   где session(req, env) -> { uid, email } | null, а credit(env, uid, order) зачисляет order.n подборов
+   по тарифу order.plan и возвращает новый баланс (при ошибке — бросает исключение).
 
    Секреты (Cloudflare → Settings → Variables and Secrets, тип Secret):
      RK_LOGIN  — идентификатор магазина
@@ -90,7 +91,14 @@ export async function handleRobokassa(path, req, env, ch, deps) {
     if (order.status !== 'paid') {
       order.status = 'paid'; order.paidAt = Date.now(); order.fee = p.Fee || null;
       await env.USERS.put(key, JSON.stringify(order), { expirationTtl: ORDER_TTL });
-      order.bal = await deps.credit(env, order.uid, order.n);
+      try {
+        order.bal = await deps.credit(env, order.uid, order);
+      } catch (e) {
+        /* не зачислили — возвращаем заказ в ожидание и не отвечаем OK: Robokassa пришлёт уведомление снова */
+        order.status = 'new';
+        await env.USERS.put(key, JSON.stringify(order), { expirationTtl: ORDER_TTL });
+        return new Response('credit failed', { status: 500 });
+      }
       await env.USERS.put(key, JSON.stringify(order), { expirationTtl: ORDER_TTL });
     }
     return new Response('OK' + p.InvId, { headers: { 'content-type': 'text/plain' } });

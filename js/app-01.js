@@ -3128,10 +3128,7 @@ window.payDraw = ()=>{
   if(st==='plan'){
     b.innerHTML=`<div class="pw-h"><b>Сколько подборов?</b><span>подписки нет · ничего не продлевается само</span></div>
       <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" onclick="pickPlan('${kk}');payStep('geo')"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT||{})[kk]||''}</span></button>`).join('')}</div>
-      <div class="pw-tip">Подборы не сгорают. Кончились — купите ещё, когда понадобится.</div>
-      ${(window.ONEOFF||[]).length?`<div class="pw-one"><b>Или разовый разбор</b>
-        ${ONEOFF.map(x=>`<div class="pw-o"><span><i>${x[0]}</i><em>${x[2]}</em></span><b>${x[1]}</b></div>`).join('')}
-        <div class="pw-tip" style="margin-top:6px">Покупаются отдельно, подборы на них не тратятся. Напишите в чат — пришлю ссылку.</div></div>`:''}`;
+      <div class="pw-tip">Подборы не сгорают. Кончились — купите ещё, когда понадобится.</div>`;
   }
   if(st==='geo'){
     b.innerHTML=`${back('plan')}<div class="pw-h"><b>Откуда платите?</b><span>от страны зависит способ</span></div>
@@ -9110,8 +9107,8 @@ if(document.readyState!=='loading') setTimeout(prDraw,200); else document.addEve
 
 /* ================= КАЛЬКУЛЯТОР ДЛЯ БЛОГЕРОВ ================= */
 (function(){
-const PL = [['5 подборов',149,0.5,'149 ₽'],['30 подборов',690,1/6,'690 ₽'],['100 подборов',1790,1/12,'1 790 ₽']];
-const KEEP = [6, 2, 1];
+const PL = [['5 подборов',149,0.5,'149 ₽'],['10 подборов',290,1/3,'290 ₽'],['30 подборов',690,1/6,'690 ₽'],['100 подборов',1790,1/12,'1 790 ₽']];
+const KEEP = [6, 4, 2, 1];
 const fmt = n=>Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ');
 function plural(n,a,b,c){ const m=n%100; if(m>=11&&m<=14) return c; const k=n%10; return k===1?a:(k>=2&&k<=4?b:c); }
 window.plural = plural;   /* согласование числа со словом нужно по всему сайту, не только здесь */
@@ -9133,7 +9130,7 @@ window.bgCalc = ()=>{
   const g=id=>document.getElementById(id);
   if(!g('bgSub')) return;
   const sub=+g('bgSub').value||0, cr=+g('bgCr').value||0, pi=+g('bgPl').value||0;
-  const P=PL[pi]||PL[1];
+  const P=PL[pi]||PL[2];
   fillTrack(g('bgSub')); fillTrack(g('bgCr'));
   const pls=g('bgPls');
   if(pls) pls.innerHTML = PL.map((x,i)=>`<button class="bg-pl ${i===pi?'on':''}" onclick="bgPlan(${i})">${x[0]}<em>${x[3]}</em></button>`).join('');
@@ -12984,14 +12981,6 @@ window.PLAN_FOR = {
   max:   ['год с запасом', 'Все четыре сезона, отпуска, события и сколько угодно пересборок. Дешевле всего за подбор и дальше можно не думать о счёте.']
 };
 window.PLAN_HINT = { mini:'30 ₽ за подбор', start:'29 ₽ за подбор', big:'23 ₽ за подбор · берут чаще всего', max:'18 ₽ за подбор · лучшая цена' };
-/* разовые разборы: покупаются отдельно, подборы на них не тратятся */
-window.ONEOFF = [
-  ['Стиль-паспорт в PDF',        '490 ₽',  'ваши цвета, размеры и силуэты одним файлом'],
-  ['Бьюти-разбор по фото',       '790 ₽',  'внешность, макияж и уход по вашему снимку'],
-  ['Разбор гардероба',           '990 ₽',  'что с чем носить и чего не хватает'],
-  ['Капсула на сезон',           '1 290 ₽','набор вещей, из которых собирается всё'],
-  ['Событие под ключ',           '1 990 ₽','свадьба, отпуск, собеседование — образы и список покупок']
-];
 window.curPlan = (function(){ try{ const v=localStorage.getItem('looka_plan'); return (v && window.PLANS && PLANS[v]) ? v : 'big'; }catch(e){ return 'big'; } })();
 
 /* ================= ПЕЙВОЛ: выбор подписки перед платным разделом ================= */

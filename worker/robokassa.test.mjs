@@ -23,7 +23,10 @@ const env = { RK_LOGIN: 'looka', RK_PASS1: 'p1secret', RK_PASS2: 'p2secret', USE
 const credits = [];
 const deps = {
   session: async req => (req.headers.get('authorization') === 'Bearer good' ? { uid: 'u1', email: 'a@b.ru' } : null),
-  credit: async (_env, uid, n) => { credits.push([uid, n]); return 100 + n; },
+  credit: async (_env, uid, order) => {
+    if (deps.failNext) { deps.failNext = false; throw new Error('kv down'); }
+    credits.push([uid, order.n, order.plan]); return 100 + order.n;
+  },
 };
 const call = (path, init = {}) => handleRobokassa(path, new Request('https://w.example' + path, init), env, {}, deps);
 const post = (path, body, tok = 'good') => call(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
@@ -87,13 +90,19 @@ const badSum = '1.000000';
 assert.equal((await result({ ...good, OutSum: badSum, SignatureValue: md5(`${badSum}:${created.id}:p2secret`) })).status, 400);
 assert.equal(credits.length, 0);
 
+// сбой зачисления: не отвечаем OK, заказ снова ждёт, следующее уведомление зачисляет
+deps.failNext = true;
+assert.equal((await result(good)).status, 500);
+assert.equal(credits.length, 0);
+assert.deepEqual(await (await post('/pay/check', { id: created.id })).json(), { paid: false, bal: null });
+
 // верное уведомление → OK{InvId}, зачисление один раз даже при повторе
 for (let i = 0; i < 2; i++) {
   const r = await result(good);
   assert.equal(r.status, 200);
   assert.equal(await r.text(), 'OK' + created.id);
 }
-assert.deepEqual(credits, [['u1', 10]]);
+assert.deepEqual(credits, [['u1', 10, 'start']]);
 
 // уведомление о чужом/несуществующем заказе
 const ghost = '999';
@@ -108,6 +117,6 @@ const c2 = await (await post('/pay/create', { plan: 'mini' })).json();
 const o2 = '149.000000';
 const rg = await handleRobokassa('/pay/result', new Request(`https://w.example/pay/result?OutSum=${o2}&InvId=${c2.id}&SignatureValue=${md5(`${o2}:${c2.id}:p2secret`)}`), env, {}, deps);
 assert.equal(await rg.text(), 'OK' + c2.id);
-assert.deepEqual(credits.at(-1), ['u1', 5]);
+assert.deepEqual(credits.at(-1), ['u1', 5, 'mini']);
 
 console.log('robokassa: все проверки пройдены');
