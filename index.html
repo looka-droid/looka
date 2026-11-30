@@ -7594,7 +7594,7 @@ header .topnav > .nav-find,#topbar .topnav > .nav-find{margin-left:auto}
 .aest-box .to-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .aest-top{box-shadow:inset 0 -60px 60px -40px rgba(0,0,0,.5)}
 </style>
-<link rel="stylesheet" href="css/refresh.css?v=9a177f4e">
+<link rel="stylesheet" href="css/refresh.css?v=1a7f68dd">
 </head>
 <body>
 <div id="topbar"><div class="wrap tb-in"><div class="logo" onclick="goHome()" role="button">LOO<em>KA</em></div><nav class="topnav" id="topbarNav"></nav></div><div id="pgBar"></div></div>
@@ -7652,18 +7652,63 @@ header .topnav > .nav-find,#topbar .topnav > .nav-find{margin-left:auto}
   </div>
 </section>
 
-<div class="ticker ticker-ask" onclick="openPage('askPage')" role="button"><div class="ticker-in">✦ НОВОЕ: «КОНСИЛИУМ» — СПРОСИТЕ О КОЖЕ, ВОЛОСАХ, МАКИЯЖЕ, ГАРДЕРОБЕ · ОТВЕЧАЕМ ПО ПРАВИЛАМ ПРОФЕССИОНАЛОВ СО ВСЕГО МИРА · НАЖМИТЕ, ЧТОБЫ ЗАДАТЬ ВОПРОС ·&nbsp;✦ НОВОЕ: «КОНСИЛИУМ» — СПРОСИТЕ О КОЖЕ, ВОЛОСАХ, МАКИЯЖЕ, ГАРДЕРОБЕ · ОТВЕЧАЕМ ПО ПРАВИЛАМ ПРОФЕССИОНАЛОВ СО ВСЕГО МИРА · НАЖМИТЕ, ЧТОБЫ ЗАДАТЬ ВОПРОС ·&nbsp;</div></div>
 <div class="ticker"><div class="ticker-in">ПОДБОР ПО ПАРАМЕТРАМ · WILDBERRIES · OZON · LAMODA · БЕЗ ПОДПИСОК И АВТОСПИСАНИЙ · ПЯТЬ ПОДБОРОВ БЕСПЛАТНО · ВОЗВРАТ 14 ДНЕЙ ·&nbsp;ПОДБОР ПО ПАРАМЕТРАМ · WILDBERRIES · OZON · LAMODA · БЕЗ ПОДПИСОК И АВТОСПИСАНИЙ · ПЯТЬ ПОДБОРОВ БЕСПЛАТНО · ВОЗВРАТ 14 ДНЕЙ ·&nbsp;</div></div>
 
 
-<section class="sec reveal">
-  <h2 class="big">Подбор, основанный <span class="holo">на данных</span></h2>
-  <p class="lead">LOOKA не советует «модное всем». Сервис работает с вашими данными: тип фигуры определяет фасоны, цвет волос и глаз — палитру, повод и бюджет — состав образа. Результат выглядит так, будто его собирал стилист, который вас давно знает.</p>
-  <p class="lead">Каждая вещь в образе — реальная позиция маркетплейса: нажмите кнопку площадки и проверьте цену, размер и отзывы перед покупкой. Не подошло — пересоберите образы одним нажатием.</p>
+<section class="sec reveal lk-steps" id="stepsSec">
+  <div class="eyebrow">как это работает</div>
+  <h2 class="big">Три шага — <span class="holo">и вы знаете, что вам идёт</span></h2>
+  <ol class="lk-st">
+    <li><i>1</i><b>Расскажите о себе</b><span>14 вопросов, 2 минуты: фигура, рост, цвета, повод и бюджет. Фото — по желанию, с ним точнее.</span></li>
+    <li><i>2</i><b>LOOKA соберёт образы</b><span>По правилам стилистов: фасоны под фигуру, палитра под внешность, вещи в вашем бюджете.</span></li>
+    <li><i>3</i><b>Купите только то, что подходит</b><span>Каждая вещь ведёт в магазин вашего региона — проверьте цену и размер. Не понравилось — пересоберите.</span></li>
+  </ol>
   <div class="featstrip">
     <span>✦ подбор по типу фигуры</span><span>✦ цветотип по фото</span><span class="reg-shops">✦ WB · OZON · LAMODA</span><span>✦ бюджет под контролем</span><span>✦ пересборка в один клик</span>
   </div>
+  <div class="to-row lk-cta"><button class="btn primary" onclick="goQuiz()">Начать бесплатно →</button><span class="to-q">5 подборов бесплатно · без карты</span></div>
 </section>
+
+<section class="sec reveal" id="demoSec">
+  <div class="eyebrow">пример подбора · без регистрации и анкеты</div>
+  <h2 class="big">Посмотрите, <span class="holo">что получит она</span></h2>
+  <p class="lead">Выберите пример — LOOKA прямо сейчас соберёт три образа по её параметрам, теми же правилами, что и для вас. Девушки условные, вещи — из магазинов вашего региона.</p>
+  <div class="demo-people" id="demoPeople"></div>
+  <div class="demo-out" id="demoOut"></div>
+</section>
+
+<section class="sec reveal" id="subSec">
+  <div class="eyebrow">что внутри · бесплатно и за подборы</div>
+  <h2 class="big">Бесплатно — чтобы узнать себя. <span class="holo">Пакет подборов — чтобы жить с этим каждый день</span></h2>
+  <div class="sub-plans" id="subPlans"></div>
+  <div class="sub-cols" id="subCols"></div>
+</section>
+
+<section class="sec reveal lk-founder" id="founderSec">
+  <div class="lk-fd">
+    <div class="lk-fd-face"><div class="ct-av big" data-ava></div></div>
+    <div class="lk-fd-txt">
+      <div class="eyebrow">кто делает LOOKA</div>
+      <blockquote>Хочу, чтобы стиль перестал быть роскошью. Чтобы не тратить часы на «идёт — не идёт» и не покупать вещи, которые через год окажутся на выброс.</blockquote>
+      <p class="lk-fd-sign"><b>Анна Бредихина</b> · основатель LOOKA. На письма отвечаю сама, обычно в течение пары часов.</p>
+      <div class="to-row"><button class="btn ghost" onclick="openPage('aboutPage')">Подробнее обо мне</button><button class="btn ghost" onclick="openPage('contactsPage')">Написать</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec reveal lk-faq" id="faqSec">
+  <div class="eyebrow">частые вопросы</div>
+  <h2 class="big">Коротко <span class="holo">о главном</span></h2>
+  <details class="faq q"><summary><span class="q-n">01</span><span class="q-t">Что бесплатно?</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Пять полных подборов образов — без карты. А цветотип, Стиль-ДНК, макияж, стрижка, уход за кожей, гардероб и вопросы стилисту бесплатны всегда.</div></details>
+  <details class="faq q"><summary><span class="q-n">02</span><span class="q-t">Есть подписка? Деньги спишут сами?</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Нет. Вы один раз покупаете пакет подборов — и он остаётся у вас навсегда. Ничего не продлевается, карта не сохраняется.</div></details>
+  <details class="faq q"><summary><span class="q-n">03</span><span class="q-t">А если не подойдёт?</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Сначала попробуйте «Пересобрать» — образы соберутся заново. Если сервис не понравился, первую оплату вернём в течение 14 дней: достаточно написать слово «возврат», причины не нужны.</div></details>
+  <details class="faq q"><summary><span class="q-n">04</span><span class="q-t">LOOKA продаёт одежду?</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Нет. LOOKA ничего не продаёт и не влияет на цены — подбирает вещи и ведёт в магазины вашего региона: Wildberries, Ozon, Lamoda и другие. Покупаете вы напрямую у них.</div></details>
+  <details class="faq q"><summary><span class="q-n">05</span><span class="q-t">Что происходит с моим фото?</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Фото нужно только для разбора: оно передаётся нейросети на время обработки и у нас не хранится. Анкета живёт на вашем устройстве, а с аккаунтом — ещё и в вашем профиле. Данные никому не продаём.</div></details>
+  <details class="faq q"><summary><span class="q-n">06</span><span class="q-t">Будет чек?</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Да. Я работаю официально, как самозанятая: после оплаты электронный чек приходит на почту. Реквизиты и оферта — в разделе <a href="#" onclick="event.preventDefault();openPage('termsPage')">«Условия и оплата»</a>.</div></details>
+  <div class="to-row lk-cta"><button class="btn primary" onclick="goQuiz()">Попробовать бесплатно →</button><span class="to-q">2 минуты · без карты</span></div>
+</section>
+
+
 
 
 
@@ -7963,12 +8008,7 @@ setInterval(pgDraw, 4000);
   <div id="ritBox"></div>
 </section>
 
-<section class="sec reveal" id="subSec">
-  <div class="eyebrow">что внутри · бесплатно и за подборы</div>
-  <h2 class="big">Бесплатно — чтобы узнать себя. <span class="holo">Пакет подборов — чтобы жить с этим каждый день</span></h2>
-  <div class="sub-cols" id="subCols"></div>
-  <div class="sub-plans" id="subPlans"></div>
-</section>
+
 <section class="sec reveal hub-home tone-d" id="hub">
   <div class="eyebrow">всё для вас · 25 разделов, 20 из них бесплатны</div>
   <h2 class="big">Не советы из интернета — <span class="holo">система, которая знает вас</span></h2>
