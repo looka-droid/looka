@@ -135,6 +135,10 @@ const lkCleanVal = v => {
   return null;
 };
 window.lkCleanVal = lkCleanVal;
+/* ошибка для человека: понятным языком и без разметки */
+window.errPlain = e=>String(window.humanErr ? humanErr(e) : ((e && e.message) || e || 'Что-то пошло не так.'));
+window.errTxt = e=>String(window.humanErr ? humanErr(e) : ((e && e.message) || e || 'Что-то пошло не так.'))
+  .replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.lkEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Куда реально уходят клиентки: считаем магазин и раздел, без имени вещи и без пользователя.
    Нужно, чтобы решать про бренды и площадки по поведению, а не по комментариям под видео. */
@@ -1710,14 +1714,24 @@ window.statFacts = ()=>{
     });
   };
   try{ set('aest', (window.AESTH||[]).length); }catch(e){}
-  try{ set('tool', document.querySelectorAll('#toolGrid .tool').length); }catch(e){}
+  const live = document.querySelectorAll('#toolGrid .tool:not(.soon)').length;
+  try{ set('tool', live); }catch(e){}
+  /* числа в тексте страниц: <span data-cnt="sect|free|tool|lesson" data-w="форма1|форма2|форма5"> */
+  try{
+    let all=0, free=0; if(typeof GROUPS!=='undefined') GROUPS.forEach(g=>g.items.forEach(it=>{ all++; if(it[4]!=='PRO') free++; }));
+    const N = { sect:all, free:free, tool:live, lesson:window.CR_LESSONS||0 };
+    const word = (n, f)=>{ const w=f.split('|'), a=n%10, b=n%100; return (a===1&&b!==11)?w[0]:(a>=2&&a<=4&&(b<10||b>=20))?w[1]:w[2]; };
+    document.querySelectorAll('[data-cnt]').forEach(e=>{ const n=N[e.dataset.cnt]; if(!(n>0)) return;
+      e.textContent = e.dataset.w ? n+' '+word(n, e.dataset.w) : String(n); });
+    if(all > 4) set('sect', all);
+  }catch(e){}
   try{
     const t = new Set();
     document.querySelectorAll('header .topnav .dd button, header .topnav .dd a').forEach(e=>{
       const oc = (e.getAttribute('onclick') || e.getAttribute('href') || '').trim(); if(oc) t.add(oc); });
     document.querySelectorAll('header .topnav > a').forEach(e=>{
       const oc = (e.getAttribute('onclick') || e.getAttribute('href') || '').trim(); if(oc) t.add(oc); });
-    if(t.size > 4) set('sect', t.size);
+    if(t.size > 4 && typeof GROUPS==='undefined') set('sect', t.size);
   }catch(e){}
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ()=>statFacts());
@@ -3043,23 +3057,27 @@ window.cityAC = (inp, sug, onPick, filter)=>{
         tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.textContent)); show('Беременность');
       }},
     check:
-{cases:['Дорогая покупка — не хочется ошибиться','Вещь с распродажи: честная цена или нет','Незнакомый бренд','Дополнить гардероб, а не задвоить'], check:['Появится вместе с серверной частью'], c:'#FFC46B', n:'09', tag:'Ссылка или фото вещи — и вердикт: подходит ли, сочетается ли, честная ли цена.', why:['Экономит деньги на каждой покупке — за это платят охотнее всего','Проверка по фигуре, цветотипу и вашему гардеробу','Требует сервера — первый в очереди после запуска'], h:'Проверь перед покупкой', d:'Вставляете ссылку или фото вещи — получаете вердикт: подходит ли к фигуре и цветотипу, сочетается ли с гардеробом, честная ли цена.', ui:`<div class="tp-card"><span class="k">СКОРО</span>Помощник требует серверной части (анализ карточек товаров). Он первый в очереди после запуска — это тот инструмент, который экономит деньги на каждой покупке.</div>`, init(){}},
-    gift:{cases:['День рождения — близкие спрашивают «что подарить»','Праздники — партнёр боится не угадать','Подарок себе по своему же профилю'], check:['Появится вместе с личным кабинетом'], c:'#FFC46B', n:'10', tag:'Ссылка на ваш профиль для тех, кто дарит: размеры, цветотип, стиль — попадание без «не тот размер».', why:['Дарители покупают точно то, что подойдёт','Каждая клиентка приводит близких — рост без рекламы','Нужно хранение профиля — появится с личным кабинетом'], h:'Подарок по данным', d:'Вы делитесь ссылкой на свой профиль — размеры, цветотип, стиль — и близкие покупают то, что точно подойдёт.', ui:`<div class="tp-card"><span class="k">СКОРО</span>Нужно хранение профиля на сервере. Зато потом: никаких «не тот размер» и «не мой цвет» на праздники.</div>`, init(){}},
-    budget:{cases:['Начало месяца — планировать траты','Сезон меняется — что обновить','Большое событие впереди — копить осознанно'], check:['Появится вместе с личным кабинетом'], c:'#FFC46B', n:'11', tag:'Сколько на одежду, уход и салон в этом месяце — единый план вместо хаоса трат.', why:['Вершина дерева экосистемы — «Один план красоты»','Что купить сейчас, что подождёт, что закрывает больше образов','Появится вместе с личным кабинетом'], h:'Бюджет красоты на месяц', d:'Сколько на одежду, уход и салон, что купить сейчас, что подождёт — единый план вместо хаоса трат.', ui:`<div class="tp-card"><span class="k">СКОРО</span>Это вершина нашего дерева экосистемы — «Один план красоты». Появится вместе с личным кабинетом.</div>`, init(){}}
+{cases:['Дорогая покупка — не хочется ошибиться','Вещь с распродажи: честная цена или нет','Незнакомый бренд','Дополнить гардероб, а не задвоить'], check:['Пройдите цветотип и добавьте вещи в гардероб — вердикт станет точнее'], c:'#FFC46B', n:'09', tag:'Ссылка или фото вещи — и вердикт: подходит ли, сочетается ли, честная ли цена.', why:['Экономит деньги: меньше вещей, которые висят с биркой','Проверка по цветотипу, Стиль-ДНК и вашему гардеробу','Видит дубли: похожее у вас уже есть'], h:'Купить или нет', d:'Вставляете ссылку или фото вещи — получаете вердикт: подходит ли к фигуре и цветотипу, сочетается ли с гардеробом, честная ли цена.', ui:`<div class="tp-card"><span class="k">СКОРО</span>Помощник требует серверной части (анализ карточек товаров). Он первый в очереди после запуска — это тот инструмент, который экономит деньги на каждой покупке.</div>`, init(){}},
+    gift:{cases:['День рождения — близкие спрашивают «что подарить»','Праздники — партнёр боится не угадать','Подарок себе по своему же профилю'], check:['Заполните размеры в анкете и пройдите цветотип — карточка соберёт их сама'], c:'#FFC46B', n:'10', tag:'Ссылка на ваш профиль для тех, кто дарит: размеры, цветотип, стиль — попадание без «не тот размер».', why:['Близкие покупают то, что точно подойдёт','Размеры, металл, цвета и сумма — без расспросов','В карточке нет фото, анкет и почты'], h:'Ссылка для дарящих', d:'Вы делитесь ссылкой на свой профиль — размеры, цветотип, стиль — и близкие покупают то, что точно подойдёт.', ui:`<div class="tp-card"><span class="k">СКОРО</span>Нужно хранение профиля на сервере. Зато потом: никаких «не тот размер» и «не мой цвет» на праздники.</div>`, init(){}},
+    budget:{cases:['Начало месяца — планировать траты','Сезон меняется — что обновить','Большое событие впереди — копить осознанно'], check:['Помощник в разработке — пока поможет «Ревизия гардероба»'], c:'#FFC46B', n:'11', tag:'Сколько на одежду, уход и салон в этом месяце — единый план вместо хаоса трат.', why:['Один план вместо хаоса трат','Что купить сейчас, что подождёт, что закрывает больше образов','Учитывает ваш гардероб и события'], h:'Бюджет красоты на месяц', d:'Сколько на одежду, уход и салон, что купить сейчас, что подождёт — единый план вместо хаоса трат.', ui:`<div class="tp-card"><span class="k">В РАЗРАБОТКЕ</span>План трат на месяц: одежда, уход, салон — что купить сейчас, а что подождёт. Пока его нет, начните с «Ревизии гардероба»: она покажет, чего действительно не хватает.<div class="to-row" style="margin-top:12px"><button class="btn primary" onclick="openTool('revision')">Открыть ревизию →</button></div></div>`, init(){}}
   };
   const ORDER = Object.keys(TOOLS);
+  const SOON_T = ['budget'];
   const dd = document.getElementById('navDD');
   if(dd){
-    const SOON = ['check','gift','budget'];
+    const SOON = ['budget'];
     const card = k=>{ const t = TOOLS[k]; const ic = (document.querySelector('#toolGrid .tool[data-t="'+k+'"] i')||{}).textContent||'✦'; const d = (document.querySelector('#toolGrid .tool[data-t="'+k+'"] > span:not(.num):not(.go)')||{}).textContent||'';
       return '<button class="dd-card'+(SOON.includes(k)?' soon':'')+'" style="--tc:'+t.c+'" onclick="openTool(\''+k+'\')"><span class="dd-ic">'+ic+'</span><span class="dd-tx"><b>'+t.h+'</b><small>'+d+'</small></span><em>'+(SOON.includes(k)?'скоро':t.n)+'</em></button>'; };
-    dd.innerHTML = '<div class="dd-head"><span>ПОМОЩНИКИ</span><span class="dd-live"><i></i>12 работают сейчас</span></div><div class="dd-grid">'+ORDER.filter(k=>!SOON.includes(k)).map(card).join('')+'</div><div class="dd-soon-k">В РАЗРАБОТКЕ</div><div class="dd-grid dd-soon">'+SOON.map(card).join('')+'</div><button class="dd-all" onclick="openPage(\'toolsPage\')">Все помощники — на одной странице →</button>';
+    dd.innerHTML = '<div class="dd-head"><span>ПОМОЩНИКИ</span><span class="dd-live"><i></i>'+(ORDER.filter(k=>!SOON.includes(k)).length+1)+' работают сейчас</span></div><div class="dd-grid">'+ORDER.filter(k=>!SOON.includes(k)).map(card).join('')+'<button class="dd-card" style="--tc:#19C6F7" onclick="openTool(\'passport\')"><span class="dd-ic">✦</span><span class="dd-tx"><b>Стиль-паспорт</b><small>палитра, размеры, макияж — на одной странице</small></span><em>PDF</em></button></div><div class="dd-soon-k">В РАЗРАБОТКЕ</div><div class="dd-grid dd-soon">'+SOON.map(card).join('')+'</div><button class="dd-all" onclick="openPage(\'toolsPage\')">Все помощники — на одной странице →</button>';
   }
+  /* «ПОМОЩНИК 03 / 13»: место в сетке среди работающих */
+  const tlNum = key=>{ const live=[...document.querySelectorAll('#toolGrid .tool:not(.soon)')].map(b=>b.dataset.t);
+    const i=live.indexOf(key); return i<0 ? '' : String(i+1).padStart(2,'0')+' / '+live.length; };
   window.renderTool = key=>{
     const t = TOOLS[key]; if(!t) return;
     const pg = document.getElementById('toolPage'); pg.style.setProperty('--tc', t.c);
     const icon = (document.querySelector('#toolGrid .tool[data-t="'+key+'"] i')||{}).textContent||'✦';
-    document.getElementById('tlHero').innerHTML = '<div class="tl-ic">'+icon+'</div><div><div class="tl-eyebrow">ПОМОЩНИК '+t.n+' / 11</div><h2>'+t.h+'</h2><p>'+t.tag+'</p></div>';
+    document.getElementById('tlHero').innerHTML = '<div class="tl-ic">'+icon+'</div><div><div class="tl-eyebrow">ПОМОЩНИК '+tlNum(key)+'</div><h2>'+t.h+'</h2><p>'+t.tag+'</p></div>';
     const p = document.getElementById('toolPanel');
     p.innerHTML = '<div class="tp-d">'+t.d+'</div>'+t.ui;
     p.style.animation='none'; void p.offsetWidth; p.style.animation='';
@@ -3068,9 +3086,9 @@ window.cityAC = (inp, sug, onPick, filter)=>{
     document.getElementById('tlCheck').innerHTML = '<span class="k">ПЕРЕД ТЕМ КАК ПОЛЬЗОВАТЬСЯ</span><ul class="tp-list">'+(t.check||[]).map(c=>'<li>'+c+'</li>').join('')+'</ul>';
     document.getElementById('tlWhy').innerHTML = t.why.map((w,i)=>'<div class="moat-item"><b>0'+(i+1)+'</b><p>'+w+'</p></div>').join('');
     setTimeout(()=>{ const pg = document.getElementById('toolPage'); if(window.fxZone) fxZone(pg); if(window.fxGlow) fxGlow(pg); }, 50);
-    document.getElementById('tlOthers').innerHTML = ORDER.filter(k=>k!==key).map(k=>{
+    document.getElementById('tlOthers').innerHTML = ORDER.filter(k=>k!==key && !SOON_T.includes(k)).concat(['passport']).map(k=>{
       const ic = (document.querySelector('#toolGrid .tool[data-t="'+k+'"] i')||{}).textContent||'✦';
-      return '<button onclick="openTool(\''+k+'\')"><i>'+ic+'</i>'+TOOLS[k].h.toUpperCase()+'</button>';
+      return '<button onclick="openTool(\''+k+'\')"><i>'+ic+'</i>'+(k==='passport'?'СТИЛЬ-ПАСПОРТ':TOOLS[k].h.toUpperCase())+'</button>';
     }).join('');
   };
   document.querySelectorAll('#toolGrid .tool').forEach((btn,ti)=>{
@@ -3089,6 +3107,9 @@ window.openTool = key=>{
     if(tp){ tp.dataset.tool = key; tp.dataset.char = (window.TOOL_CHAR[key] || 'bar'); } }catch(e){}
   document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));
   if(key==='passport'){ openPage('passPage'); return; }
+  /* эти два помощника живут в «Моём LOOKA»: там их данные и сохранение */
+  const MY = { check:'check', gift:'share' };
+  if(MY[key]){ openPage('myPage'); setTimeout(()=>{ if(window.myTab) myTab(MY[key]); }, 350); return; }
   openPage('toolPage');
   if(window.renderTool) renderTool(key);
 };
@@ -4428,7 +4449,7 @@ window.mkScanFile = async f=>{
       ${R.why?`<div class="tip">${R.why}</div>`:''}${R.tip?`<div class="tip" style="color:#C7A6F0">${R.tip}</div>`:''}
       <div class="tip">Параметры подставлены в анкету ниже — если что-то не так, поправьте вручную.</div></div>`;
     if(window.sparkleReveal) sparkleReveal(box2.firstElementChild);
-  }catch(e){ clearInterval(t); box.innerHTML='<div class="tip">'+e.message+'</div>'; }
+  }catch(e){ clearInterval(t); box.innerHTML='<div class="tip">'+errTxt(e)+'</div>'; }
 };
 window.renderMakeupForm = ()=>{
   const f = document.getElementById('mkForm'); if(!f) return;
@@ -4562,7 +4583,7 @@ window.runTryOn = async ()=>{
     renderTryOn(`data:${mime};base64,${img}`);
   }catch(e){
     T.busy = false; renderTryOn();
-    if(window.myToast) myToast('Не получилось: ' + e.message);
+    if(window.myToast) myToast('Не получилось: ' + errPlain(e));
   }
 };
 })();
@@ -5114,7 +5135,7 @@ window.skCheck = async ()=>{
       <p><b>Почему:</b> ${d.why}</p><p><b>Результат:</b> ${d.result}</p>${d.warn?`<p style="color:#FFB84C"><b>Осторожно:</b> ${d.warn}</p>`:''}
       <div class="cs-k" style="margin:14px 0 8px">ЧТО ПОДОЙДЁТ ЛУЧШЕ ИЛИ ДЕШЕВЛЕ</div>${(d.better||[]).map((b,i)=>HUB.pop(`<div class="item"><div class="nm">${b.n}</div><div class="tip" style="margin:2px 0 6px">${b.why}</div>${beautyButtons(b.q||b.n)}</div>`,i)).join('')}
       <div class="b-priv">Оценка по составу и вашим ответам, не медицинская рекомендация. При реакции — прекратить и к дерматологу.</div></div>`;
-  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p></div>'; }
+  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p></div>'; }
 };
 function renderSkin(){
   const R = build(); const out = document.getElementById('skOut');
@@ -5353,7 +5374,7 @@ window.lookCheckGo=async ()=>{ if(!lcImg){ myToast('Сначала загруз�
       ${(R.items||[]).length?`<div class="hp-sub" style="margin-top:14px">ДОКУПИТЬ К ЭТОМУ ОБРАЗУ</div>${R.items.map(item).join('')}`:''}
       <div class="next-row"><span>дальше →</span><button onclick="openRich()">💎 Дорого за копейки</button><button onclick="openWardrobe()">▣ В гардероб</button></div>
     </div></div>`; HUB.done(out);
-  }catch(e){ out.innerHTML='<div class="tip">Не получилось разобрать: '+e.message+'. Попробуйте фото при дневном свете.</div>'; } };
+  }catch(e){ out.innerHTML='<div class="tip">Не получилось разобрать: '+errTxt(e)+'. Попробуйте фото при дневном свете.</div>'; } };
 window.openLookCheck=()=>{ openPage('lookCheckPage'); renderLookCheck(); };
 
 /* --- дорого за копейки --- */
@@ -5379,7 +5400,7 @@ window.richGo=async ()=>{ const out=document.getElementById('rcOut'); out.innerH
       <div class="hp-sub" style="margin-top:14px">5 ВЕЩЕЙ ДО ${RC.budget||'БЮДЖЕТА'}</div>${(R.items||[]).map(item).join('')}
       <div class="next-row"><span>дальше →</span><button onclick="openLookCheck()">📷 Разобрать мой образ</button><button onclick="goQuiz()">▤ Три образа</button></div>
     </div></div>`; HUB.done(out);
-  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p></div>'; } };
+  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p></div>'; } };
 window.openRich=()=>{ openPage('richPage'); renderRich(); };
 
 /* --- тело изменилось --- */
@@ -5407,7 +5428,7 @@ window.bodyShiftGo=async ()=>{ const out=document.getElementById('bsOut'); out.i
       ${R.lingerie?`<div class="tip" style="margin-top:10px">${R.lingerie}</div>`:''}
       <div class="next-row"><span>дальше →</span><button onclick="openBra()">◠ Размер бра сейчас</button><button onclick="openWardrobe()">▣ В гардероб</button></div>
     </div></div>`; HUB.done(out);
-  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p></div>'; } };
+  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p></div>'; } };
 window.openBodyShift=()=>{ openPage('bodyShiftPage'); renderBodyShift(); };
 })();
 window.renderSkinForm = ()=>{
@@ -5776,7 +5797,7 @@ window.evAiPlan = async ()=>{ const box=document.getElementById('evAi'); if(!box
       <div class="cs-k" style="margin-top:12px">ПРАКТИЧНО</div><ul class="lc-list">${(R.practical||[]).map(x=>`<li>${x}</li>`).join('')}</ul>
       <div class="cs-k" style="margin-top:12px">НЕ НАДЕВАТЬ СЮДА</div><ul class="lc-list no">${(R.dont||[]).map(x=>`<li>${x}</li>`).join('')}</ul>
       ${R.line?`<div class="lf-say" style="margin-top:12px;font-size:15px">${R.line}</div>`:''}</div>`;
-  }catch(e){ box.innerHTML='<div class="tip">Не получилось: '+e.message+'</div>'; } };
+  }catch(e){ box.innerHTML='<div class="tip">Не получилось: '+errTxt(e)+'</div>'; } };
 window.renderEvent = renderEvent;
 window.openEvent = ()=>{ openPage('eventPage'); renderEventForm(); };
 })();
@@ -6376,7 +6397,7 @@ window.wdFind = async ()=>{
     if(st2) st2.innerHTML = '<span class="wd-find-ok">✓ подтянула'+(j.shop?' с '+lkEsc(j.shop):'')+': '+(j.brand?lkEsc(j.brand)+' · ':'')+lkEsc(String(j.name).slice(0,70))+(j.price?' · '+(+j.price||0).toLocaleString('ru-RU')+' ₽':'')+'</span>';
   }catch(e){
     const st3 = document.getElementById('wdNmSt');
-    if(st3) st3.innerHTML = '<span class="wd-find-no">'+e.message+'</span>';
+    if(st3) st3.innerHTML = '<span class="wd-find-no">'+errTxt(e)+'</span>';
   }
 };
 
@@ -6884,11 +6905,14 @@ const block = (x,C)=>{
   return '';
 };
 
+/* время чтения считаем по тексту статьи (~180 слов в минуту), а не пишем на глаз */
+const arMin = C=>{ const w=(JSON.stringify(C).match(/[A-Za-zА-Яа-яЁё]{2,}/g)||[]).length; const m=Math.max(2, Math.round(w/180));
+  const a=m%10, b=m%100; return m+' '+((a===1&&b!==11)?'минута':(a>=2&&a<=4&&(b<10||b>=20))?'минуты':'минут'); };
 window.renderArts = ()=>{
   const box = document.getElementById('arBox'); if(!box) return;
   if(!A.open){
     box.innerHTML = `<div class="ar-grid">${ARTS.map((C,i)=>HUB.pop(`<article class="ar-c" style="--a:${C.col[0]};--b:${C.col[1]}" onclick="artOpen('${C.k}')">
-      <div class="ar-c-top"><div class="ar-ic">${C.ic}</div><span class="ar-min">${C.read}${A.read[C.k]?' · прочитано':''}</span></div>
+      <div class="ar-c-top"><div class="ar-ic">${C.ic}</div><span class="ar-min">${arMin(C)}${A.read[C.k]?' · прочитано':''}</span></div>
       <h3>${C.t}</h3><p>${C.lead}</p>
       <span class="ar-go">Читать разбор →</span>
     </article>`,i)).join('')}</div>`;
@@ -6897,7 +6921,7 @@ window.renderArts = ()=>{
   const C = ARTS.find(x=>x.k===A.open); if(!C){ A.open=null; return renderArts(); }
   box.innerHTML = `<article class="ar-read" style="--a:${C.col[0]};--b:${C.col[1]}">
     <button class="btn ghost" onclick="artBack()">← Все статьи</button>
-    <div class="ar-head"><div class="ar-ic big">${C.ic}</div><div><span class="ar-min">${C.read} чтения</span><h2>${C.t}</h2><p class="ar-lead">${C.lead}</p></div></div>
+    <div class="ar-head"><div class="ar-ic big">${C.ic}</div><div><span class="ar-min">${arMin(C)} чтения</span><h2>${C.t}</h2><p class="ar-lead">${C.lead}</p></div></div>
     <div class="ar-body">${C.body.map(x=>block(x,C)).join('')}</div>
     <div class="ar-end">Разбор собран по профессиональным источникам и ремесленной практике. Там, где доказательная база слабая, это отмечено прямо в тексте — чтобы вы знали, где факт, а где принятая в профессии привычка.</div>
     <div class="to-row" style="margin-top:16px"><button class="btn ghost" onclick="artBack()">← Все статьи</button><button class="btn ghost" onclick="openPro()">Лайфхаки от профессионалов →</button></div>
@@ -6998,7 +7022,7 @@ window.lzSend = async (what)=>{
     const j = await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(j.error||'ошибка');
     myToast('Отправила вам в Telegram');
-  }catch(e){ myToast('Не ушло: '+e.message); }
+  }catch(e){ myToast('Не ушло: '+errPlain(e)); }
 };
 
 function timeline(at){
@@ -7740,6 +7764,7 @@ CRS.forEach(C=>{
   if(base.length) COURSES.push({ k:C.k+'_free', ic:C.ic, col:C.col, lvl:'free', t:SPLIT[C.k].free[0], lead:SPLIT[C.k].free[1], mods:base });
   if(pro.length)  COURSES.push({ k:C.k+'_pro',  ic:C.ic, col:C.col, lvl:'pro',  t:SPLIT[C.k].pro[0],  lead:SPLIT[C.k].pro[1],  mods:pro });
 });
+window.CR_LESSONS = COURSES.reduce((n,c)=>n+c.mods.reduce((m,x)=>m+x.ls.length,0),0);
 
 const key = (c,m,l)=>c+':'+m+':'+l;
 const C_ = k=>COURSES.find(x=>x.k===k);
@@ -7775,7 +7800,8 @@ window.crLesson = (c,mi,li,quiet)=>{
       ${(k.buy||[]).map(x=>`<div class="cr-kb"><b>${x[0]}</b><p>${x[1]}</p></div>`).join('')}
       ${k.tool?`<div class="cr-kt"><i>✎</i><div>${k.tool}</div></div>`:''}
       <div class="cr-kn">Это не реклама и не партнёрские ссылки: названия приведены как ориентир по цене и качеству. Подойдёт любое средство той же категории.</div></div>`:''; })()}
-    <figure class="cr-shot"><img src="img/les/${c}-${mi}-${li}.jpg" alt="" onerror="this.closest('.cr-shot').remove()"><figcaption>как это выглядит на самом деле</figcaption></figure>
+    <!-- фото урока: вернуть, когда появятся снимки в img/les/<курс>-<модуль>-<урок>.jpg
+    <figure class="cr-shot"><img src="img/les/${c}-${mi}-${li}.jpg" alt="" onerror="this.closest('.cr-shot').remove()"><figcaption>как это выглядит на самом деле</figcaption></figure> -->
     <div class="cr-voice" id="vo-${c}-${mi}-${li}"><span>послушать урок</span>
       <button class="btn ghost vo-btn" onclick="voSpeak('vo-${c}-${mi}-${li}')">▶ Включить голос</button>
       <em class="vo-note">читает голос вашего устройства · можно слушать, пока делаете</em></div>
@@ -8166,7 +8192,7 @@ async function moSync(loud){
     if(!r.ok) throw new Error(j.error||'ошибка');
     if(loud) myToast(M.tg.on ? 'Буду писать по утрам в '+M.tg.time : 'Утренние сообщения выключены');
     if(loud && !j.tg) myToast('Telegram ещё не подключён — нажмите «Подключить Telegram»');
-  }catch(e){ if(loud) myToast('Не сохранилось: '+e.message); }
+  }catch(e){ if(loud) myToast('Не сохранилось: '+errPlain(e)); }
 }
 async function buildPlan(){
   if(!window.WD) return [];
@@ -8329,9 +8355,9 @@ const GROUPS = [
   { t:'Чтобы всё сидело', d:'размеры, посадка и вещи, которые живут годами', items:[
     ['◠','Ваш настоящий размер бра','две мерки — и точный размер в RU, EU и US', 'openBra()', 'бесплатно'],
     ['❊','Спасти любимую вещь','значки на ярлыке, ткани и SOS по пятнам за 10 минут', 'openCare()', 'бесплатно'],
-    ['⚙','Пятнадцать помощников','погода, чемодан, размеры, дресс-код, SOS и ещё', "openPage('toolsPage')", 'бесплатно'],
+    ['⚙','Помощники на каждый день','погода, чемодан, размеры, дресс-код, SOS и ещё', "openPage('toolsPage')", 'бесплатно'],
     ['✎','Лайфхаки от профессионалов','<b class="pro-n">118</b> приёмов визажистов, колористов и стилистов — включая раздел «Красная дорожка», с мини-схемой у каждого', 'openPro()', 'бесплатно'],
-    ['▦','Курсы: бровист, визажист, стилист по волосам','36 уроков со схемами — базовые модули открыты всем, профессиональные в пакете', 'openCourses()', 'частично бесплатно']
+    ['▦','Курсы: бровист, визажист, стилист по волосам',(n=>n+' '+((n%10===1&&n%100!==11)?'урок':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'урока':'уроков'))(window.CR_LESSONS||54)+' со схемами — базовые модули открыты всем, профессиональные в пакете', 'openCourses()', 'частично бесплатно']
   ]},
   { t:'Всё о вас', d:'итог, которым делятся — и живые ответы экспертов', items:[
     ['▤','Ваш стиль-паспорт','всё о вас на одной странице: PDF и карточка в сторис', "openPage('passPage')", 'PRO'],
@@ -8553,7 +8579,7 @@ window.stGen = async ()=>{
     }
     qUse(); ST.out.unshift({src:`data:${mime};base64,${img}`, mode:M.t, ts:Date.now()}); ST.out = ST.out.slice(0,8);
     ST.busy = false; renderStudio();
-  }catch(e){ ST.busy = false; renderStudio(); myToast('Не получилось: '+e.message); }
+  }catch(e){ ST.busy = false; renderStudio(); myToast('Не получилось: '+errPlain(e)); }
 };
 
 window.renderStudio = ()=>{
@@ -8700,7 +8726,7 @@ window.careLabelAI = ()=>{
         const j = await r.json(); const t = (j.content&&j.content[0]&&j.content[0].text||'').replace(/```json|```/g,'');
         const d = JSON.parse(t);
         box.innerHTML = d.rules.length ? '<div class="tp-card"><span class="k">ВАШ ЯРЛЫК ГОВОРИТ</span><ul class="tp-list">'+d.rules.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+(d.warn?'<div class="tip" style="margin-top:8px">⚠ '+d.warn+'</div>':'')+'</div>' : '<div class="tip">'+(d.warn||'Не разглядела — попробуйте ближе и при свете.')+'</div>';
-      }catch(e){ box.innerHTML = '<div class="tip">Не получилось прочитать: '+e.message+'. Сверьте значки со шпаргалкой выше.</div>'; }
+      }catch(e){ box.innerHTML = '<div class="tip">Не получилось прочитать: '+errTxt(e)+'. Сверьте значки со шпаргалкой выше.</div>'; }
     }; img.src = URL.createObjectURL(f);
   };
   i.click();
@@ -10162,7 +10188,7 @@ window.hlGo = async ()=>{
     H.res.unshift({ img:'data:'+mime+';base64,'+img, c:C?C[0]:null, k:K?K[0]:null, ts:Date.now() });
     H.res = H.res.slice(0,8);
     renderHairLab(); hlDrawRes();
-  }catch(e){ clearInterval(HT); H.busy=0; renderHairLab(); const o=document.getElementById('hlOut'); if(o) o.innerHTML=`<div class="mr-warn">Не вышло: ${e.message}. Попробуйте фото, где лицо и волосы видно целиком и крупно.</div>`; }
+  }catch(e){ clearInterval(HT); H.busy=0; renderHairLab(); const o=document.getElementById('hlOut'); if(o) o.innerHTML=`<div class="mr-warn">Не вышло: ${errTxt(e)}. Попробуйте фото, где лицо и волосы видно целиком и крупно.</div>`; }
 };
 /* ================= ОЗВУЧКА УРОКА =================
    Раньше здесь стоял <audio> на файл img/voice/…mp3, которого нет: плеер показывал 0:00
@@ -10403,8 +10429,8 @@ window.hlAdvice = async ()=>{
     H.busy=0; renderHairLab();
     const box=document.getElementById('hlBox');
     const host=box&&box.querySelector('.hl-top');
-    if(host) host.insertAdjacentHTML('beforeend','<div class="wt-err" style="margin-top:12px"><b>Совет не загрузился</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p><button class="btn ghost" onclick="hlAdvice()">↻ Попробовать ещё раз</button></div>');
-    else myToast('Совет не загрузился: '+e.message);
+    if(host) host.insertAdjacentHTML('beforeend','<div class="wt-err" style="margin-top:12px"><b>Совет не загрузился</b><p>'+errTxt(e)+'</p><button class="btn ghost" onclick="hlAdvice()">↻ Попробовать ещё раз</button></div>');
+    else myToast('Совет не загрузился: '+errPlain(e));
   }
 };
 /* ===== свои выпадающие списки: системный попап нельзя оформить и он занимает пол-экрана ===== */
@@ -10507,7 +10533,7 @@ window.mrFromUrl = async ()=>{ const el=document.getElementById('mrUrl'); const 
   myToast('Скачиваю фото…');
   try{ const r=await fetch(LOOKA_API+'/img',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
     R.ref='data:'+j.mime+';base64,'+j.b64; renderMkRef(); myToast('Фото загружено — можно разбирать'); }
-  catch(e){ myToast('Не вышло: '+e.message); } };
+  catch(e){ myToast('Не вышло: '+errPlain(e)); } };
 window.mrPickProds = async f=>{ if(f) R.prods = await toB64(f, 1100); renderMkRef(); };
 window.mrClear = k=>{ R[k] = null; renderMkRef(); };
 window.mrGo = async ()=>{
@@ -10546,7 +10572,7 @@ window.mrGo = async ()=>{
         ${(d.buy&&d.buy.length)?'<div class="hp-sub" style="margin-top:14px">ЧЕГО НЕ ХВАТАЕТ</div>'+d.buy.map(b=>`<div class="item"><div class="nm">${b.n}</div>${beautyButtons(b.q||b.n)}</div>`).join(''):''}
       </div></div>`;
     HUB.done(out);
-  }catch(e){ mrScanStop(); R.busy = false; renderMkRef(); myToast('Не разобрала: '+e.message); }
+  }catch(e){ mrScanStop(); R.busy = false; renderMkRef(); myToast('Не разобрала: '+errPlain(e)); }
 };
 /* анимация «ИИ изучает фото»: сканирующая линия по референсу + стадии разбора */
 const MR_STAGES = ['Ищу лицо и свет на фото…','Разбираю кожу: тон, финиш, плотность…','Считываю схему глаз: где тёмное, где блик…','Определяю оттенки теней и подводки…','Читаю румяна и скульптуру…','Разбираю губы: цвет, текстура, контур…','Сверяю с вашей формой глаз и посадкой…','Подбираю, чем это повторить…','Собираю шаги в правильном порядке…'];
@@ -10763,7 +10789,7 @@ window.lrGo = async ()=>{
       </div></div>` + igShopsBlock('одежда');
     HUB.done(out);
     out.insertAdjacentHTML('beforeend','<div class="next-row"><span>дальше →</span><button onclick="openStudio()">✦ Увидеть на манекене — Студия</button><button onclick="openPage(\'myPage\')">✦ Мой LOOKA</button></div>');
-  }catch(e){ L.busy=false; renderLookRef(); myToast('Не разобрала: '+e.message); }
+  }catch(e){ L.busy=false; renderLookRef(); myToast('Не разобрала: '+errPlain(e)); }
 };
 window.renderLookRef = ()=>{
   const box = document.getElementById('lrBox'); if(!box) return;
@@ -11407,7 +11433,7 @@ window.accImport = f=>{
       Object.entries(j.data).forEach(([k,v])=>{ if(KEYS.includes(k)) localStorage.setItem(k,v); });
       myToast('Профиль перенесён. Обновляю страницу…');
       setTimeout(()=>location.reload(), 900);
-    }catch(e){ myToast('Не получилось прочитать файл: '+e.message); } };
+    }catch(e){ myToast('Не получилось прочитать файл: '+errPlain(e)); } };
   r.readAsText(f);
 };
 window.accWipe = ()=>{
@@ -11440,13 +11466,13 @@ window.findsSave = async (silent)=>{
   const t=tok(); if(!t){ if(!silent) openAuth('Подписаться на находки под ваш стиль'); return; }
   try{ const r=await fetch(api('/finds/prefs'),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify({styles:myStyles().concat((()=>{ try{ return JSON.parse(localStorage.getItem('looka_dna')||'{}').shopTags||[]; }catch(e){ return []; } })()),cats:F.cats,beauty:F.beauty,shops:(window.favShopHandles?favShopHandles():[]),on:F.on,region:(typeof REGION!=='undefined'?REGION:'cis')})});
     const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка'); F.tg=!!j.tg; HUB.save('looka_finds',F); if(!silent) myToast(F.on?'Подписка включена':'Подписка выключена'); }
-  catch(e){ if(!silent) myToast('Не удалось сохранить: '+e.message); }
+  catch(e){ if(!silent) myToast('Не удалось сохранить: '+errPlain(e)); }
 };
 window.findsLinkTg = async ()=>{
   const t=tok(); if(!t){ openAuth('Подключить Telegram к находкам'); return; }
   try{ const r=await fetch(api('/tg/link'),{method:'POST',headers:{'Authorization':'Bearer '+t}}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
     window.open('https://t.me/'+j.bot+'?start='+j.code,'_blank'); myToast('Откройте бота и нажмите Start — код '+j.code+' подставится сам'); }
-  catch(e){ myToast('Не получилось: '+e.message); }
+  catch(e){ myToast('Не получилось: '+errPlain(e)); }
 };
 window.findsLoad = async ()=>{
   const box=document.getElementById('findsFeed'); if(!box) return;
@@ -11495,7 +11521,7 @@ window.netImport = async f=>{
     try{ const F=JSON.parse(localStorage.getItem('looka_finds')||'{}'); F.beauty=[...new Set((F.beauty||[]).concat(d.beauty||[]))]; localStorage.setItem('looka_finds',JSON.stringify(F)); }catch(e){}
     box.innerHTML = `<div class="tip">Нашла ${items.length} ${items.length===1?'покупку':items.length<5?'покупки':'покупок'}: ${items.map(x=>x.name).join(', ')}. Одежда добавлена в гардероб, ${(d.styles||[]).length?'стили '+d.styles.join(', ')+' учтены в подборах':''}.</div>`;
     if(window.authSync) authSync(true);
-  }catch(e){ box.innerHTML='<div class="tip">Не получилось: '+e.message+'. Попробуйте более чёткий скриншот списка заказов.</div>'; }
+  }catch(e){ box.innerHTML='<div class="tip">Не получилось: '+errTxt(e)+'. Попробуйте более чёткий скриншот списка заказов.</div>'; }
 };
 window.renderNet = ()=>{
   const box=document.getElementById('netBox'); if(!box) return;
@@ -11528,7 +11554,7 @@ window.cartComplete = async ()=>{
       ${(R.keep||[]).length?`<div class="cs-row"><b>Оставить</b><span>${R.keep.join(' · ')}</span></div>`:''}${(R.drop||[]).length?`<div class="cs-row" style="color:#FF9DB0"><b>Убрать</b><span>${R.drop.join(' · ')}</span></div>`:''}
       ${(R.looks||[]).map(L=>`<div class="lc-one"><b>${L.t}</b><span>из корзины: ${(L.from||[]).join(', ')}</span>${(L.add||[]).map(a=>`<div class="item"><div class="nm">+ ${a.n}</div><div class="tip">${a.why||''}${a.price?' · '+a.price:''}</div>${shopButtons({n:a.n,q:a.q||a.n})}</div>`).join('')}</div>`).join('')}
       ${R.total?`<div class="tip" style="margin-top:10px">Итого: ${R.total}</div>`:''}</div>`;
-  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p></div>'; } };
+  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p></div>'; } };
 window.renderCart = ()=>{ const box=document.getElementById('cartBox'); if(!box) return;
   box.innerHTML=`<div class="look badv mk-wide"><div class="look-in"><div class="cs-k">КОРЗИНА → ОБРАЗ</div><h3>Что в корзине — и что докупить, чтобы получился образ</h3>
     <div class="tip">LOOKA смотрит на вещи из вашей корзины или последних заказов, убирает дубли и то, что не сочетается, и предлагает 1–2 докупки под ваш бюджет — чтобы из «вещей» получились образы.</div>
@@ -11572,7 +11598,7 @@ window.buyCheck = async ()=>{ const name=(document.getElementById('buyName')||{}
       ${(R.wears_with||[]).length?`<div class="cs-row"><b>С чем носить</b><span>${R.wears_with.join(' · ')}</span></div>`:''}${(R.dupes||[]).length?`<div class="cs-row" style="color:#FFB84C"><b>Уже есть похожее</b><span>${R.dupes.join(' · ')}</span></div>`:''}
       ${R.cost_per_wear?`<div class="cs-row"><b>Цена одного выхода</b><span>${R.cost_per_wear}</span></div>`:''}
       ${R.better&&R.better.n?`<div class="hp-sub" style="margin-top:12px">ЛУЧШЕ ВЗЯТЬ</div><div class="item"><div class="nm">${R.better.n}</div><div class="tip">${R.better.why||''}</div>${shopButtons({n:R.better.n,q:R.better.q||R.better.n})}</div>`:''}</div>`; buyImg=null;
-  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p><button class="btn ghost" onclick="buyCheck()">↻ Попробовать ещё раз</button></div>'; } };
+  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p><button class="btn ghost" onclick="buyCheck()">↻ Попробовать ещё раз</button></div>'; } };
 
 /* --- скоро: события --- */
 const EV = HUB.ls('looka_events', { list:[] });
@@ -11632,7 +11658,7 @@ window.renderGift=()=>{ const box=document.getElementById('giftBox'); if(!box) r
 window.giftShare=async()=>{ const sz=sizes(); const A=(()=>{ try{ return JSON.parse(localStorage.getItem('looka_acc')||'{}'); }catch(e){ return {}; } })();
   try{ const t=(JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token; const r=await fetch(api('/gift/save'),{method:'POST',headers:{'Content-Type':'application/json',...(t?{'Authorization':'Bearer '+t}:{})},body:JSON.stringify({id:G.id||undefined,name:(A.name||'').split(' ')[0],sizes:sz,colors:colors(),wish:G.wish,no:G.no,shops:G.shops,budget:G.budget||'',note:G.note})}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
     G.id=j.id; HUB.save('looka_gift',G); const link=siteUrl()+'#gift='+j.id; try{ await navigator.clipboard.writeText(link); }catch(e){} myToast('Ссылка скопирована — отправьте тем, кто дарит'); renderGift(); if(window.lifeHearts) lifeHearts(document.getElementById('giftBox')); }
-  catch(e){ myToast('Не получилось: '+e.message); } };
+  catch(e){ myToast('Не получилось: '+errPlain(e)); } };
 /* публичная карточка */
 /* Карточки подарка и голосования видят чужие люди по ссылке, а пишет их кто угодно —
    всё, что пришло с сервера, выводим только экранированным. */
@@ -11663,7 +11689,7 @@ window.pubClose=()=>{ const o=document.getElementById('pubOv'); if(o){ o.classLi
 window.voteCreate=async(items,q)=>{ try{ const r=await fetch(api('/vote/create'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,q})}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
     const link=siteUrl()+'#vote='+j.id; try{ await navigator.clipboard.writeText(link); }catch(e){} const V=HUB.ls('looka_votes',{list:[]}); V.list.unshift({id:j.id,q,items,ts:Date.now()}); V.list=V.list.slice(0,10); HUB.save('looka_votes',V);
     myToast('Ссылка скопирована — отправьте подруге'); if(window.shareSheet) shareSheet(link,'Оцени мой образ'); else if(navigator.share){ try{ await navigator.share({title:'Оцени мой образ',url:link}); }catch(e){} } return j.id; }
-  catch(e){ myToast('Не получилось: '+e.message); } };
+  catch(e){ myToast('Не получилось: '+errPlain(e)); } };
 window.voteNight=m=>{ try{ const N=JSON.parse(localStorage.getItem('looka_night')||'null'); const L=N&&N.looks[m]; if(!L) return; voteCreate(L.items.map(i=>i.name),'Как вам этот образ на сегодня?'); }catch(e){} };
 window.voteView=async id=>{ let ov=document.getElementById('pubOv'); if(!ov){ ov=document.createElement('div'); ov.id='pubOv'; ov.className='au-ov'; document.body.appendChild(ov); }
   ov.innerHTML=`<div class="au-box pub-box"><div class="au-aura"></div><div class="au-in"><div class="tip">Загружаю…</div></div></div>`; ov.classList.add('open'); document.body.style.overflow='hidden';
@@ -11730,7 +11756,7 @@ window.myLooksBuild = async ()=>{
     myLooksDraw(); if(window.authSync) authSync(true);
   }catch(e){
     clearInterval(window.__mlT);
-    out.innerHTML='<div class="wt-err"><b>Не получилось собрать образы</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p><button class="btn ghost" onclick="myLooksBuild()">↻ Попробовать ещё раз</button></div>';
+    out.innerHTML='<div class="wt-err"><b>Не получилось собрать образы</b><p>'+errTxt(e)+'</p><button class="btn ghost" onclick="myLooksBuild()">↻ Попробовать ещё раз</button></div>';
   }
 };
 window.myLooksDraw = ()=>{
@@ -11778,7 +11804,7 @@ window.tryFile = async (f,i)=>{
       ${R.line?`<div class="lf-say" style="margin-top:12px;font-size:15px">${R.line}</div>`:''}</div>`;
     if(window.lifeHearts) lifeHearts(document.querySelector('#tryOv .au-box'));
     bodyImg=null;
-  }catch(e){ clearInterval(t); out.innerHTML='<div class="tip">'+e.message+'</div>'; }
+  }catch(e){ clearInterval(t); out.innerHTML='<div class="tip">'+errTxt(e)+'</div>'; }
 };
 window.renderMyLooks = ()=>{ const box=document.getElementById('mlBox'); if(!box) return;
   const n=[...new Set(orders().concat(wardrobe()))].length;
@@ -11815,7 +11841,7 @@ window.chkProduct = async ()=>{
       ${(R.better||[]).length?`<div class="cs-k" style="margin:12px 0 8px">ЛУЧШЕ ИЛИ ДЕШЕВЛЕ</div>${R.better.map(b=>`<div class="item"><div class="nm">${b.n}</div><div class="tip">${b.why||''}</div>${beautyButtons(b.q||b.n)}</div>`).join('')}`:''}
       <div class="b-priv">Оценка по составу и вашему профилю, не медицинское заключение. При заболеваниях кожи — дерматолог.</div></div>`;
     chkImg=null;
-  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p></div>'; }
+  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p></div>'; }
 };
 })();
 
@@ -12008,7 +12034,7 @@ window.authSync = async (silent)=>{
     const j = await r.json();
     if(!r.ok) throw new Error(j.error||'ошибка синхронизации');
     if(!silent) myToast('Профиль сохранён в облаке');
-  }catch(e){ if(!silent) myToast('Не удалось синхронизировать: '+e.message); }
+  }catch(e){ if(!silent) myToast('Не удалось синхронизировать: '+errPlain(e)); }
 };
 window.authPull = async ()=>{
   if(!S2.token) return;
@@ -12022,7 +12048,7 @@ window.authPull = async ()=>{
     localStorage.setItem('looka_acc', JSON.stringify(acc));
     myToast(n ? 'Загружено с вашего аккаунта — обновляю…' : 'Вы вошли');
     if(n) setTimeout(()=>location.reload(), 900); else { if(window.renderAcc) renderAcc(); if(window.accGreet) accGreet(); }
-  }catch(e){ myToast('Не получилось получить профиль: '+e.message); }
+  }catch(e){ myToast('Не получилось получить профиль: '+errPlain(e)); }
 };
 window.authOut = async ()=>{
   try{ await fetch(api('/logout'), {method:'POST', headers:{'Authorization':'Bearer '+S2.token}}); }catch(e){}
@@ -12054,7 +12080,7 @@ window.authDelete = async ()=>{
     const j2 = await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(j2.error||'ошибка');
     rep = j2['отчёт'] || null;
-  }catch(e){ myToast('Не получилось удалить: '+e.message); return; }
+  }catch(e){ myToast('Не получилось удалить: '+errPlain(e)); return; }
   S2.token=null; S2.sync=false;
   try{ localStorage.removeItem('looka_session'); }catch(e){}
   if(window.renderAcc) renderAcc();
@@ -12096,7 +12122,7 @@ window.authTg = async ()=>{
         if(q.status==='ok'){ clearInterval(tgPoll); await authApply(q, 'Telegram'); }
         if(q.status==='expired'){ clearInterval(tgPoll); if(box) box.innerHTML='<div class="tip">Код устарел — нажмите ещё раз.</div>'; }
       }catch(e){} }, 2000);
-  }catch(e){ myToast('Не получилось: '+e.message); }
+  }catch(e){ myToast('Не получилось: '+errPlain(e)); }
 };
 async function onCredential(resp){
   if(S2.busy) return; S2.busy = true;
@@ -12105,7 +12131,7 @@ async function onCredential(resp){
     const j = await r.json();
     if(!r.ok) throw new Error(j.error||'вход не удался');
     await authApply(j, 'вашему Google');
-  }catch(e){ myToast('Вход не удался: '+e.message); }
+  }catch(e){ myToast('Вход не удался: '+errPlain(e)); }
   S2.busy = false;
 }
 
@@ -12349,9 +12375,9 @@ window.lkDiag = async ()=>{
       window.__dg.push(name+': HTTP '+r.status+', '+(ms/1000).toFixed(1)+' с'+extra);
     }catch(e){
       const ms = Date.now()-t0;
-      el.textContent = 'не ответил за ' + (ms/1000).toFixed(1) + ' с · ' + String(window.humanErr ? humanErr(e) : (e.message||e)).slice(0,70);
+      el.textContent = 'не ответил за ' + (ms/1000).toFixed(1) + ' с · ' + errTxt(e).slice(0,70);
       el.className = 'bad';
-      window.__dg.push(name+': нет ответа за '+(ms/1000).toFixed(1)+' с — '+String(window.humanErr ? humanErr(e) : (e.message||e)).slice(0,70));
+      window.__dg.push(name+': нет ответа за '+(ms/1000).toFixed(1)+' с — '+errTxt(e).slice(0,70));
     }
   }
 };
@@ -12722,7 +12748,7 @@ window.styleFromPhotos = async ()=>{
     if(window.lifeHearts) lifeHearts(out2);
   }catch(e){
     clearInterval(window.__spT);
-    out.innerHTML=`<div class="wt-err"><b>Не получилось определить стиль</b><p>${String(window.humanErr ? humanErr(e) : (e.message||e))}</p>
+    out.innerHTML=`<div class="wt-err"><b>Не получилось определить стиль</b><p>${errTxt(e)}</p>
       <button class="btn ghost" onclick="styleFromPhotos()">↻ Попробовать ещё раз</button></div>`;
   } };
 
@@ -13534,7 +13560,7 @@ window.lookBeauty = async (m)=>{
     if(window.authSync) authSync(true);
   }catch(e){
     clearInterval(window.__btT);
-    out.innerHTML = '<div class="wt-err"><b>Не получилось подобрать</b><p>'+String(window.humanErr ? humanErr(e) : (e.message||e))+'</p>'
+    out.innerHTML = '<div class="wt-err"><b>Не получилось подобрать</b><p>'+errTxt(e)+'</p>'
       + '<button class="btn ghost" onclick="lookBeauty(\''+m+'\')">↻ Попробовать ещё раз</button></div>';
   }
 };
@@ -13890,7 +13916,7 @@ window.scanGo = async ()=>{
         <div class="next-row"><span>дальше →</span><button onclick="openWardrobe()">▣ В гардероб</button><button onclick="goQuiz()">▤ Ещё образы</button></div></div>`;
     }
     img=null;
-  }catch(e){ clearInterval(t); pv.classList.remove('scanning'); out.innerHTML='<div class="tip">'+e.message+'</div>'; }
+  }catch(e){ clearInterval(t); pv.classList.remove('scanning'); out.innerHTML='<div class="tip">'+errTxt(e)+'</div>'; }
 };
 window.renderScan = ()=>{ const box=document.getElementById('scanBox'); if(!box) return;
   box.innerHTML=`<div class="scan">
