@@ -2951,8 +2951,39 @@ window.cityAC = (inp, sug, onPick, filter)=>{
           const p = PAL();
           const base = p.neutrals[0], a1 = p.accents[0], a2 = p.accents[1]||p.accents[0];
           const evT = {'Свадьба гостей':'не белый, не чёрный тотал; праздничные ткани','Фотосессия':'без мелких принтов и логотипов — камера их не любит','Праздник':'один блеск на всех — не больше','Прогулка':'удобная обувь у всех, слои'}[ev];
-          const whoT = {'С партнёром':`вы — ${a1} у лица, партнёр — ${base} с деталью в ${a1} (галстук, платок, носки)`,'С подругами':`общая база ${base}, у каждой свой акцент: ${a1}, ${a2}, и третий из той же температуры`,'С ребёнком':`ребёнок — ${a1} целиком (детям можно ярко), вы — ${base} + ${a1} в аксессуаре`}[who];
-          out.innerHTML = `<div class="tp-card"><span class="k">ФОРМУЛА: ${who.toUpperCase()} · ${ev.toUpperCase()}</span><ul class="tp-list"><li>Общая база: <b>${base}</b> — низ, верхняя одежда или обувь у всех</li><li>${whoT}</li><li>Одна температура цветов: все тёплые или все холодные</li><li>${evT}</li><li>Никаких одинаковых вещей — согласованность, а не униформа</li></ul></div><div class="tp-note">палитра считается от вашей анкеты: заполните её — и цвета станут точнее</div>`;
+          const HX = {'чёрный':'#141414','белый':'#F7F7F2','бежевый':'#D9C3A5','графитовый':'#3A3D44','кремовый':'#F1E6CF','шоколадный':'#4A2C20','серый':'#8C8F96','молочный':'#F4EFE6','коричневый':'#6B4A33',
+            'лавандовый':'#B9A7E8','серо-голубой':'#9FB3C8','пудровый':'#E8C9C0','дымчато-розовый':'#D8A7B1','изумрудный':'#1F8A62','горчичный':'#C99A2E','терракотовый':'#C4683F','алый':'#D7263D','кобальтовый':'#2449B8',
+            'белоснежный':'#FFFFFF','серебристый':'#C8CBD2','фисташковый':'#B8C99A','оливковый':'#7B7A3A','небесно-голубой':'#9CC9EE','денимовый':'#4A6A92','карамельный':'#B9773D','тёплый белый':'#F6EEDD'};
+          const sw = c=>`<span class="pr-sw"><i style="background:${HX[c]||'#888'}"></i>${c}</span>`;
+          const A2 = p.accents[2]||a2;
+          /* кто во что: [заголовок, [вещь, запрос для поиска]] */
+          const PEOPLE = {
+            'С партнёром':[
+              ['Вы', [[`${a1} верх или платье`, `${a1} платье женское`], [`${base} низ или жакет`, `${base} жакет женский`], [`обувь ${p.shoes[0]}`, `туфли женские ${p.shoes[0]}`]]],
+              ['Партнёр', [[`${base} пиджак или брюки`, `${base} пиджак мужской`], [`рубашка ${p.neutrals[1]||'белый'}`, `рубашка мужская ${p.neutrals[1]||'белая'}`], [`деталь в ${a1}: галстук, платок или носки`, `${a1} галстук`]]]],
+            'С подругами':[
+              ['Вы', [[`${a1} — главный акцент`, `${a1} блузка женская`], [`${base} низ`, `${base} юбка женская`]]],
+              ['Подруга 1', [[`${a2} — свой акцент`, `${a2} платье женское`], [`${base} низ или обувь`, `${base} брюки женские`]]],
+              ['Подруга 2', [[`${A2} — третий акцент той же температуры`, `${A2} топ женский`], [`${base} база`, `${base} жакет женский`]]]],
+            'С ребёнком':[
+              ['Вы', [[`${base} база`, `${base} платье женское`], [`${a1} в аксессуаре: шарф, сумка, серьги`, `${a1} шарф`]]],
+              ['Ребёнок', [[`${a1} целиком — детям можно ярко`, `${a1} комбинезон детский`], [`${base} обувь или куртка`, `${base} куртка детская`]]]]
+          }[who];
+          const EV = {
+            'Свадьба гостей':{ rule:'не белый и не чёрный тотал, праздничные ткани: шёлк, атлас, тонкая шерсть', no:['белый и молочный — цвет невесты','одинаковые платья у подруг','кроссовки — если дресс-код не разрешил'], photo:'на общих фото выигрывают пастель и средняя насыщенность' },
+            'Фотосессия':{ rule:'без мелких принтов и логотипов — камера их рябит; фактура важнее цвета', no:['мелкая клетка и полоска','неон и логотипы','разные температуры цвета в одном кадре'], photo:'проверьте образы вместе на фото с телефона до съёмки' },
+            'Праздник':{ rule:'один блеск на всех — пайетки или металл у одного человека, у остальных матовое', no:['всё блестит сразу','одинаковые вещи «как в униформе»','обувь, в которой нельзя стоять три часа'], photo:'на тёмном фоне держит насыщенный цвет, на светлом — средний' },
+            'Прогулка':{ rule:'удобная обувь у всех и слои, которые снимаются', no:['тонкая подошва на долгую прогулку','белое с ребёнком на площадке','сумка в руке вместо кросс-боди'], photo:'один общий цвет-связка делает кадр «семейным» даже в спортивном' }
+          }[ev];
+          out.innerHTML = `<div class="tp-card"><span class="k">ОБЩАЯ ПАЛИТРА · ${who.toUpperCase()} · ${ev.toUpperCase()}</span>
+              <div class="pr-pal">${sw(base)}${sw(a1)}${sw(a2)}${who==='С подругами'?sw(A2):''}</div>
+              <div class="tp-d" style="margin:10px 0 0">Связывает всех <b>${base}</b>, акцент — <b>${a1}</b>. Все цвета одной температуры, поэтому на фото вы смотритесь вместе, а не «каждый сам по себе».</div></div>
+            <div class="pr-people">${PEOPLE.map(([n, items])=>`<div class="tp-card pr-person"><span class="k">${n.toUpperCase()}</span>${items.map(it=>`<div class="item"><div class="nm">${it[0]}</div>${shopButtons({n:it[0], q:it[1]})}</div>`).join('')}</div>`).join('')}</div>
+            <div class="tp-card sm-need"><span class="k">✓ ПРАВИЛО ПОВОДА</span><div class="tp-d" style="margin:0">${EV.rule}</div></div>
+            <div class="tp-card sm-no"><span class="k">✕ ЧЕГО ИЗБЕЖАТЬ</span><ul class="tp-list">${EV.no.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+            <div class="tp-card"><span class="k">📷 ДЛЯ ФОТО</span><div class="tp-d" style="margin:0">${EV.photo}. Никаких одинаковых вещей — согласованность, а не униформа.</div></div>
+            <div class="tp-note">палитра считается от вашей анкеты${S.hair?'':' — пройдите быстрый профиль, и цвета станут вашими'}; ссылки ведут на поиск в магазинах вашего региона</div>`;
+          if(window.fxZone) fxZone(out);
         };
       }},
     revision:{cases:['«Нечего надеть» при полном шкафу','Перед сезонной закупкой — что реально нужно','Переезд или ревизия раз в полгода','Ограниченный бюджет: покупать только недостающее'], check:['Профиль заполнен — база считается под ваш цветотип','Отмечайте честно: «есть» = носите, а не «лежит»','Список покупок — по приоритету, сверху самое нужное','Отметки сохраняются на устройстве'], c:'#8FE352', n:'12', tag:'Отметьте, что у вас уже есть, — и увидите, чего не хватает до готовых образов. Покупать только недостающее — самый дешёвый гардероб.', why:['База считается под ваш цветотип и фигуру, а не «универсальный список из интернета»','Приоритет: сначала вещи, которые открывают больше всего сочетаний','Ссылки на покупку — только для того, чего нет; лишнего не предложим'], h:'Ревизия гардероба', d:'Отметьте вещи, которые у вас есть. Внизу — чего не хватает, сколько образов уже можно собрать и список покупок по приоритету.', ui:`<div class="rv-wrap" id="rvWrap"></div>`, init(){
@@ -3079,13 +3110,44 @@ window.cityAC = (inp, sug, onPick, filter)=>{
     check:
 {cases:['Дорогая покупка — не хочется ошибиться','Вещь с распродажи: честная цена или нет','Незнакомый бренд','Дополнить гардероб, а не задвоить'], check:['Пройдите цветотип и добавьте вещи в гардероб — вердикт станет точнее'], c:'#FFC46B', n:'09', tag:'Ссылка или фото вещи — и вердикт: подходит ли, сочетается ли, честная ли цена.', why:['Экономит деньги: меньше вещей, которые висят с биркой','Проверка по цветотипу, Стиль-ДНК и вашему гардеробу','Видит дубли: похожее у вас уже есть'], h:'Купить или нет', d:'Вставляете ссылку или фото вещи — получаете вердикт: подходит ли к фигуре и цветотипу, сочетается ли с гардеробом, честная ли цена.', ui:`<div class="tp-card"><span class="k">СКОРО</span>Помощник требует серверной части (анализ карточек товаров). Он первый в очереди после запуска — это тот инструмент, который экономит деньги на каждой покупке.</div>`, init(){}},
     gift:{cases:['День рождения — близкие спрашивают «что подарить»','Праздники — партнёр боится не угадать','Подарок себе по своему же профилю'], check:['Заполните размеры в анкете и пройдите цветотип — карточка соберёт их сама'], c:'#FFC46B', n:'10', tag:'Ссылка на ваш профиль для тех, кто дарит: размеры, цветотип, стиль — попадание без «не тот размер».', why:['Близкие покупают то, что точно подойдёт','Размеры, металл, цвета и сумма — без расспросов','В карточке нет фото, анкет и почты'], h:'Ссылка для дарящих', d:'Вы делитесь ссылкой на свой профиль — размеры, цветотип, стиль — и близкие покупают то, что точно подойдёт.', ui:`<div class="tp-card"><span class="k">СКОРО</span>Нужно хранение профиля на сервере. Зато потом: никаких «не тот размер» и «не мой цвет» на праздники.</div>`, init(){}},
-    budget:{cases:['Начало месяца — планировать траты','Сезон меняется — что обновить','Большое событие впереди — копить осознанно'], check:['Помощник в разработке — пока поможет «Ревизия гардероба»'], c:'#FFC46B', n:'11', tag:'Сколько на одежду, уход и салон в этом месяце — единый план вместо хаоса трат.', why:['Один план вместо хаоса трат','Что купить сейчас, что подождёт, что закрывает больше образов','Учитывает ваш гардероб и события'], h:'Бюджет красоты на месяц', d:'Сколько на одежду, уход и салон, что купить сейчас, что подождёт — единый план вместо хаоса трат.', ui:`<div class="tp-card"><span class="k">В РАЗРАБОТКЕ</span>План трат на месяц: одежда, уход, салон — что купить сейчас, а что подождёт. Пока его нет, начните с «Ревизии гардероба»: она покажет, чего действительно не хватает.<div class="to-row" style="margin-top:12px"><button class="btn primary" onclick="openTool('revision')">Открыть ревизию →</button></div></div>`, init(){}}
+    budget:{cases:['Начало месяца — планировать траты','Сезон меняется — что обновить','Большое событие впереди — копить осознанно','Хочется перестать покупать «на эмоциях»'], check:['Сумма — честная: сколько вы реально тратите на себя в месяц','Если заполнен гардероб, «купить сейчас» возьмётся из ваших пробелов','План — ориентир, а не запрет'], c:'#FFC46B', n:'15', tag:'Сколько на одежду, уход и салон в этом месяце — единый план вместо хаоса трат.', why:['Один план вместо покупок «на эмоциях»','Сначала то, что закрывает больше образов','Учитывает ваш гардероб, событие и сезон'], h:'Бюджет красоты на месяц', d:'Сумма на месяц и что сейчас важнее — получаете раскладку по статьям, что купить сейчас, что подождёт и правила, которые берегут деньги.', ui:`<div class="tp-row"><input id="bgSum" type="number" min="1000" step="500" placeholder="Сумма на месяц, ₽" inputmode="numeric"><select id="bgFocus"><option>Обычный месяц</option><option>Меняется сезон</option><option>Впереди событие</option><option>Экономлю</option></select><button class="btn primary" id="bgGo">Разложить</button></div><div class="tp-out" id="bgOut"></div>`, init(){
+        const KEY = 'looka_budget';
+        let B0 = {}; try{ B0 = JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){}
+        const inp = document.getElementById('bgSum'), sel = document.getElementById('bgFocus');
+        if(B0.sum) inp.value = B0.sum; if(B0.focus) sel.value = B0.focus;
+        const rub = n=>Math.round(n/100)*100;
+        const fmt = n=>rub(n).toLocaleString('ru-RU')+' ₽';
+        const go = ()=>{
+          const out = document.getElementById('bgOut'); const sum = Math.max(0, +inp.value||0); const focus = sel.value;
+          if(sum < 1000){ out.innerHTML = '<div class="tp-note">Введите сумму от 1 000 ₽ — сколько вы готовы потратить на себя в этом месяце.</div>'; return; }
+          try{ localStorage.setItem(KEY, JSON.stringify({sum, focus})); }catch(e){}
+          /* доли по статьям: одежда / уход / салон / подушка */
+          const SPLIT = { 'Обычный месяц':[45,25,20,10], 'Меняется сезон':[60,20,12,8], 'Впереди событие':[50,15,30,5], 'Экономлю':[30,30,10,30] }[focus];
+          const ROWS = [['Одежда и обувь','#FF3EA5','одна-две вещи, которые закрывают пробел'],['Уход и косметика','#19D3F7','то, что заканчивается, плюс SPF'],['Салон и мастера','#A47BFF','стрижка, брови, маникюр — по календарю'],['Подушка','#2EE59D','на распродажу или внезапную нужную вещь']];
+          let gaps = []; try{ if(window.WD && WD.gaps) gaps = (WD.gaps().g||[]).filter(x=>x && x.n && x.q); }catch(e){}
+          const clothes = sum*SPLIT[0]/100;
+          const now = gaps.slice(0, clothes >= 8000 ? 3 : clothes >= 4000 ? 2 : 1), later = gaps.slice(now.length, now.length+3);
+          const tip = { 'Обычный месяц':'Покупайте с вечера, а не в моменте: положили в корзину — решили утром.', 'Меняется сезон':'Сначала верхняя одежда и обувь: их видят первыми и носят каждый день.', 'Впереди событие':'Образ к событию собирайте из того, что потом наденете ещё минимум 5 раз.', 'Экономлю':'Месяц без новых вещей — ревизия и уход за тем, что есть: это тоже обновление.' }[focus];
+          out.innerHTML = `<div class="tp-card"><span class="k">РАСКЛАДКА · ${fmt(sum)} · ${focus.toUpperCase()}</span>
+              <div class="bg-bar">${ROWS.map((r,i)=>`<i style="width:${SPLIT[i]}%;background:${r[1]}" title="${r[0]}"></i>`).join('')}</div>
+              <div class="bg-rows">${ROWS.map((r,i)=>`<div class="bg-row"><span class="bg-dot" style="background:${r[1]}"></span><b>${r[0]}</b><em>${SPLIT[i]}%</em><strong>${fmt(sum*SPLIT[i]/100)}</strong><small>${r[2]}</small></div>`).join('')}</div></div>
+            ${now.length ? `<div class="tp-card sm-need"><span class="k">✓ КУПИТЬ СЕЙЧАС<em>${now.length}</em></span>${now.map(x=>`<div class="item"><div class="nm">${x.n}</div>${x.why?`<div class="tip">${x.why}</div>`:''}${shopButtons({n:x.n, q:x.q})}</div>`).join('')}</div>`
+              : `<div class="tp-card sm-need"><span class="k">✓ КУПИТЬ СЕЙЧАС</span><div class="tp-d" style="margin:0">Добавьте вещи в гардероб — и здесь появятся именно ваши пробелы, а не общий список. <button class="btn ghost" onclick="openWardrobe()" style="margin-top:10px">Открыть гардероб →</button></div></div>`}
+            ${later.length ? `<div class="tp-card sm-can"><span class="k">○ ПОДОЖДЁТ ДО СЛЕДУЮЩЕГО МЕСЯЦА<em>${later.length}</em></span><ul class="tp-list">${later.map(x=>`<li>${x.n}</li>`).join('')}</ul></div>` : ''}
+            <div class="tp-card sm-no"><span class="k">✕ ПРАВИЛА, КОТОРЫЕ БЕРЕГУТ ДЕНЬГИ</span><ul class="tp-list"><li>${tip}</li><li>Цена одного выхода: вещь за 6 000 ₽, надетая 30 раз, стоит 200 ₽ за выход — дешевле «выгодной» за 1 500 ₽, надетой дважды.</li><li>Не берите то, к чему нужно докупать ещё две вещи, чтобы носить.</li><li>Распродажа — только по списку пробелов, иначе это не экономия.</li></ul></div>
+            <div class="tp-note">план хранится на этом устройстве; доли — ориентир, поменяйте их под себя</div>`;
+          if(window.fxZone) fxZone(out);
+        };
+        document.getElementById('bgGo').onclick = go;
+        inp.onkeydown = e=>{ if(e.key==='Enter') go(); };
+        if(B0.sum) go();
+      }},
   };
   const ORDER = Object.keys(TOOLS);
-  const SOON_T = ['budget'];
+  const SOON_T = [];
   const dd = document.getElementById('navDD');
   if(dd){
-    const SOON = ['budget'];
+    const SOON = [];
     const card = k=>{ const t = TOOLS[k]; const ic = (document.querySelector('#toolGrid .tool[data-t="'+k+'"] i')||{}).textContent||'✦'; const d = (document.querySelector('#toolGrid .tool[data-t="'+k+'"] > span:not(.num):not(.go)')||{}).textContent||'';
       return '<button class="dd-card'+(SOON.includes(k)?' soon':'')+'" style="--tc:'+t.c+'" onclick="openTool(\''+k+'\')"><span class="dd-ic">'+ic+'</span><span class="dd-tx"><b>'+t.h+'</b><small>'+d+'</small></span><em>'+(SOON.includes(k)?'скоро':t.n)+'</em></button>'; };
     dd.innerHTML = '<div class="dd-head"><span>ПОМОЩНИКИ</span><span class="dd-live"><i></i>'+(ORDER.filter(k=>!SOON.includes(k)).length+1)+' работают сейчас</span></div><div class="dd-grid">'+ORDER.filter(k=>!SOON.includes(k)).map(card).join('')+'<button class="dd-card" style="--tc:#19C6F7" onclick="openTool(\'passport\')"><span class="dd-ic">✦</span><span class="dd-tx"><b>Стиль-паспорт</b><small>палитра, размеры, макияж — на одной странице</small></span><em>PDF</em></button></div><div class="dd-soon-k">В РАЗРАБОТКЕ</div><div class="dd-grid dd-soon">'+SOON.map(card).join('')+'</div><button class="dd-all" onclick="openPage(\'toolsPage\')">Все помощники — на одной странице →</button>';
@@ -3395,7 +3457,7 @@ window.saveProfile = ()=>{
   try{ const sc = JSON.parse(localStorage.getItem('looka_city')||'null'); if(sc && sc.tz) setTimeout(()=>setClock(sc.tz, sc.n, 0, sc.temp), 0); }catch(e){}
   tick(); setInterval(tick, 1000);
   const F = [
-    'ПОМОЩНИКОВ РАБОТАЕТ: 12 · ЕЩЁ 3 В ПУТИ',
+    'ПОМОЩНИКОВ: '+(document.querySelectorAll('#toolGrid .tool:not(.soon)').length||15)+' · ВСЕ РАБОТАЮТ',
     'ГОРОДОВ В БАЗЕ: 1 340 · ПОГОДА В РЕАЛЬНОМ ВРЕМЕНИ',
     'ПРАВИЛА СТИЛИСТА: 9 ФИГУР · 6 ТОНОВ КОЖИ · 8 ПОВОДОВ',
     'БЕСПЛАТНО: 5 ПОДБОРОВ · ВОЗВРАТ 14 ДНЕЙ БЕЗ ВОПРОСОВ',
@@ -6888,7 +6950,7 @@ const ARTS = [
    p('Тело меняется от веса, спорта, гормонов, беременности и возраста, и это нормально. А размер белья большинство покупает по памяти, годами. Отсюда и ощущение, что бельё «стало неудобным»: неудобным стал размер, а не вы.'),
    rule('Единственное, что действительно стоит менять в этой истории, — размер на бирке. Не себя.')
   ] }
-];
+].concat(Array.isArray(window.ARTS_EXTRA) ? window.ARTS_EXTRA : []);   /* новые статьи — в js/content-extra.js */
 
 /* Статья и список статей — одна и та же страница, разным было только A.open.
    Поэтому браузерная «назад» уносила со страницы целиком вместо возврата
@@ -6936,11 +6998,13 @@ AR_GO.nude.push(['Макияж по вашей схеме', "openMakeup()"]); AR
 AR_GO.face.push(['Курс укладок', "openCourses()"]); AR_GO.brush.push(['Курс макияжа', "openCourses()"]);
 AR_GO.lingerie.push(['Капсула сезона', "openCapsule()"]); AR_GO.cloth.push(['Ревизия гардероба', "openTool('revision')"]);
 const AR_TOPIC = { nude:'face', lash:'face', brush:'face', face:'hair', pro:'hair', hairtool:'hair', cloth:'wear', lingerie:'wear' };
+/* у новых статей тема и «применить на себе» лежат в самой статье: topic и go:[[надпись, действие]] */
+(Array.isArray(window.ARTS_EXTRA)?window.ARTS_EXTRA:[]).forEach(C=>{ if(C && C.k){ if(C.topic) AR_TOPIC[C.k]=C.topic; if(Array.isArray(C.go)) AR_GO[C.k]=C.go; } });
 const arRelated = C=>{ const same = ARTS.filter(x=>x.k!==C.k && AR_TOPIC[x.k]===AR_TOPIC[C.k]);
   const rest = ARTS.filter(x=>x.k!==C.k && AR_TOPIC[x.k]!==AR_TOPIC[C.k] && !A.read[x.k]);
   return same.concat(rest, ARTS.filter(x=>x.k!==C.k)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3); };
 window.artShare = async k=>{ const C = ARTS.find(x=>x.k===k); if(!C) return;
-  const url = location.origin + location.pathname + '#articles/' + k;
+  const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'articles/' + k + '/';   /* отдельная страница статьи: её видят поисковики и превью в мессенджерах */
   try{ if(navigator.share){ await navigator.share({ title: C.t, text: C.lead, url }); return; } }catch(e){ if(e && e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(url); myToast('Ссылка на статью скопирована'); }catch(e){ myToast(url); } };
 /* время чтения считаем по тексту статьи (~180 слов в минуту), а не пишем на глаз */
@@ -7890,17 +7954,20 @@ function dayTitle(C,d){
   return C.mods[d.mi].ls[d.li].t;
 }
 function dayMin(C,d){ return d.k==='les' ? (C.mods[d.mi].ls[d.li].steps.length*3+4)+' мин' : d.k==='prac' ? '15 мин' : '5 мин'; }
+/* текущий день — первый несделанный, а не «сколько дней прошло по календарю»:
+   пропустила неделю — продолжаешь с того места, где остановилась, а не с дня 8 */
 function curDay(C){
   const st = (P.start||{})[C.k]; if(!st) return 0;
-  const n = Math.floor((Date.now()-st)/864e5)+1;
-  return Math.max(1, Math.min(n, progDays(C).length));
+  const ds = progDays(C);
+  const i = ds.findIndex((d,k)=>!dayDone(C,d,k));
+  return i < 0 ? ds.length : i + 1;
 }
 function streak(C){
   const ds = progDays(C); let s=0;
   for(let i=ds.length-1;i>=0;i--){ if(dayDone(C,ds[i],i)) s++; else if(s) break; }
   return s;
 }
-window.progStart = k=>{ P.start = P.start||{}; P.start[k]=Date.now(); saveP(); renderCourses(); myToast('Программа началась. Завтра здесь будет день 2.'); };
+window.progStart = k=>{ P.start = P.start||{}; P.start[k]=Date.now(); saveP(); renderCourses(); myToast('Программа началась: сделайте день 1 — и откроется следующий'); };
 window.progReset = k=>{ if(!confirm('Начать программу заново? Отметки об уроках останутся.')) return; P.start[k]=Date.now(); saveP(); renderCourses(); };
 window.progDay = (ck,i)=>{
   const C = C_(ck); const d = progDays(C)[i]; if(!d) return;
@@ -9141,7 +9208,7 @@ const TIPS = [
  ['hw','Брови укладывают «мыльным» способом','Чистая щёточка, немного мыла без отдушки, волос зачёсывается вверх и застывает.','Мыло даёт жёсткую плёнку, какой нет у геля. Волос стоит в заданном направлении весь вечер, и брови выглядят гуще без единого штриха карандашом.','визажисты','конвенция'],
  ['hw','Клей для ресниц сначала подсушивают','Нанести, подождать 30–40 секунд до липкости и только потом ставить пучок.','Свежий клей скользит, и пучок уезжает. Подсохший держит с первого касания, и не приходится прижимать ресницу десять раз подряд.','визажисты','конвенция'],
  ['hw','Образ проверяют в движении, а не стоя','Пройдитесь, сядьте, поднимите руки — и только потом посмотрите в зеркало ещё раз.','Вечерние вещи и причёски живут в движении: разрез уезжает, бретель падает, прядь выбивается. Стоя перед зеркалом ничего этого не видно.','стилисты красной дорожки','конвенция']
-];
+].concat(Array.isArray(window.TIPS_EXTRA) ? window.TIPS_EXTRA : []);   /* новые лайфхаки — в js/content-extra.js */
 /* схема к каждому приёму — в порядке списка выше */
 const SCN = ['','','','','','sheer','sheer','','warmwater','',
  '','','','','','shoulder','shoulder','skirtlen','','','','headdown','wetcurl','dampcream','sunpath','light3','sit','','warmwater','',
@@ -11650,7 +11717,7 @@ window.evDel=id=>{ EV.list=EV.list.filter(e=>e.id!==id); HUB.save('looka_events'
 window.evGo=t=>{ try{ const map={'Свидание':'Первое свидание','Свадьба подруги':'Гостья на свадьбе','Своя свадьба':'Невеста','Собеседование':'Собеседование','День рождения':'Юбилей / вечеринка','Корпоратив':'Юбилей / вечеринка','Фотосессия':'Фотосессия','Выпускной':'Выпускной','Первый день на работе':'Собеседование'}; const E2=JSON.parse(localStorage.getItem('looka_event')||'{}'); E2.kind=map[t]||E2.kind; localStorage.setItem('looka_event', JSON.stringify(E2)); }catch(e){} openEvent(); };
 window.renderEvents=()=>{ const box=document.getElementById('evBox'); if(!box) return; const today=new Date(); today.setHours(0,0,0,0);
   const up=EV.list.filter(e=>new Date(e.d)>=today).slice(0,6);
-  box.innerHTML=`<div class="look badv mk-wide"><div class="look-in"><div class="cs-k">СКОРО · LOOKA ГОТОВИТ ЗАРАНЕЕ</div><h3>Что впереди — и LOOKA помнит за вас</h3>
+  box.innerHTML=`<div class="look badv mk-wide"><div class="look-in"><div class="cs-k">МОИ СОБЫТИЯ · LOOKA ГОТОВИТ ЗАРАНЕЕ</div><h3>Что впереди — и LOOKA помнит за вас</h3>
     <div class="tip">Впишите событие и дату — за неделю LOOKA напомнит в Telegram, соберёт образ и список покупок, а ритуал ухода подстроится, чтобы к дате быть в форме.</div>
     ${up.length?`<div class="ev-list">${up.map((e,i)=>{ const dd=Math.ceil((new Date(e.d)-today)/864e5); return HUB.pop(`<div class="ev ${dd<=7?'soon':''}"><div class="ev-d"><b>${dd===0?'сегодня':dd===1?'завтра':'через '+dd+' '+(dd<5?'дня':'дней')}</b><span>${new Date(e.d+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</span></div><div class="ev-t"><b>${e.t}</b>${dd<=7?'<span>пора собирать образ</span>':'<span>напомню за неделю</span>'}</div><div class="to-row"><button class="btn ghost" onclick="evGo('${e.t}')">Собрать образ</button><button class="x" onclick="evDel(${e.id})" title="убрать">✕</button></div></div>`,i); }).join('')}</div>`:''}
     <div class="acc-two" style="margin-top:12px"><div><label class="t">Событие</label><select class="acc-in" id="evType">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select></div><div><label class="t">Дата</label><input class="acc-in" id="evDate" type="date"></div></div>
@@ -12067,14 +12134,23 @@ const keep = ()=>localStorage.setItem('looka_session', JSON.stringify({token:S2.
 window.authState = ()=>({ in:!!S2.token, email:S2.email, sync:S2.sync });
 
 
+/* Тихая синхронизация шла каждую минуту и каждый раз писала в хранилище, даже без изменений:
+   час на открытой вкладке — 60 записей при бесплатном лимите 1000 в сутки на весь сервис.
+   Теперь отправляем, только если что-то поменялось. Кнопка «Сохранить сейчас» шлёт всегда. */
+let SYNC_LAST = null;
+try{ SYNC_LAST = sessionStorage.getItem('looka_sync_last'); }catch(e){}
+const syncHash = str=>{ let h = 5381; for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return String(h) + ':' + str.length; };
 window.authSync = async (silent)=>{
   if(!S2.token || !S2.sync) return;
   try{
     const acc = JSON.parse(localStorage.getItem('looka_acc')||'{}');
-    const r = await fetch(api('/sync'), {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+S2.token},
-      body: JSON.stringify({ profile:{name:acc.name||'', dob:acc.dob||'', city:acc.city||'', ava:(acc.ava||'').slice(0,200000)}, data: snapshot() })});
+    const body = JSON.stringify({ profile:{name:acc.name||'', dob:acc.dob||'', city:acc.city||'', ava:(acc.ava||'').slice(0,200000)}, data: snapshot() });
+    const sig = syncHash(body);
+    if(silent && sig === SYNC_LAST) return;          /* ничего не изменилось — не тратим запись */
+    const r = await fetch(api('/sync'), {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+S2.token}, body});
     const j = await r.json();
     if(!r.ok) throw new Error(j.error||'ошибка синхронизации');
+    SYNC_LAST = sig; try{ sessionStorage.setItem('looka_sync_last', sig); }catch(e){}
     if(!silent) myToast('Профиль сохранён в облаке');
   }catch(e){ if(!silent) myToast('Не удалось синхронизировать: '+errPlain(e)); }
 };
@@ -12201,6 +12277,13 @@ window.authGoogleTry = ()=>{ try{ if(window.google && google.accounts){ google.a
   myToast('Google недоступен в вашей сети — войдите через Telegram'); };
 /* автосинхронизация раз в минуту, если включена */
 setInterval(()=>{ if(S2.token && S2.sync) authSync(true); }, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden' && S2.token && S2.sync){
+  try{ const acc = JSON.parse(localStorage.getItem('looka_acc')||'{}');
+    const body = JSON.stringify({ profile:{name:acc.name||'', dob:acc.dob||'', city:acc.city||'', ava:(acc.ava||'').slice(0,200000)}, data: snapshot() });
+    const sig = syncHash(body); if(sig === SYNC_LAST || body.length > 60000) return;   /* keepalive не берёт тела больше 64 КБ */
+    fetch(api('/sync'), {method:'POST', keepalive:true, headers:{'Content-Type':'application/json','Authorization':'Bearer '+S2.token}, body})
+      .then(r=>{ if(r.ok){ SYNC_LAST = sig; try{ sessionStorage.setItem('looka_sync_last', sig); }catch(e){} } }).catch(()=>{});
+  }catch(e){} } });
 /* если вкладку закрыли раньше, чем сработал минутный таймер — дожать на выходе */
 document.addEventListener('visibilitychange', ()=>{
   if(document.visibilityState !== 'hidden' || !S2.token || !S2.sync) return;
