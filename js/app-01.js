@@ -9418,7 +9418,7 @@ function fill(box, src){
   if(box.querySelector('.ct-ph')) return;
   const big = box.classList.contains('big');
   const im = document.createElement('img');
-  im.className='ct-ph'; im.alt='Анна Бредихина, основатель LOOKA';
+  im.className='ct-ph'; im.alt='Анна, основатель LOOKA';
   im.onload=()=>{ const w=im.naturalWidth, h=im.naturalHeight; if(!w||!h) return;
     const r=h/w;
     /* вертикальный портрет: лицо обычно в верхней трети — поднимаем окно кадра */
