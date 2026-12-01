@@ -7915,10 +7915,13 @@ const SPLIT = {
  brow: { free:['Брови для себя','Найти свою форму, корректировать без перещипа, красить дома незаметно и спасать перещипанные.'],
          pro:['Бровист','Консультация и противопоказания, разметка, архитектура, сложные брови и расчёт цены услуги.'] }
 };
+/* курсы на каждый день (js/courses-life.js): шопинг, фото, работа, уход за одеждой */
+(window.CRS_LIFE||[]).forEach(c=>{ if(c && !CRS.some(x=>x.k===c.k)){ CRS.push(c); SPLIT[c.k] = c.split; } });
+if(window.CRS_LIFE_QZ && window.CR_QZ) Object.assign(window.CR_QZ, window.CRS_LIFE_QZ);
 const COURSES = [];
 CRS.forEach(C=>{
   const base = C.mods.filter(m=>m.lvl!=='pro'), pro = C.mods.filter(m=>m.lvl==='pro');
-  if(base.length) COURSES.push({ k:C.k+'_free', ic:C.ic, col:C.col, lvl:'free', t:SPLIT[C.k].free[0], lead:SPLIT[C.k].free[1], mods:base });
+  if(base.length) COURSES.push({ k:C.k+'_free', ic:C.ic, col:C.col, lvl:'free', t:SPLIT[C.k].free[0], lead:SPLIT[C.k].free[1], mods:base, intro:C.intro, fin:C.fin, life:!!C.split });
   if(pro.length)  COURSES.push({ k:C.k+'_pro',  ic:C.ic, col:C.col, lvl:'pro',  t:SPLIT[C.k].pro[0],  lead:SPLIT[C.k].pro[1],  mods:pro });
 });
 window.CR_COURSES = COURSES;   /* игровой слой курсов (game.js) считает по ним выпуски */
@@ -8034,7 +8037,12 @@ function dayOpen(ck,i,d){
   const C = C_(ck); const done = !!P.done[dayKey(ck,i)];
   let ov = document.getElementById('crOv');
   if(!ov){ ov=document.createElement('div'); ov.id='crOv'; ov.className='prz'; ov.addEventListener('click',e=>{ if(e.target===ov) crClose(); }); document.body.appendChild(ov); }
-  const body = d.k==='intro'
+  const own = arr => `<div class="cr-steps">${arr.map((t,n)=>`<div class="cr-st"><span class="cr-n">${n+1}</span><div class="cr-sb"><p>${t}</p></div></div>`).join('')}</div>`;
+  const body = (d.k==='intro' && C.intro)
+    ? `<p class="cr-why">Программа рассчитана на ${progDays(C).length} ${plural(progDays(C).length,'день','дня','дней')} по 10–20 минут. Один день — один навык, потом день практики. Пропустили — не страшно, день просто подождёт.</p>${own(C.intro)}`
+    : (d.k==='final' && C.fin)
+    ? `<p class="cr-why">Последний день. Посмотрите, что изменилось, — и решите, что оставляете себе.</p>${own(C.fin)}`
+    : d.k==='intro'
     ? `<p class="cr-why">Программа рассчитана на ${progDays(C).length} ${plural(progDays(C).length,'день','дня','дней')} по 10–20 минут. Один день — один навык, потом день практики. Пропустили — не страшно, день просто подождёт.</p>
        <div class="cr-steps">
         <div class="cr-st"><span class="cr-n">1</span><div class="cr-sb"><p>Соберите то, что уже есть дома. Докупать до начала ничего не нужно — в каждом уроке написано, чем это делать, и что можно заменить.</p></div></div>
@@ -8042,9 +8050,9 @@ function dayOpen(ck,i,d){
         <div class="cr-st"><span class="cr-n">3</span><div class="cr-sb"><p>Занимайтесь в одно и то же время. Утром перед работой — лучший вариант: сразу выходите с результатом.</p></div></div>
        </div>`
     : d.k==='prac'
-    ? `<p class="cr-why">День без нового материала. Повторяете три приёма модуля «${C.mods[d.mi].t}» на себе, без подсказок.</p>
+    ? `<p class="cr-why">День без нового материала. ${C.life?'Применяете':'Повторяете'} три ${C.life?'навыка':'приёма'} модуля «${C.mods[d.mi].t}» ${C.life?'в жизни':'на себе'}, без подсказок.</p>
        <div class="cr-steps">${C.mods[d.mi].ls.map((l,n)=>`<div class="cr-st"><span class="cr-n">${n+1}</span><div class="cr-sb"><p>${l.t}</p></div></div>`).join('')}</div>
-       <div class="cr-ok"><span>как понять, что получилось</span>Вы делаете все три без подглядывания в урок и укладываетесь в то время, которое есть утром.</div>`
+       <div class="cr-ok"><span>как понять, что получилось</span>${C.life?'Вы делаете все три без подглядывания в урок — и результат видно с первого раза.':'Вы делаете все три без подглядывания в урок и укладываетесь в то время, которое есть утром.'}</div>`
     : `<p class="cr-why">Последний день. Сравните фото «до» и «после» — и решите, что оставляете в ежедневном наборе.</p>
        <div class="cr-steps">
         <div class="cr-st"><span class="cr-n">1</span><div class="cr-sb"><p>Снимите «после» в том же свете и ракурсе, что и «до».</p></div></div>
@@ -8092,13 +8100,18 @@ const card = (C,i)=>{
 window.renderCourses = ()=>{
   const box = document.getElementById('crBox'); if(!box) return;
   if(!P.open){
-    const free = COURSES.filter(c=>c.lvl!=='pro'), pro = COURSES.filter(c=>c.lvl==='pro');
+    const free = COURSES.filter(c=>c.lvl!=='pro' && !c.life), life = COURSES.filter(c=>c.life), pro = COURSES.filter(c=>c.lvl==='pro');
     box.innerHTML = `
       <section class="cr-sec">
         <div class="cr-sec-h free"><div><span class="cr-sec-k">бесплатно · для себя</span><h3>Научиться делать себе</h3></div>
           <p>Три курса для своих рук и своего лица. Открыты целиком, без карты и без регистрации — прогресс хранится в вашем телефоне.</p></div>
         <div class="cr-grid">${free.map(card).join('')}</div>
       </section>
+      ${life.length?`<section class="cr-sec">
+        <div class="cr-sec-h free"><div><span class="cr-sec-k">бесплатно · навыки на каждый день</span><h3>То, чему не учат в школе</h3></div>
+          <p>Покупать без ошибок, фотографировать себя, одеться на собеседование, ухаживать за вещами так, чтобы они жили годами. Те же уровни, задания и значки.</p></div>
+        <div class="cr-grid">${life.map(card).join('')}</div>
+      </section>`:''}
       <section class="cr-sec">
         <div class="cr-sec-h pro"><div><span class="cr-sec-k">пакет · профессия</span><h3>Научиться работать с другими</h3></div>
           <p>Те же предметы, но с чужим лицом: консультация и противопоказания, гигиена и санитария, тайминг, расчёт цены, портфолио. Это уже не «для себя» — и это платная часть.</p></div>
@@ -11179,7 +11192,11 @@ const IDX = [
  ['Для блогеров','блогер реферал промокод партнёрка заработок','openPage(\'bloggersPage\')','страница'],
  ['Подарить LOOKA','подарок сертификат подруге','openPage(\'giftPage\')','страница'],
  ['Развитие','план траектория что дальше карта мира','openPage(\'devPage\')','страница'],
- ['Условия и оплата','цена оплата возврат 14 дней тариф','openPage(\'termsPage\')','страница']
+ ['Условия и оплата','цена оплата возврат 14 дней тариф','openPage(\'termsPage\')','страница'],
+ ['Курс «Шопинг без ошибок»','шопинг покупки маркетплейс размер таблица размеров замеры состав ткани швы качество отзывы возврат',"openPage('coursePage');setTimeout(function(){crOpen('shop_free')},300)",'курс'],
+ ['Курс «Фото себя на телефон»','фото селфи фотографировать себя свет ракурс позы портретный режим обработка аватарка',"openPage('coursePage');setTimeout(function(){crOpen('photo_free')},300)",'курс'],
+ ['Курс «Образ для работы и собеседования»','собеседование работа офис дресс-код деловой стиль капсула видеозвонок zoom корпоратив',"openPage('coursePage');setTimeout(function(){crOpen('work_free')},300)",'курс'],
+ ['Курс «Уход за одеждой»','стирка ярлык значки пятна сушка глажка отпариватель катышки моль хранение пуговица ремонт',"openPage('coursePage');setTimeout(function(){crOpen('care_free')},300)",'курс']
 ];
 const norm = s=>String(s||'').toLowerCase().replace(/ё/g,'е').trim();
 window.findGo = act=>{ closeFind(); setTimeout(()=>{ try{ eval(act); }catch(e){} }, 180); };
