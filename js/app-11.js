@@ -27,90 +27,176 @@
   else cut();
 })();
 
-window.navSheet = ()=>{
-  let ov = document.getElementById('nvOv');
-  if(!ov){ ov = document.createElement('div'); ov.id='nvOv'; ov.className='nv-ov';
-    ov.addEventListener('click', e=>{ if(e.target===ov) navSheetClose(); });
-    document.body.appendChild(ov); }
-  const nav = document.querySelector('header .topnav');
-  /* У каждой группы свой цвет: по длинному одноцветному списку глаз скользит
-     и не цепляется, а цвет сразу показывает, где кончился один раздел
-     и начался другой. */
-  const NVC = ['#19C6F7','#C79DF2','#F2A6C6','#7CF0B2','#FFC46B','#8FB4FF','#FF9DB0'];
+/* ===== МЕНЮ НА ТЕЛЕФОНЕ И ПЛАНШЕТЕ =====
+   Было: длинный столбец из 27 одинаковых строк — люди терялись и не понимали, с чего начать.
+   Стало: сверху поиск и четыре крупные плитки «с чего начать», ниже группы-гармошки
+   с плитками в две колонки (на планшете — в три), внизу — аккаунт и тарифы.
+   Пункты берутся из той же шапки, что и на компьютере: добавите раздел в шапку —
+   он сам появится и здесь. Нажатие пересылается настоящей кнопке шапки, поэтому
+   работают и кнопки без onclick (у них обработчик навешан отдельно). */
+(function(){
+  /* цвет группы — тройкой RGB: rgba(var(--c),.14) понимают и старые телефоны, color-mix — нет */
+  const COLORS = ['25,198,247','199,157,242','242,166,198','124,240,178','255,196,107','143,180,255','255,157,176'];
+  const GL = [[/мой|кабинет|профил/i,'◉'],[/паспорт/i,'▤'],[/о looka|о нас/i,'✦'],[/контакт|связ/i,'✉'],
+              [/помощник/i,'⚙'],[/курс|академ/i,'▤'],[/стат/i,'❏']];
+  const KEY = 'looka_nv_open';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let SRC = [];   /* настоящие кнопки шапки по номерам */
 
-  /* Ссылка из шапки устроена так: значок, затем текст названия, затем
-     иногда пояснение. Текст лежит голым — заворачиваем его в свой span,
-     иначе название и пояснение невозможно разложить по строкам ровно. */
-  const item = (src, c)=>{
+  function parts(src){
     const el = src.cloneNode(true);
-    el.className = 'nv-item';
-    el.setAttribute('data-nv','1');
     const ic = el.querySelector('i');
-    let txt = '';
-    [...el.childNodes].forEach(n=>{
-      if(n.nodeType === 3){ txt += n.nodeValue; n.remove(); }
-    });
-    txt = txt.replace(/[▾]/g,'').trim();
-    /* у кнопок шапки подпись живёт в aria-label, а не в тексте: без этого
-       строка в списке получалась пустой — один значок и стрелка */
-    if(!txt) txt = (src.getAttribute('aria-label') || src.getAttribute('title') || '').trim();
-    if(!txt) return '';
-    const sub = el.querySelector('em,small');
+    const sub = el.querySelector('em');
+    let glyph = ic ? ic.textContent.trim() : '';
+    if(ic) ic.remove();
+    const subTx = sub ? sub.textContent.replace(/\s+/g,' ').trim() : '';
     if(sub) sub.remove();
-    /* у одиночных ссылок шапки значка нет — подбираем по смыслу названия,
-       иначе внизу списка выстраивается столбик одинаковых ромбиков */
-    const GL = [[/мой|кабинет|профил/i,'◉'],[/паспорт/i,'▤'],[/о looka|о нас|о сервис/i,'✦'],
-                [/контакт|связ|написать/i,'✉'],[/цен|тариф|оплат|подпис/i,'₽'],
-                [/курс|академ|учеб/i,'▤'],[/стат|журнал|блог/i,'❑'],[/поиск|найти/i,'⌕'],
-                [/сообщен|чат/i,'✉'],[/клуб|сообщест/i,'❈'],[/помощ|как работ|метод/i,'◈']];
-    let glyph = ic && ic.textContent.trim() ? ic.textContent : '';
-    if(!glyph){ for(let g = 0; g < GL.length; g++){ if(GL[g][0].test(txt)){ glyph = GL[g][1]; break; } } }
-    el.innerHTML = '<i class="nv-ic">' + (glyph || '◆') + '</i>' +
-      '<span class="nv-tx"><b>' + txt + '</b>' +
-      (sub ? '<em>' + sub.textContent.trim() + '</em>' : '') + '</span>' +
-      '<span class="nv-ar">→</span>';
-    return el.outerHTML;
+    el.querySelectorAll('span,.dd-arr').forEach(x => x.remove());
+    let txt = el.textContent.replace(/[▾]/g,'').replace(/\s+/g,' ').trim();
+    if(!txt) txt = (src.getAttribute('aria-label') || src.getAttribute('title') || '').trim();
+    if(!glyph){ for(const g of GL){ if(g[0].test(txt)){ glyph = g[1]; break; } } }
+    return { txt, sub: subTx, glyph: glyph || '◆' };
+  }
+  function reg(src){ SRC.push(src); return SRC.length - 1; }
+  const tile = (src, cls) => {
+    const p = parts(src); if(!p.txt) return '';
+    return '<button type="button" class="nv2-t ' + (cls||'') + '" data-i="' + reg(src) + '">' +
+      '<i>' + esc(p.glyph) + '</i><b>' + esc(p.txt) + '</b>' + (p.sub ? '<em>' + esc(p.sub) + '</em>' : '') + '</button>';
   };
 
-  let html = '<div class="nv-sheet"><div class="nv-grab"></div>' +
-    '<div class="nv-head"><b>Разделы</b><button onclick="navSheetClose()" aria-label="Закрыть">✕</button></div>';
-  let loose = '', gi = 0;
-  if(nav){
-    [...nav.children].forEach(node=>{
-      const dd = node.querySelector && node.querySelector('.dd');
-      const head = node.querySelector && node.querySelector('a,button');
-      const title = ((head && head.textContent) || node.textContent || '').replace(/[▾]/g,'').trim();
-      if(dd){
-        const col = NVC[gi++ % NVC.length];
-        html += '<section class="nv-sec" style="--nvc:' + col + '">' +
-          '<div class="nv-g"><span class="nv-dot"></span><b>' +
-          title.replace(/NEW$/,'').trim() + '</b></div><div class="nv-list">';
-        [...dd.querySelectorAll('a,button')].forEach(it=>{ html += item(it, col); });
-        html += '</div></section>';
-      } else if(head || node.tagName === 'A') {
-        loose += item(head || node);
-      }
+  /* «С чего начать» — четыре главных действия, ради которых приходят */
+  const START = [
+    { g:'✦', t:'Подобрать образ', s:'3 минуты · под фигуру и бюджет', a:'goQuiz()', c:'25,198,247' },
+    { g:'◉', t:'Примерить на себе', s:'образ на вашем фото', a:'openStudio()', c:'242,166,198' },
+    { g:'◐', t:'Мой цветотип', s:'палитра за минуту', a:'openColor()', c:'199,157,242' },
+    { g:'▤', t:'Курсы', s:'уроки, уровни, значки', a:'openCourses()', c:'124,240,178' }
+  ];
+
+  function build(){
+    SRC = [];
+    const nav = document.querySelector('header .topnav');
+    let opened = 0; try{ opened = +(localStorage.getItem(KEY) || 0); }catch(e){}
+    let html = '<div class="nv2" role="dialog" aria-label="Разделы LOOKA"><div class="nv-grab"></div>' +
+      '<div class="nv2-head"><b>LOO<em>KA</em></b><button type="button" class="nv2-x" onclick="navSheetClose()" aria-label="Закрыть">✕</button></div>' +
+      '<button type="button" class="nv2-find" onclick="navSheetClose();setTimeout(function(){if(window.openFind)openFind()},80)">' +
+        '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.8" cy="7.8" r="5.4"/><path d="M11.9 11.9 16 16"/></svg>' +
+        '<span>Найти раздел или ответ…</span></button>' +
+      '<div class="nv2-k">С чего начать</div><div class="nv2-start">' +
+      START.map(x => '<button type="button" class="nv2-s" style="--c:' + x.c + '" data-a="' + esc(x.a) + '"><i>' + x.g + '</i><b>' + x.t + '</b><em>' + x.s + '</em></button>').join('') +
+      '</div>';
+    let gi = 0; const loose = [];
+    if(nav){
+      [...nav.children].forEach(node => {
+        const dd = node.querySelector && node.querySelector('.dd');
+        if(dd){
+          const head = node.querySelector('a,button');
+          const title = parts(head).txt.replace(/NEW$/,'').trim();
+          const items = [...dd.querySelectorAll('button,a')];
+          const c = COLORS[gi % COLORS.length];
+          const open = opened === gi;
+          html += '<section class="nv2-g' + (open ? ' open' : '') + '" style="--c:' + c + '" data-g="' + gi + '">' +
+            '<button type="button" class="nv2-gh" aria-expanded="' + open + '"><span class="nv2-dot"></span><b>' + esc(title) + '</b>' +
+            '<small>' + items.length + '</small><i><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></i></button>' +
+            '<div class="nv2-grid">' + items.map(it => tile(it)).join('') + '</div></section>';
+          gi++;
+        } else if(node.matches && !node.matches('.nav-find,.nav-acc')){
+          /* «Мой LOOKA» и «Паспорт» видны только после входа — как и в шапке */
+          if(node.classList.contains('only-in') && getComputedStyle(node).display === 'none') return;
+          loose.push(node);
+        }
+      });
+    }
+    if(loose.length) html += '<div class="nv2-k">Ещё</div><div class="nv2-more">' + loose.map(n => tile(n, 'sm')).join('') + '</div>';
+    const unl = window.lkUnlimUntil && lkUnlimUntil();
+    html += '<div class="nv2-foot">' +
+      '<button type="button" class="nv2-acc" data-a="navSheetClose();var b=document.getElementById(\'navAcc\');if(b)b.click()">' +
+        '<i>◉</i><span>' + esc((document.querySelector('#navAcc span')||{}).textContent || 'Войти') + '</span></button>' +
+      (unl ? '<span class="nv2-unl">∞ безлимит активен</span>'
+           : '<button type="button" class="nv2-pay" data-a="pickPlan(\'unlim\');openPay()"><b>∞ Безлимит</b><span>990 ₽ · 30 дней</span></button>') +
+      '</div></div>';
+    return html;
+  }
+
+  window.navSheet = ()=>{
+    let ov = document.getElementById('nvOv');
+    if(!ov){
+      ov = document.createElement('div'); ov.id = 'nvOv'; ov.className = 'nv-ov';
+      ov.addEventListener('click', e => {
+        if(e.target === ov){ navSheetClose(); return; }
+        const gh = e.target.closest('.nv2-gh');
+        if(gh){ const g = gh.parentNode; const on = !g.classList.contains('open');
+          ov.querySelectorAll('.nv2-g.open').forEach(x => { x.classList.remove('open'); x.querySelector('.nv2-gh').setAttribute('aria-expanded','false'); });
+          if(on){ g.classList.add('open'); gh.setAttribute('aria-expanded','true');
+            setTimeout(() => { try{ g.scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(_){} }, 60); }
+          try{ localStorage.setItem(KEY, on ? g.dataset.g : '-1'); }catch(_){}
+          return; }
+        const t = e.target.closest('[data-i]');
+        if(t){ const src = SRC[+t.dataset.i]; navSheetClose(); if(src) setTimeout(() => src.click(), 60); return; }
+        const a = e.target.closest('[data-a]');
+        if(a){ const code = a.getAttribute('data-a'); navSheetClose();
+          setTimeout(() => { try{ (new Function(code))(); }catch(_){} }, 60); }
+      });
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = build();
+    ov.classList.add('on');
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('nv-open');
+  };
+  window.navSheetClose = ()=>{
+    const o = document.getElementById('nvOv');
+    if(o) o.classList.remove('on');
+    document.body.style.overflow = '';
+    document.body.classList.remove('nv-open');
+  };
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') navSheetClose(); });
+
+  /* ===== НИЖНЯЯ ПАНЕЛЬ НА ТЕЛЕФОНЕ =====
+     Пять главных кнопок всегда под большим пальцем: не нужно листать наверх к меню,
+     чтобы перейти из курса в примерку. На планшете и компьютере её нет — там есть шапка. */
+  const TABS = [
+    { g:'⌂', t:'Главная', a:()=>window.goHome && goHome(), k:'home' },
+    { g:'✦', t:'Образ',   a:()=>window.goQuiz && goQuiz(), k:'quiz' },
+    { g:'◉', t:'Примерка', a:()=>window.openStudio && openStudio(), k:'try' },
+    { g:'▤', t:'Курсы',   a:()=>window.openCourses && openCourses(), k:'learn' },
+    { g:'☰', t:'Меню',    a:()=>navSheet(), k:'menu' }
+  ];
+  function bar(){
+    if(document.getElementById('tabBar')) return;
+    const b = document.createElement('nav');
+    b.id = 'tabBar'; b.setAttribute('aria-label', 'Главные разделы');
+    b.innerHTML = TABS.map((x, i) => '<button type="button" data-k="' + x.k + '" data-t="' + i + '"><i>' + x.g + '</i><span>' + x.t + '</span></button>').join('');
+    b.addEventListener('click', e => {
+      const t = e.target.closest('[data-t]'); if(!t) return;
+      if(t.dataset.k !== 'menu') navSheetClose();
+      try{ TABS[+t.dataset.t].a(); }catch(_){}
+      mark(t.dataset.k);
     });
+    document.body.appendChild(b);
+    document.body.classList.add('has-tabbar');
+    mark('home');
   }
-  /* одиночные ссылки шапки собираем в одну группу в конце, а не рассыпаем
-     по списку безымянными строчками */
-  if(loose){
-    html += '<section class="nv-sec nv-more" style="--nvc:#9AA3BC">' +
-      '<div class="nv-g"><span class="nv-dot"></span><b>Ещё</b></div>' +
-      '<div class="nv-list">' + loose + '</div></section>';
+  function mark(k){
+    const b = document.getElementById('tabBar'); if(!b) return;
+    b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.k === k && k !== 'menu'));
   }
-  html += '</div>';
-  ov.innerHTML = html;
-  /* любой выбор закрывает список — иначе он остаётся поверх открытой страницы */
-  ov.querySelectorAll('[data-nv]').forEach(el=>el.addEventListener('click', ()=>setTimeout(navSheetClose, 60)));
-  ov.classList.add('on');
-  document.body.style.overflow = 'hidden';
-};
-window.navSheetClose = ()=>{
-  const o = document.getElementById('nvOv');
-  if(o) o.classList.remove('on');
-  document.body.style.overflow = '';
-};
+  /* подсветка следует за тем, какая страница открыта */
+  const sync = () => {
+    const h = location.hash;
+    mark(!h || h === '#' ? 'home' : /course|learn/i.test(h) ? 'learn' : /studio|try/i.test(h) ? 'try' : /quiz|res/i.test(h) ? 'quiz' : '');
+  };
+  addEventListener('hashchange', sync);
+  addEventListener('popstate', sync);
+  /* страницы открываются через openPage/goHome и меняют адрес без события hashchange */
+  setTimeout(() => {
+    ['openPage','goHome','closePage'].forEach(n => { const f = window[n]; if(typeof f !== 'function' || f.__tb) return;
+      const w = function(){ const r = f.apply(this, arguments); setTimeout(sync, 80); return r; }; w.__tb = 1; window[n] = w; });
+  }, 1500);
+  /* в нашем Android-приложении панель тоже нужна, а при печати и в окне документа — нет */
+  if(!/print=/.test(location.search)){
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bar); else bar();
+  }
+})();
 (function(){
   /* пока идёт прокрутка — убираем плавающую кнопку с глаз */
   let st = null;

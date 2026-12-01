@@ -7919,6 +7919,7 @@ CRS.forEach(C=>{
   if(base.length) COURSES.push({ k:C.k+'_free', ic:C.ic, col:C.col, lvl:'free', t:SPLIT[C.k].free[0], lead:SPLIT[C.k].free[1], mods:base });
   if(pro.length)  COURSES.push({ k:C.k+'_pro',  ic:C.ic, col:C.col, lvl:'pro',  t:SPLIT[C.k].pro[0],  lead:SPLIT[C.k].pro[1],  mods:pro });
 });
+window.CR_COURSES = COURSES;   /* игровой слой курсов (game.js) считает по ним выпуски */
 window.CR_LESSONS = COURSES.reduce((n,c)=>n+c.mods.reduce((m,x)=>m+x.ls.length,0),0);
 
 const key = (c,m,l)=>c+':'+m+':'+l;

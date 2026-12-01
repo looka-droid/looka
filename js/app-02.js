@@ -23,7 +23,7 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'
      при прокрутке и обратно в шапку, когда вернулись наверх. */
   const burger = hdr.querySelector('.nav-burger');
   const place = ()=>{
-    if(window.innerWidth > 760) return;
+    if(window.innerWidth > 1100) return;   /* до 1100: планшет тоже получает компактную шапку */
     const tb = document.getElementById('topbar');
     const inn = tb && tb.querySelector('.tb-in');
     const scrolled = !!(tb && tb.classList.contains('on') && inn);
@@ -33,7 +33,7 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'
   };
 
   const fit = ()=>{
-    const small = window.innerWidth <= 760;
+    const small = window.innerWidth <= 1100;
     document.body.classList.toggle('hdr-m', small);
     if(small){
       if(!box){ box = document.createElement('div'); box.id = 'hdrRight'; }
