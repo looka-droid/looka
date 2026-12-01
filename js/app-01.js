@@ -70,7 +70,7 @@ const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
         return Promise.resolve(new Response(v, { status: 200, headers: { 'content-type': 'application/json' } })); }
       return orig(u, o).then(note).then(async r => {
         if(ck && r.ok){ try{ const t = await r.clone().text(); if(t.indexOf('"image"') >= 0){
-          MEMO.set(ck, t); if(MEMO.size > 12) MEMO.delete(MEMO.keys().next().value); } }catch(e){} }
+          MEMO.set(ck, t.replace(/"freeRid":"[A-Z0-9]+",?/, '')); if(MEMO.size > 12) MEMO.delete(MEMO.keys().next().value); } }catch(e){} }
         return r; });
     }
     return orig(u, o);
@@ -87,6 +87,8 @@ const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
       const j = await r.clone().json();
       if(j && typeof j.left === 'number') window.__aiLeft = { left: j.left, unlim: !!j.unlim, at: Date.now() };
       if(j && j.unlimUntil) lkSetSession({ unlimUntil: j.unlimUntil });
+      /* бесплатная попытка: спросим, понравилось ли — если нет, её можно вернуть (pro-try.js) */
+      if(j && j.freeRid && window.lkFreeAsk) setTimeout(() => lkFreeAsk(j.freeRid, j.freeKind), 2600);
       if(r.status === 402 && j && j.need === 'pay' && window.openPay && window.pickPlan){
         clearTimeout(window.__payOfferT);
         window.__payOfferT = setTimeout(() => { if(!document.querySelector('#payOv.on')){ pickPlan('unlim'); openPay(); } }, 1400);
@@ -11138,6 +11140,8 @@ window.openShops = ()=>{ openPage('shopsPage'); renderShops(); };
 /* ================= ПОИСК ПО САЙТУ ================= */
 (function(){
 const IDX = [
+ ['Примерка по ссылке','примерить вещь wildberries вб wb ozon озон lamoda ламода ссылка товар на себе примерочная','openTryLink()','раздел'],
+ ['ИИ-фотосессия','фотосессия аватарка резюме hh знакомства инстаграм портрет селфи новогодняя фото','openShoot()','раздел'],
  ['Подбор образов','анкета образы подбор одежда лук комплект что надеть тренч пальто плащ куртка пуховик жакет пиджак блуза рубашка свитер джемпер водолазка футболка платье юбка брюки джинсы шорты сарафан комбинезон кардиган жилет','glide(".stage")','раздел'],
  ['Цветотип','цвет цветотип палитра сезон 12 сезонов какие цвета мне идут веер чёрный белый бежевый красный синий зелёный какой цвет мне идёт','openColor()','раздел'],
  ['Бьюти-скан','селфи разбор внешности архетип вау-фактор отчёт','openBeauty()','раздел'],
@@ -13223,7 +13227,7 @@ window.PLAN_FOR = {
   start: ['месяц обычной жизни', 'Образ на каждое утро пару раз в неделю плюс пара выходов. Хватает, чтобы привыкнуть одеваться быстро.'],
   big:   ['сезон целиком', 'Осень или зима от начала до конца: будни, выходы, поездка, разбор гардероба и пересборки. Отсюда и берут чаще всего.'],
   max:   ['год с запасом', 'Все четыре сезона, отпуска, события и сколько угодно пересборок. Дешевле всего за подбор и дальше можно не думать о счёте.'],
-  unlim: ['месяц примерок без оглядки', 'Образы на своём фото, цвет волос и стрижки, Студия, доски разбора — до 10 примерок в день, подборы без счёта. Через 30 дней пропуск просто закончится: ничего не спишется, купленные подборы останутся.']
+  unlim: ['месяц примерок без оглядки', 'Примерка вещей с WB и Lamoda по ссылке, ИИ-фотосессии, цвет волос и стрижки, Студия, доски разбора — до 10 картинок в день, подборы без счёта. Через 30 дней пропуск просто закончится: ничего не спишется, купленные подборы останутся.']
 };
 window.PLAN_HINT = { mini:'30 ₽ за подбор', start:'29 ₽ за подбор', big:'23 ₽ за подбор · берут чаще всего', max:'18 ₽ за подбор · лучшая цена', unlim:'примерки без счёта · до 10 в день' };
 window.curPlan = (function(){ try{ const v=localStorage.getItem('looka_plan'); return (v && window.PLANS && PLANS[v]) ? v : 'big'; }catch(e){ return 'big'; } })();

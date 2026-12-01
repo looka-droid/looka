@@ -66,9 +66,9 @@
 
   /* «С чего начать» — четыре главных действия, ради которых приходят */
   const START = [
-    { g:'✦', t:'Подобрать образ', s:'3 минуты · под фигуру и бюджет', a:'goQuiz()', c:'25,198,247' },
-    { g:'◉', t:'Примерить на себе', s:'образ на вашем фото', a:'openStudio()', c:'242,166,198' },
-    { g:'◐', t:'Мой цветотип', s:'палитра за минуту', a:'openColor()', c:'199,157,242' },
+    { g:'◐', t:'Подобрать образ', s:'3 минуты · под фигуру и бюджет', a:'goQuiz()', c:'25,198,247' },
+    { g:'◉', t:'Примерить с WB', s:'вещь по ссылке — на вас', a:'openTryLink()', c:'242,166,198' },
+    { g:'✦', t:'ИИ-фотосессия', s:'6 портретов из селфи', a:'openShoot()', c:'199,157,242' },
     { g:'▤', t:'Курсы', s:'уроки, уровни, значки', a:'openCourses()', c:'124,240,178' }
   ];
 
@@ -157,7 +157,7 @@
   const TABS = [
     { g:'⌂', t:'Главная', a:()=>window.goHome && goHome(), k:'home' },
     { g:'✦', t:'Образ',   a:()=>window.goQuiz && goQuiz(), k:'quiz' },
-    { g:'◉', t:'Примерка', a:()=>window.openStudio && openStudio(), k:'try' },
+    { g:'◉', t:'Примерка', a:()=>window.openTryLink && openTryLink(), k:'try' },
     { g:'▤', t:'Курсы',   a:()=>window.openCourses && openCourses(), k:'learn' },
     { g:'☰', t:'Меню',    a:()=>navSheet(), k:'menu' }
   ];
@@ -183,7 +183,7 @@
   /* подсветка следует за тем, какая страница открыта */
   const sync = () => {
     const h = location.hash;
-    mark(!h || h === '#' ? 'home' : /course|learn/i.test(h) ? 'learn' : /studio|try/i.test(h) ? 'try' : /quiz|res/i.test(h) ? 'quiz' : '');
+    mark(!h || h === '#' ? 'home' : /course|learn/i.test(h) ? 'learn' : /studio|try|shoot/i.test(h) ? 'try' : /quiz|res/i.test(h) ? 'quiz' : '');
   };
   addEventListener('hashchange', sync);
   addEventListener('popstate', sync);

@@ -1,0 +1,308 @@
+/* ================= ПЛАТНЫЕ РАЗДЕЛЫ: «Примерка по ссылке» и «ИИ-фотосессия» =================
+   Обе страницы — там, где человек видит себя. Это и есть то, за что платят:
+   советы и схемы на сайте бесплатные, а картинка на вашем фото стоит денег (~7 ₽ генерация).
+   Списание и лимиты решает воркер (/tryon): первая примерка бесплатно, дальше подбор
+   из пакета или безлимит. Кончились — сервер отвечает 402, и общая обёртка запросов
+   сама открывает окно оплаты с безлимитом (app-01.js, note). */
+(function(){
+  'use strict';
+  const API = () => String((typeof LOOKA_API !== 'undefined' && LOOKA_API) || window.LOOKA_API || '').replace(/\/$/, '');
+  const tok = () => { try{ return (JSON.parse(localStorage.getItem('looka_session') || 'null') || {}).token || ''; }catch(e){ return ''; } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const toast = t => { if(window.myToast) myToast(t); };
+  const plain = e => window.errPlain ? errPlain(e) : String((e && e.message) || e);
+  const myPhoto = () => { try{ return (typeof S !== 'undefined' && S && S.photo) || ''; }catch(e){ return ''; } };
+  const pickFile = (accept, cb) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept || 'image/*';
+    i.onchange = () => { if(i.files && i.files[0]) cb(i.files[0]); }; i.click(); };
+  const shrink = (f, max) => window.shrinkImage(f, max).then(d => (d && d.data) ? d.data : String(d).split(',').pop());
+  const quota = () => (window.srvQuota && srvQuota() && window.quotaLine) ? quotaLine() : 'первая примерка — бесплатно';
+  /* после входа страница перерисуется сама */
+  const needLogin = why => '<div class="pt-login"><b>Сначала вход — 20 секунд</b><span>' + esc(why) + '</span>' +
+    '<button type="button" class="btn primary" onclick="openAuth(\'Войдите, чтобы примерять на себе\')">Войти или создать аккаунт</button></div>';
+
+  /* запрос генерации: общая точка для обеих страниц */
+  async function gen(body){
+    const r = await (window.imgFetch || fetch)(API() + '/tryon', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }, 110000);
+    let j = {}; try{ j = await r.json(); }catch(e){}
+    if(r.status === 401) { const e = new Error(j.error || 'нужен вход'); e.login = true; throw e; }
+    if(r.status === 402) { const e = new Error(j.error || 'подборы закончились'); e.pay = true; throw e; }
+    if(!r.ok || !j.image) throw new Error((j.error || 'генератор не ответил') + (j.detail ? ' · ' + j.detail : ''));
+    return 'data:' + (j.mime || 'image/png') + ';base64,' + j.image;
+  }
+  /* сохранить или поделиться: на телефоне — системное «Поделиться», иначе скачивание */
+  window.ptShare = async (src, name) => {
+    try{
+      if(navigator.canShare){ const b = await (await fetch(src)).blob(); const f = new File([b], name, { type: b.type || 'image/png' });
+        if(navigator.canShare({ files:[f] })){ await navigator.share({ files:[f], title:'LOOKA' }); return; } }
+    }catch(e){ if(e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  /* ========================= ПРИМЕРКА ПО ССЫЛКЕ ========================= */
+  const T = { face:'', items:[], bg:'studio', busy:false, res:[], err:'', adding:false };
+  const BG = [
+    ['studio','Студия','clean light-grey photo studio backdrop, soft even light'],
+    ['street','Улица','city street on a bright day, soft natural light, shallow depth of field'],
+    ['mirror','Зеркало','mirror selfie in a cozy bright fitting room, phone partly visible'],
+    ['evening','Вечер','warm evening interior, restaurant lights bokeh, flattering light']
+  ];
+  function tlRender(){
+    const box = document.getElementById('tlBox'); if(!box) return;
+    const face = T.face || myPhoto();
+    const signed = !!tok();
+    box.innerHTML =
+      '<div class="pt-steps">' +
+      '<div class="pt-card"><div class="pt-n">1</div><h3>Ваше фото в полный рост</h3>' +
+        (face ? '<div class="pt-face"><img src="data:image/jpeg;base64,' + face + '" alt="ваше фото"><button type="button" class="pt-chg" onclick="tlFace()">Другое фото</button></div>'
+              : '<button type="button" class="pt-drop" onclick="tlFace()"><i>◉</i><b>Загрузить фото</b><span>в полный рост, прямо, при хорошем свете</span></button>') +
+        '<p class="pt-tip">Фото нужно только на время примерки и нигде не хранится.</p></div>' +
+      '<div class="pt-card"><div class="pt-n">2</div><h3>Вещи — до трёх</h3>' +
+        '<div class="pt-url"><input id="tlUrl" type="url" inputmode="url" placeholder="Ссылка на товар: wildberries.ru/catalog/…" onkeydown="if(event.key===\'Enter\')tlAdd()">' +
+        '<button type="button" class="btn primary" onclick="tlAdd()"' + (T.adding ? ' disabled' : '') + '>' + (T.adding ? '…' : 'Добавить') + '</button></div>' +
+        '<button type="button" class="pt-shot" onclick="tlShot()">или загрузить скриншот вещи</button>' +
+        (T.err ? '<div class="pt-err">' + esc(T.err) + '</div>' : '') +
+        '<div class="pt-items">' + T.items.map((it, i) => '<div class="pt-it"><img src="data:' + it.mime + ';base64,' + it.b64 + '" alt=""><span>' + esc(it.name || 'вещь ' + (i + 1)) + '</span><button type="button" onclick="tlDel(' + i + ')" aria-label="Убрать">✕</button></div>').join('') +
+        (T.items.length < 3 && T.items.length ? '<div class="pt-it pt-more">+ ещё вещь: верх, низ, обувь</div>' : '') + '</div>' +
+        '<div class="pt-shops">Работает с Wildberries, Lamoda, Pinterest и большинством магазинов. Ozon не отдаёт фото по ссылке — с ним загрузите скриншот.</div></div>' +
+      '</div>' +
+      '<div class="pt-card pt-go"><div class="pt-n">3</div><h3>Где показать</h3>' +
+        '<div class="pt-bg">' + BG.map(b => '<button type="button" class="' + (T.bg === b[0] ? 'on' : '') + '" onclick="tlBg(\'' + b[0] + '\')">' + b[1] + '</button>').join('') + '</div>' +
+        (signed ? '<button type="button" class="btn primary pt-big" onclick="tlGo()"' + ((!face || !T.items.length || T.busy) ? ' disabled' : '') + '>' +
+            (T.busy ? 'Примеряю… 20–40 секунд' : '✦ Примерить на себе') + '</button><div class="pt-q">' + esc(quota()) + '</div>'
+          : needLogin('Примерки сохраняются за аккаунтом, а первая — бесплатно.')) +
+      '</div>' +
+      (T.busy ? '<div class="pt-wait"><i></i><span>Переношу вещи на ваше фото: цвет, ткань и длина — как на снимке товара</span></div>' : '') +
+      (T.res.length ? '<div class="pt-res"><h3>Ваши примерки</h3><div class="pt-grid tl-grid">' + T.res.map((src, i) =>
+          '<figure><img src="' + src + '" alt="примерка ' + (i + 1) + '"><figcaption>' +
+          '<button type="button" onclick="ptShare(T_RES(' + i + '),\'looka-primerka-' + (i + 1) + '.png\')">Сохранить</button>' +
+          (i === 0 ? '<button type="button" onclick="tlGo(1)">Ещё вариант</button>' : '') + '</figcaption></figure>').join('') + '</div>' +
+          '<p class="pt-note">Это ориентир по цвету, длине и сочетанию — не замер. Размер сверяйте по таблице магазина: в «Помощниках» есть «Мой размер везде».</p></div>' : '');
+  }
+  window.T_RES = i => T.res[i];
+  window.tlFace = () => pickFile('image/*', async f => { try{ T.face = await shrink(f, 1100); tlRender(); }catch(e){ toast('Фото не принято: ' + plain(e)); } });
+  window.tlShot = () => { if(T.items.length >= 3) return toast('Уже три вещи — уберите одну');
+    pickFile('image/*', async f => { try{ const b = await shrink(f, 1000); T.items.push({ b64:b, mime:'image/jpeg', name:'' }); T.err = ''; tlRender(); }catch(e){ toast('Не вышло: ' + plain(e)); } }); };
+  window.tlDel = i => { T.items.splice(i, 1); tlRender(); };
+  window.tlBg = k => { T.bg = k; tlRender(); };
+  window.tlAdd = async () => {
+    const el = document.getElementById('tlUrl'); const u = (el && el.value || '').trim();
+    if(!u) return toast('Вставьте ссылку на товар');
+    if(T.items.length >= 3) return toast('Уже три вещи — уберите одну');
+    T.adding = true; T.err = ''; tlRender();
+    try{
+      const r = await fetch(API() + '/img', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ url: u }) });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok || !j.b64) throw new Error(j.error || 'не удалось взять фото по ссылке');
+      T.items.push({ b64: j.b64, mime: j.mime || 'image/jpeg', name: j.name || '' });
+    }catch(e){ T.err = plain(e); }
+    T.adding = false; tlRender();
+  };
+  window.tlGo = async fresh => {
+    const face = T.face || myPhoto();
+    if(!face) return toast('Сначала ваше фото');
+    if(!T.items.length) return toast('Добавьте хотя бы одну вещь');
+    if(T.busy) return;
+    T.busy = true; tlRender();
+    const bg = (BG.find(b => b[0] === T.bg) || BG[0])[2];
+    const names = T.items.map(x => x.name).filter(Boolean).join('; ');
+    const many = T.items.length > 1;
+    /* Запрос собран так, чтобы модель РЕДАКТИРОВАЛА ваше фото, а не рисовала нового человека:
+       та же поза и ракурс, меняются только одежда и фон. Вещи — строго как на фото товара. */
+    const prompt = 'Virtual try-on. Edit IMAGE 1: dress this exact person in the ' + (many ? T.items.length + ' garments' : 'garment') + ' from the product photo' + (many ? 's' : '') + (names ? ' (' + names + ')' : '') + '. ' +
+      'GARMENTS: copy each item exactly — colour and shade, print and its scale, fabric texture and sheen, length, neckline, sleeves, buttons, zips and other details; fit it naturally to this body with realistic folds and drape, in the size that fits this person. ' +
+      'If the items do not cover the whole body, add plain neutral basics and simple shoes that do not draw attention. Whatever the person wears where a new item goes is replaced by that item. ' +
+      'PERSON: same face, expression, skin tone, hair, height, weight and body proportions as in IMAGE 1 — do not slim, lengthen the legs, enlarge or retouch. ' +
+      'FRAME: one single full-body photo, head to toe in frame, the same pose and camera angle as IMAGE 1 where possible. Setting: ' + bg + '; lighting and shadows consistent with it. ' +
+      'Looks like a real photo from a good camera. No collage, no split screen, no text, no logos, no watermark.';
+    try{
+      const src = await gen({ face, refs: T.items.map(x => x.b64), desc: names || 'clothing items from the photos', prompt, cache: fresh ? 0 : 1 });
+      T.res.unshift(src); T.res = T.res.slice(0, 6);
+      if(window.lkGoal) try{ lkGoal('tryon_link'); }catch(e){}
+    }catch(e){
+      if(e.login && window.openAuth) openAuth('Войдите, чтобы примерять на себе');
+      else if(!e.pay) toast('Не получилось: ' + plain(e));
+    }
+    T.busy = false; tlRender();
+    const g = document.querySelector('#tlBox .pt-res'); if(g && T.res.length) g.scrollIntoView({ behavior:'smooth', block:'start' });
+  };
+  window.openTryLink = () => { if(window.openPage) openPage('tryLinkPage'); setTimeout(tlRender, 60); };
+  window.tlRender = tlRender;
+
+  /* ========================= ИИ-ФОТОСЕССИЯ ========================= */
+  /* Фотосессия — новая сцена, поэтому сходство держим подробно: перечисляем, что именно
+     должно совпасть, и запрещаем «улучшайзинг», от которого человек перестаёт быть собой. */
+  const ID = 'Portrait session. IMAGE 1 shows the person — use it as the only identity reference and create a NEW photograph of exactly this person, not a lookalike. ' +
+    'Must match IMAGE 1: face shape, eye shape and colour, eyebrows, nose, lips and smile, teeth, skin tone, freckles and moles, hairline and natural hair colour, age and body type. ' +
+    'Hair may be styled for the scene but keeps its natural colour and roughly its length. Do not beautify, slim, de-age or change ethnicity; only light natural retouching. ' +
+    'Real camera photograph: natural skin texture, correct anatomy and hands, sharp focus on the eyes, one single image, no text, no watermark, no frame. Scene: ';
+  const PACKS = {
+    avatar:{ t:'Аватарка', s:'для мессенджеров и соцсетей', c:'25,198,247', shots:[
+      ['Студия, цветной фон','Head-and-shoulders portrait on a seamless saturated teal studio backdrop, soft beauty-dish light, slight smile, looking at the camera.'],
+      ['Золотой час','Portrait outdoors at golden hour, warm backlight in the hair, soft bokeh of trees, relaxed natural smile.'],
+      ['Чёрно-белый','Elegant black-and-white portrait, soft window light, calm confident look, timeless film grain.'],
+      ['Журнальный','Fashion-editorial close portrait, minimal styling, sculpted soft light, muted beige background.'],
+      ['Кафе','Candid portrait in a cozy bright café by the window, holding a cup, natural daylight.'],
+      ['Ночной город','Portrait on a city street at night, neon and warm shop lights bokeh behind, cinematic colours.']]},
+    cv:{ t:'Резюме и hh', s:'деловой портрет без фотографа', c:'124,240,178', shots:[
+      ['Классика','Professional corporate headshot, light grey backdrop, wearing a tailored dark blazer over a plain top, soft even light, friendly confident expression.'],
+      ['Офис','Business portrait in a modern bright office with blurred background, smart-casual outfit, natural light.'],
+      ['Тёплый','Approachable business headshot, warm neutral backdrop, light knit top and blazer, gentle smile.'],
+      ['Строгий','Executive portrait, deep navy backdrop, structured blazer, composed expression, studio light.'],
+      ['Креативный','Portrait for a creative profession, textured plaster wall, stylish minimal outfit, natural light.'],
+      ['Конференция','Speaker-style portrait at a conference venue, soft stage bokeh behind, smart outfit.']]},
+    date:{ t:'Для знакомств', s:'живые фото без позы', c:'242,166,198', shots:[
+      ['Прогулка','Candid half-body photo walking in a park in autumn sunlight, laughing naturally, casual stylish outfit.'],
+      ['Кофе','Candid photo at a café table, chin resting on hand, soft daylight, warm tones.'],
+      ['Море','Photo by the sea at sunset, wind in the hair, light summer outfit, joyful.'],
+      ['Музей','Photo in an art gallery looking at a painting over the shoulder towards the camera, elegant casual outfit.'],
+      ['Дома','Cozy photo at home on a sofa with a book and a blanket, warm lamp light, relaxed smile.'],
+      ['Вечер','Evening photo at a rooftop terrace with city lights, stylish outfit, soft flash.']]},
+    insta:{ t:'Для Instagram', s:'эстетика, как у блогеров', c:'199,157,242', shots:[
+      ['Old money','Old-money aesthetic photo: cream knit, tailored trousers, sunlit European street, film colours.'],
+      ['Минимализм','Minimal aesthetic portrait, all-white interior, linen outfit, soft diffused light.'],
+      ['Плёнка','35mm film photo look, slight grain and warm cast, candid street moment.'],
+      ['Y2K','Y2K aesthetic flash photo, glossy lips, metallic accessories, playful pose, night party light.'],
+      ['Цветы','Portrait among blooming flowers in a garden, pastel colours, dreamy soft light.'],
+      ['Зеркало','Stylish mirror selfie in a chic hotel room, outfit of the day, phone in hand.']]},
+    ny:{ t:'Новогодняя', s:'зима, огни, праздник', c:'255,196,107', shots:[
+      ['Огни','Portrait with warm Christmas fairy lights bokeh, cozy knit sweater, soft smile.'],
+      ['Снег','Outdoor portrait in falling snow, elegant winter coat and scarf, snowflakes in the hair.'],
+      ['Ёлка','Photo next to a decorated Christmas tree at home, festive outfit, warm golden light.'],
+      ['Бал','Glamorous New Year party portrait in a sparkling evening dress, champagne glass, bokeh.'],
+      ['Каток','Photo at an outdoor ice rink at night with garlands, cosy hat and mittens, joyful.'],
+      ['Какао','Close portrait holding a mug of cocoa by a frosty window, soft morning light.']]}
+  };
+  const F = { face:'', pack:'avatar', out:[], busy:false, stop:false, paywall:false, ran:{} };
+  function shRender(){
+    const box = document.getElementById('psBox'); if(!box) return;
+    const face = F.face || myPhoto();
+    const P = PACKS[F.pack];
+    const signed = !!tok();
+    const n = P.shots.length;
+    box.innerHTML =
+      '<div class="pt-steps">' +
+      '<div class="pt-card"><div class="pt-n">1</div><h3>Одно селфи</h3>' +
+        (face ? '<div class="pt-face sq"><img src="data:image/jpeg;base64,' + face + '" alt="ваше селфи"><button type="button" class="pt-chg" onclick="shFace()">Другое фото</button></div>'
+              : '<button type="button" class="pt-drop" onclick="shFace()"><i>✦</i><b>Загрузить селфи</b><span>лицо крупно, без очков и фильтров, ровный свет</span></button>') +
+        '<p class="pt-tip">Чем чётче лицо, тем больше похоже. Фото не хранится.</p></div>' +
+      '<div class="pt-card"><div class="pt-n">2</div><h3>Тема фотосессии</h3><div class="sh-packs">' +
+        Object.keys(PACKS).map(k => { const p = PACKS[k]; return '<button type="button" class="sh-pk' + (F.pack === k ? ' on' : '') + '" style="--c:' + p.c + '" onclick="shPack(\'' + k + '\')"><b>' + p.t + '</b><span>' + p.s + '</span></button>'; }).join('') +
+      '</div></div></div>' +
+      '<div class="pt-card pt-go"><div class="pt-n">3</div><h3>' + n + ' кадров: ' + P.shots.map(x => x[0]).join(' · ') + '</h3>' +
+        (signed ? '<button type="button" class="btn primary pt-big" onclick="' + (F.busy ? 'shStop()' : 'shGo()') + '"' + (!face ? ' disabled' : '') + '>' +
+            (F.busy ? 'Остановить' : '✦ Создать фотосессию') + '</button><div class="pt-q">' + n + ' фото = ' + n + ' подборов · или по безлимиту · ' + esc(quota()) + '</div>'
+          : needLogin('Первый кадр — бесплатно, чтобы вы увидели качество.')) +
+      '</div>' +
+      (F.out.length ? '<div class="pt-res"><h3>Ваша фотосессия</h3><div class="pt-grid ps-grid">' + F.out.map((o, i) =>
+          '<figure class="' + (o.src ? '' : o.err === 'lock' ? 'err lock' : o.err ? 'err' : 'load') + '">' +
+          (o.src ? '<img src="' + o.src + '" alt="' + esc(o.t) + '">'
+            : o.err === 'lock' ? '<div class="sh-e"><i>🔒</i><b>' + esc(o.t) + '</b><span>откроется с пакетом или безлимитом</span><button type="button" onclick="shOne(' + i + ')">Открыть кадр</button></div>'
+            : o.err ? '<div class="sh-e"><b>' + esc(o.t) + '</b><span>' + esc(o.err) + '</span><button type="button" onclick="shOne(' + i + ')">' + (o.err === 'остановлено' ? 'Создать' : 'Повторить') + '</button></div>'
+            : '<div class="sh-l"><i></i><span>' + esc(o.t) + '</span></div>') +
+          (o.src ? '<figcaption><b>' + esc(o.t) + '</b><button type="button" onclick="ptShare(SH_SRC(' + i + '),\'looka-photo-' + (i + 1) + '.png\')">Сохранить</button></figcaption>' : '') + '</figure>').join('') + '</div>' +
+          (F.paywall ? '<div class="sh-pay"><b>Понравилось? Остальные кадры — с пакетом или безлимитом</b><span>Безлимит 990 ₽ на 30 дней: до 10 фото в день, любые темы, примерки вещей по ссылке.</span>' +
+            '<button type="button" class="btn primary" onclick="pickPlan(\'unlim\');openPay()">∞ Взять безлимит</button><button type="button" class="btn ghost" onclick="pickPlan(\'big\');openPay()">Пакет 30 подборов · 690 ₽</button></div>' : '') +
+          '</div>' : '');
+  }
+  window.SH_SRC = i => (F.out[i] || {}).src;
+  window.shFace = () => pickFile('image/*', async f => { try{ F.face = await shrink(f, 1000); shRender(); }catch(e){ toast('Фото не принято: ' + plain(e)); } });
+  window.shPack = k => { if(F.busy) return; F.pack = k; shRender(); };
+  window.shStop = () => { F.stop = true; toast('Остановлю после текущего кадра'); };
+  async function one(i){
+    const face = F.face || myPhoto(); const o = F.out[i]; if(!o) return false;
+    o.err = ''; o.src = ''; shRender();
+    try{
+      o.src = await gen({ face, prompt: ID + o.p, desc: o.t, cache: F.fresh ? 0 : 1 });
+      return true;
+    }catch(e){
+      if(e.pay){ F.paywall = true; F.stop = true; o.err = 'lock'; }
+      else if(e.login){ F.stop = true; o.err = 'нужен вход'; if(window.openAuth) openAuth('Войдите, чтобы сделать фотосессию'); }
+      else o.err = plain(e);
+      return false;
+    }finally{ shRender(); }
+  }
+  window.shOne = async i => { if(F.busy) return; F.busy = true; F.stop = false; F.paywall = false; await one(i); F.busy = false; shRender(); };
+  window.shGo = async () => {
+    const face = F.face || myPhoto(); if(!face) return toast('Сначала селфи');
+    if(F.busy) return;
+    const P = PACKS[F.pack];
+    F.out = P.shots.map(s => ({ t: s[0], p: s[1], src:'', err:'' }));
+    /* та же тема второй раз — новые кадры, а не сохранённые */
+    const fk = F.pack + ':' + face.length + ':' + face.slice(-24);
+    F.fresh = !!F.ran[fk]; F.ran[fk] = 1;
+    F.busy = true; F.stop = false; F.paywall = false; shRender();
+    const g = document.querySelector('#psBox .pt-res'); if(g) g.scrollIntoView({ behavior:'smooth', block:'start' });
+    for(let i = 0; i < F.out.length; i++){
+      if(F.stop){ F.out.slice(i).forEach(o => { if(!o.src && !o.err) o.err = F.paywall ? 'lock' : 'остановлено'; }); break; }
+      await one(i);
+    }
+    F.busy = false; shRender();
+    if(window.lkGoal) try{ lkGoal('photoshoot'); }catch(e){}
+  };
+  window.openShoot = () => { if(window.openPage) openPage('shootPage'); setTimeout(shRender, 60); };
+  window.shRender = shRender;
+
+  /* прямые ссылки #tryLinkPage / #shootPage и возврат на страницу после входа */
+  const boot = () => { if(/tryLinkPage/.test(location.hash)) tlRender(); if(/shootPage/.test(location.hash)) shRender(); };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 300)); else setTimeout(boot, 300);
+  addEventListener('hashchange', boot);
+  /* вошли в аккаунт — кнопки «Войти» на этих страницах меняются на «Примерить» */
+  addEventListener('storage', e => { if(e.key === 'looka_session') boot(); });
+  setInterval(() => { const s = !!tok(); if(s !== window.__ptSigned){ window.__ptSigned = s; boot(); } }, 1500);
+})();
+
+/* ================= «Довольны результатом?» после бесплатной попытки =================
+   Бесплатная попытка засчитывается, только если результат понравился. Не понравился —
+   выбираете причину, и попытка возвращается. Решает сервер (/ai/unhappy): только бесплатные,
+   в течение 15 минут, не больше двух раз в месяц на аккаунт и на сеть. Причина уходит
+   владелице в Telegram — так видно, что улучшать. */
+(function(){
+  'use strict';
+  const API = () => String((typeof LOOKA_API !== 'undefined' && LOOKA_API) || window.LOOKA_API || '').replace(/\/$/, '');
+  const WHY = {
+    try: [['face','Не похоже на меня'],['item','Вещь не та'],['quality','Плохое качество'],['other','Другое']],
+    ai:  [['advice','Совет не подошёл'],['quality','Ответ слабый'],['other','Другое']]
+  };
+  let cur = null, hideT = 0;
+  const close = () => { const b = document.getElementById('fbAsk'); if(b) b.classList.remove('on'); cur = null; clearTimeout(hideT); };
+  function draw(html){
+    let b = document.getElementById('fbAsk');
+    if(!b){ b = document.createElement('div'); b.id = 'fbAsk'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Оценка результата'); document.body.appendChild(b); }
+    b.innerHTML = '<button type="button" class="fb-x" aria-label="Закрыть" onclick="lkFreeClose()">✕</button>' + html;
+    b.classList.add('on');
+    clearTimeout(hideT); hideT = setTimeout(close, 90000);
+  }
+  window.lkFreeClose = close;
+  window.lkFreeAsk = (rid, kind) => {
+    if(!rid) return;
+    cur = { rid, kind: kind === 'try' ? 'try' : 'ai' };
+    draw('<div class="fb-t"><b>Это была бесплатная попытка</b><span>Довольны результатом? Если нет — вернём попытку.</span></div>' +
+      '<div class="fb-btns"><button type="button" class="fb-yes" onclick="lkFreeYes()">Да, нравится ✦</button>' +
+      '<button type="button" class="fb-no" onclick="lkFreeNo()">Нет, не то</button></div>');
+  };
+  window.lkFreeYes = () => { close(); if(window.myToast) myToast('Спасибо! Рада, что понравилось ✦'); };
+  window.lkFreeNo = () => {
+    if(!cur) return;
+    draw('<div class="fb-t"><b>Что не так?</b><span>Попытка вернётся, а мы поймём, что улучшить.</span></div>' +
+      '<div class="fb-why">' + WHY[cur.kind].map(w => '<button type="button" onclick="lkFreeBack(\'' + w[0] + '\')">' + w[1] + '</button>').join('') + '</div>');
+  };
+  window.lkFreeBack = async why => {
+    if(!cur) return;
+    const c = cur; cur = null;
+    let tok = ''; try{ tok = (JSON.parse(localStorage.getItem('looka_session') || 'null') || {}).token || ''; }catch(e){}
+    let ok = false, msg = '';
+    try{
+      const r = await fetch(API() + '/ai/unhappy', { method:'POST', headers: Object.assign({ 'Content-Type':'application/json' }, tok ? { Authorization:'Bearer ' + tok } : {}), body: JSON.stringify({ rid: c.rid, why }) });
+      const j = await r.json().catch(() => ({}));
+      ok = r.ok && j.ok; msg = j.error || '';
+      if(ok){
+        /* возвращаем и счётчики в браузере, чтобы цифры на экране совпали с сервером */
+        if(c.kind === 'ai'){ try{ if(typeof freeLeft !== 'undefined' && freeLeft < 100 && window.setFree) setFree(Math.min(5, freeLeft + 1)); }catch(e){} }
+        else { try{ const n = +localStorage.getItem('looka_tries') || 0; if(n > 0) localStorage.setItem('looka_tries', String(n - 1)); }catch(e){} }
+        msg = 'Попытка вернулась ✓ ' + (c.kind === 'try' ? 'Попробуйте другое фото: ровный свет, лицо и фигура целиком.' : 'Попробуйте уточнить повод или бюджет.');
+      }
+    }catch(e){ msg = 'нет связи — попытка пока не вернулась'; }
+    draw('<div class="fb-t ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? 'Готово' : 'Не получилось') + '</b><span>' + String(msg).replace(/[<>&]/g, '') + '</span></div>');
+    clearTimeout(hideT); hideT = setTimeout(close, 6000);
+  };
+})();
