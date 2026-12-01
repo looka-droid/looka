@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://looka-droid.github.io/looka/sitemap.xml
+Sitemap: https://lookastyle.ru/sitemap.xml

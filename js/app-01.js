@@ -5,7 +5,7 @@
    Как получить (5 минут, с телефона): aistudio.google.com → Get API key →
    Create API key → скопировать. Затем ОБЯЗАТЕЛЬНО ограничить ключ сайтом:
    console.cloud.google.com/apis/credentials → ключ → Application restrictions:
-   Websites → добавить  looka-droid.github.io/*  (и свой домен, когда будет)
+   Websites → добавить  lookastyle.ru/* и looka-droid.github.io/*
    → API restrictions: Generative Language API → Save. После этого ключ
    работает только со страниц вашего сайта. Вставить сюда между кавычками:
    ===================================================================== */
@@ -5128,7 +5128,7 @@ window.ctShare = async ()=>{
   x.fillStyle='#8B92AA'; x.font='500 24px JetBrains Mono, monospace'; x.fillText('НЕ У ЛИЦА', 80, 1030);
   Z.no.forEach((p,i)=>{ x.fillStyle = p[0]; x.fillRect(80 + i*(sz+gap), 1050, sz, 90); });
   x.fillStyle='#ECEDF2'; x.font='500 30px Manrope, Arial, sans-serif'; x.fillText('Металл: '+Z.metal, 80, 1210);
-  x.fillStyle='#8B92AA'; x.font='500 24px JetBrains Mono, monospace'; x.fillText('looka-droid.github.io/looka  ·  свой цветотип — бесплатно', 80, 1290);
+  x.fillStyle='#8B92AA'; x.font='500 24px JetBrains Mono, monospace'; x.fillText('lookastyle.ru  ·  свой цветотип — бесплатно', 80, 1290);
   const blob = await new Promise(r=>c.toBlob(r,'image/png'));
   const file = new File([blob], 'looka-colortype.png', {type:'image/png'});
   if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:'Мой цветотип — '+s, text:'Мой цветотип по LOOKA: '+s}); return; }catch(e){} }
@@ -7163,11 +7163,11 @@ window.lzOpenAll = ()=>{
 };
 window.lzCopy = ()=>{ const t = cartText(); if(window.cpy) cpy(t, null); else { navigator.clipboard.writeText(t); myToast('Список скопирован'); } };
 function cartText(){
-  return 'Список покупок от LOOKA\n\n' + CART.map((c,i)=>`${i+1}. ${c.n}\n   зачем: ${c.why}\n   поиск: ${c.q}`).join('\n\n') + '\n\nlooka-droid.github.io/looka';
+  return 'Список покупок от LOOKA\n\n' + CART.map((c,i)=>`${i+1}. ${c.n}\n   зачем: ${c.why}\n   поиск: ${c.q}`).join('\n\n') + '\n\nlookastyle.ru';
 }
 function lookText(){
   if(!LOOK) return '';
-  return '☀ Образ на сегодня\n\n' + LOOK.parts.map(p=>'· '+(p.name||p.cat)).join('\n') + '\n\nlooka-droid.github.io/looka';
+  return '☀ Образ на сегодня\n\n' + LOOK.parts.map(p=>'· '+(p.name||p.cat)).join('\n') + '\n\nlookastyle.ru';
 }
 window.lzSend = async (what)=>{
   const t = tok();
@@ -10900,7 +10900,7 @@ window.passShare = async ()=>{
   const looks = (window._lastLooks||[]).slice(0,3);
   if(looks.length){ mono('ТРИ ОБРАЗА ПОД МЕНЯ', 80, y, 22); let ly = y+44; looks.forEach((l,i)=>{ x.fillStyle='#ECEDF2'; x.font='700 30px Manrope, Arial'; x.fillText((i+1)+' · '+l.t, 80, ly); x.fillStyle='#9BA3BC'; x.font='500 24px Manrope, Arial'; const items = l.items.map(it=>it.n).join(' + '); x.fillText(items.length>62?items.slice(0,60)+'…':items, 80, ly+34); ly += 92; }); y = ly+10; }
   if(Z){ mono('НЕ У ЛИЦА', 80, y, 22); Z.no.slice(0,6).forEach((p,i)=>{ const sx=80+i*(sw+gap); x.fillStyle=p[0]; x.beginPath(); x.roundRect(sx,y+18,sw,52,12); x.fill(); x.strokeStyle='rgba(255,110,140,.9)'; x.lineWidth=3; x.beginPath(); x.moveTo(sx+8,y+62); x.lineTo(sx+sw-8,y+26); x.stroke(); }); y += 110; }
-  mono('looka-droid.github.io/looka · свой паспорт стиля — по анкете', 80, 1860, 24, '#8B92AA');
+  mono('lookastyle.ru · свой паспорт стиля — по анкете', 80, 1860, 24, '#8B92AA');
   const blob = await new Promise(r2=>c.toBlob(r2,'image/png'));
   const file = new File([blob], 'looka-passport.png', {type:'image/png'});
   if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:'Мой стиль-паспорт LOOKA'}); return; }catch(e){} }

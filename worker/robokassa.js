@@ -17,8 +17,8 @@
 
    В технических настройках магазина:
      Result URL  — https://<воркер>/pay/result, метод POST
-     Success URL — https://looka-droid.github.io/looka/?paid=1, метод GET
-     Fail URL    — https://looka-droid.github.io/looka/?payfail=1, метод GET */
+     Success URL — https://lookastyle.ru/?paid=1, метод GET
+     Fail URL    — https://lookastyle.ru/?payfail=1, метод GET */
 
 export const RK_PLANS = {
   mini:  { n: 5,   sum: 149,  name: 'LOOKA: 5 подборов образов' },

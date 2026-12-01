@@ -39,11 +39,11 @@ import androidx.core.view.WindowInsetsCompat;
 public class MainActivity extends AppCompatActivity {
 
     /** Адрес сайта. Если смените домен — меняется только эта строка. */
-    private static final String HOME = "https://looka-droid.github.io/looka/";
+    private static final String HOME = "https://lookastyle.ru/";
 
     /** Свои хосты: по ним ходим внутри приложения. Оплата тоже остаётся внутри. */
     private static final String[] INSIDE = {
-            "looka-droid.github.io", "lookastyle.ru",
+            "lookastyle.ru", "looka-droid.github.io",   /* старый адрес сам перекидывает на новый */
             "looka-api.annabredihina25.workers.dev",
             "robokassa.ru", "robokassa.com",
             "yookassa.ru", "yoomoney.ru", "money.yandex.ru"
