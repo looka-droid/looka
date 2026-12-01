@@ -122,7 +122,7 @@ async function aiFetch(opts){
     const r = await geminiCall(GEMINI_TEXT, parts, {maxOutputTokens: Math.max(body.max_tokens||1000, 2000), responseMimeType:'application/json'});
     if(!r.ok) return new Response(JSON.stringify({error:{status:r.status}}), {status:r.status, headers:{'Content-Type':'application/json'}});
     const j = await r.json();
-    const text = (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+    const text = ((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('');
     return new Response(JSON.stringify({content:[{type:'text',text}]}), {status:200, headers:{'Content-Type':'application/json'}});
   }
   return fetch('https://api.anthropic.com/v1/messages', opts);
@@ -1795,7 +1795,7 @@ if(!matchMedia('(hover: hover)').matches){
   document.addEventListener('touchend', e=>{
     const t = e.changedTouches[0];
     if(Math.abs(t.clientX-tX)>12 || Math.abs(t.clientY-tY)>12) return; /* это скролл, не тап */
-    const c = document.elementFromPoint(t.clientX, t.clientY)?.closest(HTARGETS);
+    const _el = document.elementFromPoint(t.clientX, t.clientY); const c = _el && _el.closest ? _el.closest(HTARGETS) : null;
     if(c) c.classList.add('hsim');
   }, {passive:true});
 }
@@ -3377,7 +3377,7 @@ window.sendPay = (how, btn)=>{
   if(btn){ btn.parentElement.querySelectorAll('.btn').forEach(b=>{ b.classList.remove('primary'); b.classList.add('ghost'); }); btn.classList.add('primary'); btn.classList.remove('ghost'); }
   const n = document.getElementById('payName').value.trim(), c = document.getElementById('payPhone').value.trim();
   if(!n || !c){ alert('Заполните имя и способ связи'); return; }
-  if(!document.getElementById('payConsent')?.checked){ alert('Отметьте согласие на обработку персональных данных'); return; }
+  if(!(document.getElementById('payConsent')||{}).checked){ alert('Отметьте согласие на обработку персональных данных'); return; }
   const PL = (window.PLANS && PLANS[window.curPlan||'big']) || {t:'30 подборов',p:'690 ₽'};
   const txt = 'Хочу оформить LOOKA · '+PL.t+' ('+PL.p+').\nИмя: '+n+'\nСвязь: '+c+'\nСтрана: '+(window.payGeoKey||'ru')+'\nПришлите, пожалуйста, ссылку на оплату.';
   if(how==='tg') window.open('https://t.me/'+PAY_TG+'?text='+encodeURIComponent(txt), '_blank');
@@ -4334,7 +4334,7 @@ function faceSVG(shape){
 
 /* ---------- сборка результата ---------- */
 function buildMakeup(){
-  const cfg = GOAL_CFG[M.goal], geo = EYE_GEO[M.eye], depth = DEPTH[M.skin]??1;
+  const cfg = GOAL_CFG[M.goal], geo = EYE_GEO[M.eye], depth = (DEPTH[M.skin]!=null?DEPTH[M.skin]:1);
   const pal = { p: PAL[M.shade].p[depth], liner: PAL[M.shade].liner, lips: PAL[M.shade].lips, v: PAL[M.shade].v };
   const [base, trans, acc, light] = pal.p;
   const score = MATCH[M.eyes] ? MATCH[M.eyes][M.shade] : 1;
@@ -4657,7 +4657,7 @@ window.runTryOn = async ()=>{
       const r = await geminiCall(GEMINI_IMAGE, parts, {responseModalities:['IMAGE','TEXT']});
       if(!r.ok) throw new Error(r.status===403?'ключ не принят — проверьте ограничение по сайту':r.status===429?'лимит ключа на сегодня':'генератор недоступен ('+r.status+')');
       const j = await r.json();
-      const out = (j.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData||p.inline_data);
+      const out = ((((j.candidates||[])[0]||{}).content||{}).parts||[]).find(p=>p.inlineData||p.inline_data);
       if(!out) throw new Error('модель не вернула изображение — попробуйте другое фото');
       const d = out.inlineData||out.inline_data; img = d.data; mime = d.mimeType||d.mime_type||mime;
     }
@@ -4921,7 +4921,7 @@ function computeSeason(){
   temp += C.skin==='Оливковый'?0.5 : C.skin==='Фарфоровый'?-1 : 0;
   const depthMap = {'Блонд':0,'Пепельный':0.5,'Русый':1.5,'Рыжий':1.5,'Каштановый':2.5,'Чёрный':3.5,'Цветной':1.5};
   const skinD = {'Фарфоровый':0,'Светлый':0.5,'Средний':1,'Оливковый':1.5,'Смуглый':2.5,'Тёмный':3.5};
-  const depth = (depthMap[C.hair]??1) + (skinD[C.skin]??1) + (C.eyes==='Чёрные'?1 : C.eyes==='Карие'?0.5 : 0);
+  const depth = (depthMap[C.hair]!=null?depthMap[C.hair]:1) + (skinD[C.skin]!=null?skinD[C.skin]:1) + (C.eyes==='Чёрные'?1 : C.eyes==='Карие'?0.5 : 0);
   const contrast = C.contrast==='Высокий: волосы и кожа сильно отличаются'?2 : C.contrast==='Средний'?1 : 0;
   const bright = contrast + ((C.eyes==='Голубые'||C.eyes==='Зелёные') && (C.hair==='Чёрный'||C.hair==='Каштановый') ? 1 : 0);
   let s;
@@ -6062,7 +6062,7 @@ function formOK(item, occ){ return item.form===occ || (occ==='кэжуал' && i
 function tempBand(t){ return t>=23?'жарко': t>=15?'тепло': t>=6?'прохладно':'холодно'; }
 async function weather(){
   let city = null; try{ city = JSON.parse(localStorage.getItem('looka_city')||'null'); }catch(e){}
-  if(!city || city.lat===undefined) return null;
+  if(!city || city.lat==null || city.lon==null) return null;
   try{ const j = await wxGet(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,apparent_temperature_max,weather_code&timezone=auto&forecast_days=7`); return { city:city.n, now:(typeof j.current.apparent_temperature==='number'?j.current.apparent_temperature:j.current.temperature_2m), air:j.current.temperature_2m, code:j.current.weather_code, days:(j.daily.apparent_temperature_max||j.daily.temperature_2m_max), codes:j.daily.weather_code, cached:j._cached||0 }; }catch(e){ return null; }
 }
 
@@ -8682,7 +8682,7 @@ window.stGen = async ()=>{
       parts.push({text: body.prompt});
       const r = await geminiCall(GEMINI_IMAGE, parts, {responseModalities:['IMAGE','TEXT']});
       if(!r.ok) throw new Error('генератор недоступен ('+r.status+')');
-      const j = await r.json(); const out=(j.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData||p.inline_data);
+      const j = await r.json(); const out=((((j.candidates||[])[0]||{}).content||{}).parts||[]).find(p=>p.inlineData||p.inline_data);
       if(!out) throw new Error('модель не вернула изображение');
       const d=out.inlineData||out.inline_data; img=d.data; mime=d.mimeType||d.mime_type||mime;
     }
@@ -9968,7 +9968,7 @@ window.brdGo = async k=>{
     } else {
       const r=await geminiCall(GEMINI_IMAGE,[{inline_data:{mime_type:'image/jpeg',data:BP.photo}},{text:prompt}],{responseModalities:['IMAGE','TEXT']});
       if(!r.ok) throw new Error('генератор недоступен ('+r.status+')');
-      const j=await r.json(); const o=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData||x.inline_data);
+      const j=await r.json(); const o=((((j.candidates||[])[0]||{}).content||{}).parts||[]).find(x=>x.inlineData||x.inline_data);
       if(!o) throw new Error('модель не вернула картинку'); const d=o.inlineData||o.inline_data;
       img='data:'+(d.mimeType||d.mime_type||'image/png')+';base64,'+d.data;
     }
@@ -10289,7 +10289,7 @@ window.hlGo = async ()=>{
     } else {
       const r = await geminiCall(GEMINI_IMAGE, [{inline_data:{mime_type:'image/jpeg',data:H.photo}},{text:prompt}], {responseModalities:['IMAGE','TEXT']});
       if(!r.ok) throw new Error('генератор недоступен ('+r.status+')');
-      const j = await r.json(); const o=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData||x.inline_data);
+      const j = await r.json(); const o=((((j.candidates||[])[0]||{}).content||{}).parts||[]).find(x=>x.inlineData||x.inline_data);
       if(!o) throw new Error('модель не вернула картинку'); const d=o.inlineData||o.inline_data; img=d.data; mime=d.mimeType||d.mime_type||mime;
     }
     st.n++; localStorage.setItem('looka_hairlab', JSON.stringify(st));

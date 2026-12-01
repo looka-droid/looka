@@ -182,6 +182,12 @@ public class MainActivity extends AppCompatActivity {
     private boolean online() {
         ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         if (cm == null) return true;
+        if (android.os.Build.VERSION.SDK_INT < 23) {
+            /* Android 5–5.1: нового способа проверки сети ещё нет */
+            @SuppressWarnings("deprecation")
+            android.net.NetworkInfo n = cm.getActiveNetworkInfo();
+            return n != null && n.isConnected();
+        }
         NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
         return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }

@@ -772,7 +772,7 @@ window.wtWx = async ()=>{
   const o = window.WX_LAST_OBJ;
   if(o && typeof o.t === 'number') return o;
   let c = null; try{ c = JSON.parse(localStorage.getItem('looka_city')||'null'); }catch(e){}
-  if(!c || c.lat === undefined) return null;
+  if(!c || c.lat == null || c.lon == null) return null;
   try{
     /* через wxGet: он сам выберет путь — напрямую или через воркер, если провайдер режет сервис */
     const _u = 'https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+'&current=temperature_2m,apparent_temperature,wind_speed_10m,weather_code&timezone=auto';

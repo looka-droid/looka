@@ -275,7 +275,7 @@ window.lkDoReg = async ()=>{
   if(!name) return errBox('Напишите, как к вам обращаться');
   if(!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) return errBox('Проверьте адрес почты — кажется, в нём опечатка');
   if(pw.length<6) return errBox('Пароль должен быть не короче 6 символов');
-  if(!document.getElementById('lkConsent')?.checked) return errBox('Отметьте согласие с офертой и на обработку персональных данных');
+  if(!(document.getElementById('lkConsent')||{}).checked) return errBox('Отметьте согласие с офертой и на обработку персональных данных');
   if(!API()) return errBox('Сервер LOOKA не подключён — вход пока недоступен');
   busy(true,'Создаю аккаунт…');
   try{

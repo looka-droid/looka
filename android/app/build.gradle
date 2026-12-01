@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         applicationId "ru.looka.app"
-        minSdk 24
+        minSdk 21
         targetSdk 35
         /* versionCode увеличивается при каждой сборке на GitHub автоматически.
            RuStore не примет обновление с тем же номером. */
