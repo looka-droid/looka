@@ -7075,9 +7075,14 @@ window.renderArts = ()=>{
   box.innerHTML = `<article class="ar-read" style="--a:${C.col[0]};--b:${C.col[1]}">
     <button class="btn ghost" onclick="artBack()">← Все статьи</button>
     <div class="ar-head"><div class="ar-ic big">${C.ic}</div><div><span class="ar-min">${arMin(C)} чтения</span><h2>${C.t}</h2><p class="ar-lead">${C.lead}</p></div></div>
-    <div class="ar-body">${C.body.map(x=>block(x,C)).join('')}</div>
+    <div class="ar-body">${(()=>{ const h = C.body.map(x=>block(x,C)); const mid = window.lkArtMid ? lkArtMid(C.k) : '';
+      if(mid && h.length > 3){ /* перед ближайшим к середине подзаголовком, чтобы не разрывать абзац и список */
+        const hs = C.body.map((x,i)=>x.b==='h'?i:-1).filter(i=>i>1); const half = h.length/2;
+        const at = hs.length ? hs.reduce((a,i)=>Math.abs(i-half)<Math.abs(a-half)?i:a, hs[0]) : Math.ceil(half);
+        h.splice(at, 0, mid); }
+      return h.join(''); })()}</div>
     <div class="ar-end">Разбор собран по профессиональным источникам и ремесленной практике. Там, где доказательная база слабая, это отмечено прямо в тексте — чтобы вы знали, где факт, а где принятая в профессии привычка.</div>
-    ${(AR_GO[C.k]||[]).length?`<div class="ar-try"><div class="eyebrow">применить на себе</div><div class="ar-try-row">${AR_GO[C.k].map(g=>`<button class="btn primary" onclick="${g[1]}">${g[0]}</button>`).join('')}</div></div>`:''}
+    ${(window.LK_ART_GO && LK_ART_GO[C.k]) ? lkArtEnd(C.k) : (AR_GO[C.k]||[]).length?`<div class="ar-try"><div class="eyebrow">применить на себе</div><div class="ar-try-row">${AR_GO[C.k].map(g=>`<button class="btn primary" onclick="${g[1]}">${g[0]}</button>`).join('')}</div></div>`:''}
     <div class="ar-share"><button class="btn ghost" onclick="artShare('${C.k}')">↗ Поделиться статьёй</button></div>
     <div class="ar-more"><div class="eyebrow">читайте также</div><div class="ar-grid">${arRelated(C).map(R=>`<article class="ar-c" style="--a:${R.col[0]};--b:${R.col[1]}" onclick="artOpen('${R.k}');scrollTo({top:document.getElementById('arBox').getBoundingClientRect().top+scrollY-90})">
       <div class="ar-c-top"><div class="ar-ic">${R.ic}</div><span class="ar-min">${arMin(R)}${A.read[R.k]?' · прочитано':''}</span></div><h3>${R.t}</h3><span class="ar-go">Читать →</span></article>`).join('')}</div></div>

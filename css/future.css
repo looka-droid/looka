@@ -305,3 +305,29 @@
 .fb-why{display:flex;flex-wrap:wrap;margin-top:12px}
 .fb-why button{margin:0 8px 8px 0;padding:9px 14px;border-radius:99px;cursor:pointer;font:inherit;font-size:13.5px;color:#fff;background:rgba(242,166,198,.1);border:1px solid rgba(242,166,198,.4)}
 .fb-why button:hover{background:rgba(242,166,198,.22)}
+
+/* ---------- «Применить на себе» в статьях (courses-life.js: lkArtMid / lkArtEnd) ---------- */
+.lk-go{position:relative;display:flex;align-items:center;width:100%;margin:0;padding:16px 16px 16px 14px;border-radius:20px;cursor:pointer;text-align:left;font:inherit;color:#fff;
+  background:#131522;border:1px solid rgba(255,255,255,.12);overflow:hidden;isolation:isolate;transition:transform .2s,border-color .2s,box-shadow .2s}
+.lk-go:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:-1;background:linear-gradient(120deg,var(--a),var(--b));opacity:.14;transition:opacity .2s}
+.lk-go:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.28);box-shadow:0 14px 34px -16px var(--a)}
+.lk-go:hover:before{opacity:.24}
+.lk-go:active{transform:scale(.985)}
+.lk-go-ic{flex:0 0 46px;width:46px;height:46px;margin-right:14px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:21px;color:#0A0B12;
+  background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 8px 20px -8px var(--a)}
+.lk-go-b{flex:1;min-width:0;display:block}
+.lk-go-k{display:block;font:600 10.5px/1.3 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.62);margin-bottom:4px}
+.lk-go b{display:block;font-size:16px;line-height:1.25;font-weight:800}
+.lk-go-d{display:block;margin-top:4px;font-size:13.5px;line-height:1.45;color:#C5CADB}
+.lk-go-x{flex:0 0 34px;width:34px;height:34px;margin-left:10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#0A0B12;background:#fff;transition:transform .2s}
+.lk-go:hover .lk-go-x{transform:translateX(3px)}
+.lk-go.big{padding:20px 18px;border-color:rgba(255,255,255,.2);box-shadow:0 18px 44px -22px var(--a)}
+.lk-go.big:before{opacity:.26}
+.lk-go.big .lk-go-ic{flex-basis:56px;width:56px;height:56px;font-size:26px;border-radius:17px}
+.lk-go.big b{font-size:18.5px}
+.lk-go-mid{margin:26px 0}
+.lk-go-end{margin:28px 0 6px}
+.lk-go-end .eyebrow{margin-bottom:12px}
+.lk-go-grid{display:grid;grid-template-columns:1fr;grid-gap:10px;gap:10px}
+@media (min-width:900px){ .lk-go-grid{grid-template-columns:repeat(3,1fr)} .lk-go-grid .lk-go{flex-direction:column;align-items:flex-start;padding:18px} .lk-go-grid .lk-go-ic{margin:0 0 12px} .lk-go-grid .lk-go-x{position:absolute;top:18px;right:18px;margin:0} }
+@media (max-width:380px){ .lk-go-d{display:none} .lk-go.big .lk-go-d{display:block} }

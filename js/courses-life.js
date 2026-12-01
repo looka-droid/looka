@@ -286,3 +286,53 @@
     e:'Зазор с обмоткой — «ножка» пуговицы: она держит толщину ткани петли и бережёт нитку.'}]
   };
 })();
+
+/* ================= «Применить на себе» в статьях =================
+   Каждой статье — 2–3 раздела или курса, куда идти дальше. Первый показывается
+   ярким блоком посреди текста, все — карточками в конце. Одни и те же данные
+   использует и читалка на сайте (app-01.js), и отдельные страницы статей
+   (articles/<slug>/): там ссылки вида lookastyle.ru/#go=<ключ>. */
+(function(){
+  'use strict';
+  var G = {
+    tryon:  { ic:'◉', t:'Примерить вещь на себе', d:'Ссылка на вещь с WB, Lamoda или скриншот — и вы видите её на своём фото до заказа.', f:'openTryLink', c:['#FF6FA8','#C79DF2'] },
+    shoot:  { ic:'✦', t:'ИИ-фотосессия из селфи', d:'Шесть портретов из одного фото: для аватарки, резюме, свидания.', f:'openShoot', c:['#C79DF2','#19C6F7'] },
+    quiz:   { ic:'◐', t:'Подобрать образ под себя', d:'Под вашу фигуру, цветотип, повод и бюджет — за 3 минуты.', f:'goQuiz', c:['#19C6F7','#37E08A'], free:1 },
+    color:  { ic:'◑', t:'Узнать свой цветотип', d:'Палитра, которая освежает лицо, и цвета, которых лучше избегать.', f:'openColor', c:['#FFB84C','#FF6FA8'], free:1 },
+    makeup: { ic:'◎', t:'Макияж по вашей схеме', d:'Схема под форму глаз и лица — шаг за шагом.', f:'openMakeup', c:['#FF6FA8','#FFB84C'], free:1 },
+    hair:   { ic:'✂', t:'Стрижка и укладка под лицо', d:'Что подойдёт вашей форме лица и типу волос.', f:'openHair', c:['#19C6F7','#C79DF2'], free:1 },
+    skin:   { ic:'◌', t:'Уход за кожей по типу', d:'Утро и вечер: что нужно именно вам, а что — маркетинг.', f:'openSkin', c:['#37E08A','#19C6F7'], free:1 },
+    care:   { ic:'✿', t:'Спасти любимую вещь', d:'Пятно, катышки, растянулось — что делать прямо сейчас.', f:'openCare', c:['#C79DF2','#37E08A'], free:1 },
+    bra:    { ic:'◠', t:'Мой размер бра', d:'Размер по двум замерам — и где обычно ошибаются.', f:'openBra', c:['#FF8AC9','#FFD28A'], free:1 },
+    capsule:{ ic:'▦', t:'Капсула на сезон', d:'Вещи, которые сочетаются между собой, — под ваш стиль.', f:'openCapsule', c:['#37E08A','#FFD28A'], free:1 }
+  };
+  var CRS = { shop:'Шопинг без ошибок', photo:'Фото себя на телефон', work:'Образ для работы и собеседования', care:'Уход за одеждой',
+              mk:'Макияж для себя', hair:'Укладка для себя', brow:'Брови для себя' };
+  var CIC = { shop:'◇', photo:'◎', work:'▣', care:'✿', mk:'◉', hair:'✂', brow:'✎' };
+  Object.keys(CRS).forEach(function(k){
+    G['c_' + k] = { ic: CIC[k], t: 'Курс «' + CRS[k] + '»', d: '10 дней по 10–20 минут: уроки, задания, уровни и значки.', f:'lkCourse', a: k + '_free', c:['#C79DF2','#FF6FA8'], free:1, course:1 };
+  });
+  /* статья → куда идти дальше; первый пункт — блок посреди текста */
+  var ART = {
+    brows:['c_brow','makeup','shoot'], brush:['makeup','c_mk','shoot'], capsule:['quiz','tryon','c_shop'], cloth:['c_care','care','c_shop'],
+    colortype:['color','tryon','shoot'], event:['c_work','quiz','tryon'], face:['hair','c_hair','shoot'], foundation:['color','makeup','c_mk'],
+    hairtool:['c_hair','hair','shoot'], jeans:['tryon','c_shop','quiz'], lash:['makeup','c_mk','shoot'], lingerie:['bra','tryon','capsule'],
+    nude:['color','makeup','c_mk'], pro:['hair','c_hair','shoot'], rich:['quiz','c_shop','tryon'], skin30:['skin','makeup','shoot']
+  };
+  window.LK_GO = G; window.LK_ART_GO = ART;
+  window.lkCourse = function(k){ if(window.openPage) openPage('coursePage'); setTimeout(function(){ if(window.crOpen) crOpen(k); }, 300); };
+  window.lkGo = function(key){ var g = G[key]; if(!g || typeof window[g.f] !== 'function') return; try{ g.a ? window[g.f](g.a) : window[g.f](); }catch(e){} };
+  var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+  var card = function(key, big){ var g = G[key]; if(!g) return '';
+    return '<button type="button" class="lk-go' + (big ? ' big' : '') + '" style="--a:' + g.c[0] + ';--b:' + g.c[1] + '" onclick="lkGo(\'' + key + '\')">' +
+      '<span class="lk-go-ic">' + g.ic + '</span><span class="lk-go-b"><span class="lk-go-k">' + (big ? 'применить на себе' : (g.course ? 'курс' : 'раздел')) + (g.free ? ' · бесплатно' : '') + '</span>' +
+      '<b>' + esc(g.t) + '</b><span class="lk-go-d">' + esc(g.d) + '</span></span><span class="lk-go-x">→</span></button>'; };
+  /* блок посреди статьи и карточки в конце — для читалки на сайте */
+  window.lkArtMid = function(k){ var l = ART[k]; return l ? '<div class="lk-go-mid">' + card(l[0], true) + '</div>' : ''; };
+  window.lkArtEnd = function(k){ var l = ART[k]; return l ? '<div class="lk-go-end"><div class="eyebrow">применить на себе</div><div class="lk-go-grid">' + l.map(function(x){ return card(x); }).join('') + '</div></div>' : ''; };
+  /* ссылка со страницы статьи: lookastyle.ru/#go=tryon — открываем нужный раздел, когда сайт загрузится */
+  var boot = function(){ var m = /^#go=([a-z_]+)/.exec(location.hash || ''); if(!m || !G[m[1]]) return;
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    setTimeout(function(){ lkGo(m[1]); }, 400); };
+  if(document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+})();
