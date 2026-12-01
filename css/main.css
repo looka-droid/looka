@@ -6645,6 +6645,21 @@ header .topnav > .nav-find,#topbar .topnav > .nav-find{margin-left:auto}
 .plan-tag{position:absolute;top:-10px;right:14px;font-style:normal;font-family:'JetBrains Mono',ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:linear-gradient(120deg,#19C6F7,#C79DF2);color:#0B0C12;font-weight:700}
 .plan-tag.gold{background:linear-gradient(120deg,#FFB84C,#F2A6C6)}
 @media(max-width:640px){.plans{grid-template-columns:1fr}}
+/* безлимит — отдельной широкой строкой под пакетами: это другой способ платить, не «пятый пакет» */
+.plan[data-plan="unlim"]{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr;align-items:center;column-gap:22px;
+  background:linear-gradient(100deg,rgba(25,198,247,.09),rgba(199,157,240,.09) 50%,rgba(242,166,198,.08));border-color:rgba(199,157,240,.35)}
+.plan[data-plan="unlim"] b{margin:0}
+.plan[data-plan="unlim"] em{margin-top:4px}
+.plan[data-plan="unlim"] span+em,.plan[data-plan="unlim"] span{grid-column:auto}
+@media(max-width:640px){.plan[data-plan="unlim"]{display:block}.plan[data-plan="unlim"] b{margin:6px 0 4px}}
+.gt-plans{grid-template-columns:repeat(2,1fr);row-gap:12px}
+.gt-plans .gpl[data-plan="unlim"]{grid-column:1/-1;background:linear-gradient(100deg,rgba(25,198,247,.1),rgba(199,157,240,.12))}
+/* окно оплаты: название и цена в строку, пояснение под ними — на телефоне цена больше не рвётся на «1 / 790 / ₽» */
+.pw-p{grid-template-columns:1fr auto;row-gap:2px}
+.pw-p small{text-transform:none}
+.pw-p b{white-space:nowrap}
+.pw-p span{grid-column:1/-1;white-space:normal}
+.pw-p[data-plan="unlim"]{background:linear-gradient(#141327,#141327) padding-box,linear-gradient(135deg,rgba(25,198,247,.45),rgba(199,157,240,.45)) border-box}
 
 /* ================= ГЕРОИ РАЗДЕЛОВ: воздух, знак, свечение ================= */
 .pageview .mk-hero{padding:34px 34px 30px;margin:4px 0 22px;border-radius:24px;border:1px solid rgba(255,255,255,.1);

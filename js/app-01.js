@@ -60,11 +60,60 @@ const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
       const t = token();
       if(t){ o = Object.assign({}, o||{});
         o.headers = Object.assign({}, o.headers||{}, { Authorization: 'Bearer ' + t }); }
-      if(isAi(u)) return orig(u, o).then(cleanAi);
+      if(isAi(u)) return orig(u, o).then(cleanAi).then(note);
+      /* Примерка: тот же запрос (то же фото, тот же образ или цвет) второй раз не генерируем —
+         показываем готовую картинку. Человеку быстрее, а сервису не нужно платить дважды.
+         «Ещё вариант» просит новую генерацию явно (cache:0). */
+      const body = o && typeof o.body === 'string' ? o.body : '';
+      const ck = body.indexOf('"cache":1') >= 0 ? hashStr(body) : '';
+      if(ck && MEMO.has(ck)){ const v = MEMO.get(ck);
+        return Promise.resolve(new Response(v, { status: 200, headers: { 'content-type': 'application/json' } })); }
+      return orig(u, o).then(note).then(async r => {
+        if(ck && r.ok){ try{ const t = await r.clone().text(); if(t.indexOf('"image"') >= 0){
+          MEMO.set(ck, t); if(MEMO.size > 12) MEMO.delete(MEMO.keys().next().value); } }catch(e){} }
+        return r; });
     }
     return orig(u, o);
   };
+  const MEMO = new Map();
+  function hashStr(s){ let h1 = 0x811c9dc5, h2 = 0; for(let i = 0; i < s.length; i++){ const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619); h2 = (h2 * 31 + c) | 0; } return s.length + ':' + (h1 >>> 0) + ':' + (h2 >>> 0); }
+  /* Сервер в каждом ответе пишет, сколько осталось и включён ли безлимит.
+     Запоминаем — подписи «осталось …» на кнопках берут цифру отсюда.
+     Кончились подборы — через секунду предлагаем тарифы, сразу с безлимитом. */
+  const note = async r => {
+    try{
+      if(!/json/i.test(r.headers.get('content-type') || '')) return r;
+      const j = await r.clone().json();
+      if(j && typeof j.left === 'number') window.__aiLeft = { left: j.left, unlim: !!j.unlim, at: Date.now() };
+      if(j && j.unlimUntil) lkSetSession({ unlimUntil: j.unlimUntil });
+      if(r.status === 402 && j && j.need === 'pay' && window.openPay && window.pickPlan){
+        clearTimeout(window.__payOfferT);
+        window.__payOfferT = setTimeout(() => { if(!document.querySelector('#payOv.on')){ pickPlan('unlim'); openPay(); } }, 1400);
+      }
+    }catch(e){}
+    return r;
+  };
 })();
+/* Счётчики «лимит на месяц» в браузере остались со времён, когда сервер ничего не считал.
+   Теперь при входе в аккаунт считает сервер (пакет, безлимит, бесплатная примерка) —
+   и местный счётчик не должен останавливать человека, который заплатил. */
+window.srvQuota = ()=>{ try{ return !!(typeof LOOKA_API!=='undefined' && LOOKA_API) && !!((JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token); }catch(e){ return false; } };
+window.lkSetSession = patch=>{ try{ const s = JSON.parse(localStorage.getItem('looka_session')||'{}')||{}; localStorage.setItem('looka_session', JSON.stringify(Object.assign(s, patch))); }catch(e){} };
+window.lkUnlimUntil = ()=>{ try{ const u = +(JSON.parse(localStorage.getItem('looka_session')||'{}')||{}).unlimUntil||0; return u > Date.now() ? u : 0; }catch(e){ return 0; } };
+const ddmm = t => new Date(t).toLocaleDateString('ru-RU', { day:'numeric', month:'long' });
+window.lkAccessLine = ()=>{
+  const u = lkUnlimUntil(); if(u) return 'БЕЗЛИМИТ ДО ' + ddmm(u).toUpperCase() + ' ✓';
+  try{ const s = JSON.parse(localStorage.getItem('looka_session')||'{}')||{}; if(typeof s.bal === 'number' && s.bal > 0) return 'ПОДБОРОВ НА СЧЕТУ: ' + s.bal + ' ✓'; }catch(e){}
+  return '';
+};
+window.quotaLine = ()=>{
+  const u = lkUnlimUntil(), a = window.__aiLeft;
+  if(u) return 'безлимит до ' + ddmm(u) + (a && a.unlim ? ' · сегодня ещё ' + a.left : '');
+  if(a && Date.now() - a.at < 6e5) return 'осталось подборов: ' + a.left;
+  try{ const s = JSON.parse(localStorage.getItem('looka_session')||'{}')||{}; if(typeof s.bal === 'number') return 'подборов на счету: ' + s.bal; }catch(e){}
+  return 'примерка списывает один подбор';
+};
 
 /* единая точка вызова ИИ: сервер → Gemini напрямую → Anthropic (только внутри Claude) */
 async function geminiCall(models, parts, gen){
@@ -342,7 +391,7 @@ function stopLoader(){
   const steps = document.getElementById('ldSteps');
   if(steps) [...steps.children].forEach(li=>li.className='done');
 }
-function updFree(){ saveFree(); const el = document.getElementById('freeCnt'); if(!el) return; if(freeLeft>100){ el.innerHTML = 'ДОСТУП: БЕЗЛИМИТ ✓'; return; } el.innerHTML = (freeLeft>0 ? 'БЕСПЛАТНЫХ ПОДБОРОВ ОСТАЛОСЬ: '+freeLeft+' ИЗ 5' : 'БЕСПЛАТНЫЙ ЛИМИТ ИСЧЕРПАН') + '<span class="has-code" onclick="openPay();payTab(1)">есть код?</span>'; }
+function updFree(){ saveFree(); const el = document.getElementById('freeCnt'); if(!el) return; if(freeLeft>100){ el.innerHTML = (window.lkAccessLine ? lkAccessLine() : '') || 'ДОСТУП ОТКРЫТ ✓'; return; } el.innerHTML = (freeLeft>0 ? 'БЕСПЛАТНЫХ ПОДБОРОВ ОСТАЛОСЬ: '+freeLeft+' ИЗ 5' : 'БЕСПЛАТНЫЙ ЛИМИТ ИСЧЕРПАН') + '<span class="has-code" onclick="openPay();payTab(1)">есть код?</span>'; }
 /* Предложение показывается там, где человек только что увидел результат и доволен им,
    а не стеной на входе. Он платит за то, что уже видел, — это и есть вся «хитрость». */
 function offerAfterLook(){
@@ -3255,7 +3304,7 @@ window.payDraw = ()=>{
   const back = t=>`<button class="pw-back" onclick="payStep('${t}')">←</button>`;
   if(st==='plan'){
     b.innerHTML=`<div class="pw-h"><b>Сколько подборов?</b><span>подписки нет · ничего не продлевается само</span></div>
-      <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" onclick="pickPlan('${kk}');payStep('geo')"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT||{})[kk]||''}</span></button>`).join('')}</div>
+      <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" data-plan="${kk}" onclick="pickPlan('${kk}');payStep('geo')"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT||{})[kk]||''}</span></button>`).join('')}</div>
       <div class="pw-tip">Подборы не сгорают. Кончились — купите ещё, когда понадобится.</div>`;
   }
   if(st==='geo'){
@@ -3347,7 +3396,7 @@ window.payOnline = async ()=>{
         const j = await r.json().catch(()=>({}));
         if(j && j.paid){
           try{ localStorage.removeItem('looka_ykid'); }catch(e){}
-          if(window.myToast) myToast('Оплата прошла · подборов на счету: ' + (j.bal!=null?j.bal:'—'));
+          if(window.myToast) myToast(j.plan==='unlim' ? 'Оплата прошла · безлимит на 30 дней включён ✦' : 'Оплата прошла · подборов на счету: ' + (j.bal!=null?j.bal:'—'));
           if(window.lkGoal) lkGoal('paid');
           if(window.authState) try{ authState(); }catch(e){}
           history.replaceState(null,'',location.pathname);
@@ -4619,10 +4668,10 @@ function renderTryOn(result){
         <div class="b-priv">Откройте вещь на маркетплейсе, сохраните её фото и добавьте сюда — нейросеть перенесёт именно её, а не «похожую».</div>
       </div>
     </div>
-    ${result?`<div class="to-res"><img src="${result}" alt="примерка"><div class="to-row"><a class="btn primary" download="looka-tryon.png" href="${result}">Сохранить</a><button class="btn ghost" onclick="runTryOn()">Ещё вариант</button></div></div>`:''}
+    ${result?`<div class="to-res"><img src="${result}" alt="примерка"><div class="to-row"><a class="btn primary" download="looka-tryon.png" href="${result}">Сохранить</a><button class="btn ghost" onclick="runTryOn(1)">Ещё вариант</button></div></div>`:''}
     <div class="to-row">
       <button class="btn primary" id="toGo" ${(!hasPhoto||T.busy)?'disabled':''} onclick="runTryOn()">${T.busy?'Генерируем… 20–40 секунд':'✦ Примерить'}</button>
-      <span class="to-q">${api?`осталось примерок в этом месяце: ${left}`:'примерка включится после подключения ИИ-ключа'}</span>
+      <span class="to-q">${api?(srvQuota()?quotaLine():`осталось примерок в этом месяце: ${left}`):'примерка включится после подключения ИИ-ключа'}</span>
     </div>
     <div class="b-priv">Хочется без своего фото — в <b style="cursor:pointer;color:#19C6F7" onclick="closeTryOn();openStudio()">Студии</b> есть манекен с вашими пропорциями, ракурсы и раскладка. Фото отправляется в генеративную модель только на время обработки и не сохраняется ни у нас, ни у провайдера. Результат — ориентир по посадке и сочетанию, не точная копия товара.</div>
   </div>`;
@@ -4630,18 +4679,18 @@ function renderTryOn(result){
 window.toPickPhoto = ()=>{ const i=document.getElementById('upInp'); const h=()=>{ i.removeEventListener('change',h); setTimeout(()=>renderTryOn(),600); }; i.addEventListener('change',h); i.click(); };
 window.toAddRefs = async files=>{ for(const f of Array.from(files).slice(0, 4-T.refs.length)) T.refs.push(await fileToB64(f, 900)); renderTryOn(); };
 window.toDelRef = i=>{ T.refs.splice(i,1); renderTryOn(); };
-window.runTryOn = async ()=>{
+window.runTryOn = async fresh=>{
   const api = LOOKA_API, key = GEMINI_KEY;
   if(!api && !key){ if(window.myToast) myToast('Примерка включится после подключения ИИ-ключа'); return; }
   if(!S.photo) return;
-  if(quotaLeft().left<=0){ if(window.myToast) myToast('Лимит примерок на этот месяц исчерпан'); return; }
+  if(!srvQuota() && quotaLeft().left<=0){ if(window.myToast) myToast('Лимит примерок на этот месяц исчерпан'); return; }
   T.busy = true; renderTryOn();
   try{
     const refs = T.refs.map(d=>d.split(',')[1]);
     let img = null, mime = 'image/png';
     if(api){
       const r = await (window.imgFetch||fetch)(api.replace(/\/$/,'')+'/tryon', { method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ face: S.photo, refs, desc: lookDesc(T.look) }) }, 110000);
+        body: JSON.stringify({ face: S.photo, refs, desc: lookDesc(T.look), cache: fresh ? 0 : 1 }) }, 110000);
       const j = await r.json();
       if(!r.ok || !j.image) throw new Error((j.error||'ошибка генерации') + (j.detail ? ' · ' + j.detail : ''));
       img = j.image; mime = j.mime||mime;
@@ -8664,7 +8713,7 @@ function stReady(){ const M = MODES[ST.mode]; if(M.face && !S.photo) return fals
 window.stGen = async ()=>{
   if(!stReady() || ST.busy) return;
   if(!LOOKA_API && !GEMINI_KEY){ myToast('Студия включится вместе с генерацией картинок — после подключения провайдера'); return; }
-  if(qLeft()<=0){ myToast('Лимит Студии на этот месяц исчерпан'); return; }
+  if(!srvQuota() && qLeft()<=0){ myToast('Лимит Студии на этот месяц исчерпан'); return; }
   const M = MODES[ST.mode];
   ST.busy = true; renderStudio();
   try{
@@ -8712,7 +8761,7 @@ window.renderStudio = ()=>{
           <div class="to-refs">${ST.refs.map((r,i)=>`<div class="to-ref"><img src="${r}"><button onclick="stDelRef(${i})">✕</button></div>`).join('')}${ST.refs.length<4?'<label class="to-add">+ фото<input type="file" accept="image/*" multiple onchange="stAddRefs(this.files)"></label>':''}</div>
         </div>
       </div>
-      <div class="to-row"><button class="btn primary" id="stGo" ${(!ready||ST.busy)?'disabled':''} onclick="stGen()">${ST.busy?'Создаю… 20–40 секунд':'✦ Создать'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?'осталось в этом месяце: '+qLeft():'включится вместе с примеркой — после подключения генерации'}</span></div>
+      <div class="to-row"><button class="btn primary" id="stGo" ${(!ready||ST.busy)?'disabled':''} onclick="stGen()">${ST.busy?'Создаю… 20–40 секунд':'✦ Создать'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?(srvQuota()?quotaLine():'осталось в этом месяце: '+qLeft()):'включится вместе с примеркой — после подключения генерации'}</span></div>
       ${ST.busy?'<div class="st-load"><i></i><i></i><i></i></div>':''}
     </div></div>
     ${ST.out.length?`<div class="look badv mk-wide"><div class="look-in"><h3>Результаты</h3><div class="st-gal">${ST.out.map((o,i)=>`<figure class="pop" style="animation-delay:${(i*0.06).toFixed(2)}s"><img src="${o.src}" alt="${o.mode}"><figcaption>${o.mode}<a download="looka-studio.png" href="${o.src}">сохранить</a></figcaption></figure>`).join('')}</div><div class="b-priv">Картинки живут только на этой странице и в вашем телефоне после сохранения — на сервере ничего не остаётся.</div></div></div>`:''}`;
@@ -9934,7 +9983,7 @@ window.brdGo = async k=>{
   if(!LOOKA_API && !GEMINI_KEY){ myToast('Доски включатся вместе с генерацией картинок'); return; }
   if(window.hasAccess && !hasAccess()){ if(window.triesLeft && triesLeft()>0) useTry();
     else { gate("renderBoard('"+k+"')", C.t, 'board'); return; } }
-  const st=q(); if(hasAccess() && st.n>=LIM){ myToast('Лимит досок на этот месяц исчерпан ('+LIM+')'); return; }
+  const st=q(); if(!srvQuota() && hasAccess() && st.n>=LIM){ myToast('Лимит досок на этот месяц исчерпан ('+LIM+')'); return; }
   BP.busy=k; renderBoard(k);
   BP.abort=false; window.__brdAbort=[];
   const t0=Date.now();
@@ -10261,7 +10310,7 @@ window.hlGo = async ()=>{
   if(!LOOKA_API && !GEMINI_KEY){ myToast('Примерочная включится вместе с генерацией картинок'); return; }
   if(window.hasAccess && !hasAccess()){ if(window.triesLeft && triesLeft()>0){ useTry(); if(window.renderHairLab) setTimeout(renderHairLab,50); }
     else { clearTimeout(HAUTO); gate('openHairLab()','Примерочная волос','hair'); return; } }
-  const st=q(); if(hasAccess() && st.n>=LIM){ myToast('Лимит примерок на этот месяц исчерпан ('+LIM+')'); return; }
+  const st=q(); if(!srvQuota() && hasAccess() && st.n>=LIM){ myToast('Лимит примерок на этот месяц исчерпан ('+LIM+')'); return; }
   const C = H.color!==null?COLORS_H[H.color]:null, K = H.cut!==null?CUTS_H[H.cut]:null;
   H.busy=1; renderHairLab();
   const out=document.getElementById('hlOut'); if(out){ out.innerHTML = scanBox(); stageRun(); if(window.glide) glide(out,110,700); }
@@ -10282,7 +10331,7 @@ window.hlGo = async ()=>{
   try{
     let img=null, mime='image/png';
     if(LOOKA_API){
-      const r = await (window.imgFetch||fetch)(LOOKA_API.replace(/\/$/,'')+'/tryon', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ face:H.photo, prompt }) }, 110000);
+      const r = await (window.imgFetch||fetch)(LOOKA_API.replace(/\/$/,'')+'/tryon', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ face:H.photo, prompt, cache:1 }) }, 110000);
       const j = await r.json();
       if(!r.ok || !j.image) throw new Error((j.error||'ошибка генерации')+(j.detail?' · '+j.detail:''));
       img=j.image; mime=j.mime||mime;
@@ -10459,7 +10508,7 @@ window.hgRow = async (row)=>{
     try{
       let img=null, mime='image/png';
       if(LOOKA_API){
-        const r = await (window.imgFetch||fetch)(LOOKA_API.replace(/\/$/,'')+'/tryon', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ face:H.photo, prompt }) }, 110000);
+        const r = await (window.imgFetch||fetch)(LOOKA_API.replace(/\/$/,'')+'/tryon', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ face:H.photo, prompt, cache:1 }) }, 110000);
         const j = await r.json();
         if(!r.ok || !j.image) throw new Error(j.error||'ошибка');
         img=j.image; mime=j.mime||mime;
@@ -10648,7 +10697,7 @@ window.mrClear = k=>{ R[k] = null; renderMkRef(); };
 window.mrGo = async ()=>{
   if(!R.ref || R.busy) return;
   if(!LOOKA_API && !GEMINI_KEY){ myToast('Разбор референсов включится вместе с ИИ-мостом'); return; }
-  const s = q(); if(s.n >= LIM){ myToast('Лимит разборов на этот месяц исчерпан ('+LIM+')'); return; }
+  const s = q(); if(!srvQuota() && s.n >= LIM){ myToast('Лимит разборов на этот месяц исчерпан ('+LIM+')'); return; }
   R.busy = true; renderMkRef(); mrScanStart();
   let M = {}; try{ M = JSON.parse(localStorage.getItem('looka_makeup')||'{}'); }catch(e){}
   const me = ['Мои данные:', M.eye?('форма глаз — '+M.eye):null, M.sp?('посадка — '+M.sp):null, M.face?('форма лица — '+M.face):null, (M.eyes||S.eyes)?('цвет глаз — '+(M.eyes||S.eyes)):null, (M.skin||S.skin)?('тон кожи — '+(M.skin||S.skin)):null].filter(Boolean).join(' ');
@@ -10866,7 +10915,7 @@ window.lrClear = ()=>{ L.img=null; renderLookRef(); };
 window.lrGo = async ()=>{
   if(!L.img || L.busy) return;
   if(!LOOKA_API && !GEMINI_KEY){ myToast('Разбор образов включится вместе с ИИ-мостом'); return; }
-  const s=q(); if(s.n>=LIM){ myToast('Лимит разборов образов на месяц исчерпан ('+LIM+')'); return; }
+  const s=q(); if(!srvQuota() && s.n>=LIM){ myToast('Лимит разборов образов на месяц исчерпан ('+LIM+')'); return; }
   L.busy=true; renderLookRef();
   const note = (document.getElementById('lrNote')||{}).value||'';
   const season = window.currentSeason && currentSeason();
@@ -13161,7 +13210,10 @@ window.PLANS = {
   mini:  { t:'5 подборов',   p:'149 ₽',   n:'LOOKA · 5 ПОДБОРОВ',   once:'5 подборов · остаются у вас навсегда · карта не сохраняется' },
   start: { t:'10 подборов',  p:'290 ₽',   n:'LOOKA · 10 ПОДБОРОВ',  once:'10 подборов · остаются у вас навсегда · карта не сохраняется' },
   big:   { t:'30 подборов',  p:'690 ₽',   n:'LOOKA · 30 ПОДБОРОВ',  once:'30 подборов · остаются у вас навсегда · карта не сохраняется' },
-  max:   { t:'100 подборов', p:'1 790 ₽', n:'LOOKA · 100 ПОДБОРОВ', once:'100 подборов · остаются у вас навсегда · карта не сохраняется' }
+  max:   { t:'100 подборов', p:'1 790 ₽', n:'LOOKA · 100 ПОДБОРОВ', once:'100 подборов · остаются у вас навсегда · карта не сохраняется' },
+  /* Безлимит — разовый пропуск, не подписка: 30 дней, потом просто заканчивается.
+     Пределы (10 примерок в сутки, 150 за 30 дней) решает сервер — у картинок есть себестоимость. */
+  unlim: { t:'Безлимит 30 дней', p:'990 ₽', n:'LOOKA · БЕЗЛИМИТ 30 ДНЕЙ', once:'30 дней подборов и примерок без счёта · само не продлится · карта не сохраняется' }
 };
 /* Пакеты отличаются ТОЛЬКО числом подборов — возможности у всех одинаковые.
    Поэтому вместо выдуманных «уровней доступа» показываем, на что хватит по времени. */
@@ -13169,9 +13221,10 @@ window.PLAN_FOR = {
   mini:  ['одно событие или одну неделю', 'Свидание, собеседование, поездка на выходные — собрать пару образов и посмотреть, как это работает.'],
   start: ['месяц обычной жизни', 'Образ на каждое утро пару раз в неделю плюс пара выходов. Хватает, чтобы привыкнуть одеваться быстро.'],
   big:   ['сезон целиком', 'Осень или зима от начала до конца: будни, выходы, поездка, разбор гардероба и пересборки. Отсюда и берут чаще всего.'],
-  max:   ['год с запасом', 'Все четыре сезона, отпуска, события и сколько угодно пересборок. Дешевле всего за подбор и дальше можно не думать о счёте.']
+  max:   ['год с запасом', 'Все четыре сезона, отпуска, события и сколько угодно пересборок. Дешевле всего за подбор и дальше можно не думать о счёте.'],
+  unlim: ['месяц примерок без оглядки', 'Образы на своём фото, цвет волос и стрижки, Студия, доски разбора — до 10 примерок в день, подборы без счёта. Через 30 дней пропуск просто закончится: ничего не спишется, купленные подборы останутся.']
 };
-window.PLAN_HINT = { mini:'30 ₽ за подбор', start:'29 ₽ за подбор', big:'23 ₽ за подбор · берут чаще всего', max:'18 ₽ за подбор · лучшая цена' };
+window.PLAN_HINT = { mini:'30 ₽ за подбор', start:'29 ₽ за подбор', big:'23 ₽ за подбор · берут чаще всего', max:'18 ₽ за подбор · лучшая цена', unlim:'примерки без счёта · до 10 в день' };
 window.curPlan = (function(){ try{ const v=localStorage.getItem('looka_plan'); return (v && window.PLANS && PLANS[v]) ? v : 'big'; }catch(e){ return 'big'; } })();
 
 /* ================= ПЕЙВОЛ: выбор подписки перед платным разделом ================= */
@@ -13225,7 +13278,7 @@ window.gate = (action, title, kind)=>{
       <p>${W?W[1]:'Здесь нейросеть работает с вашим фото — это и есть платная часть LOOKA.'}</p>
       ${free?`<button class="gt-try" onclick="closeGate();useTry();try{${action.replace(/"/g,'&quot;')}}catch(e){}"><b>Попробовать бесплатно</b><span>один раз — без карты и регистрации</span><i>→</i></button>
       <div class="gt-or">а дальше — пакет подборов, без подписки</div>`:''}
-      <div class="gt-plans">${Object.entries(PLANS).map(([k,v])=>`<button class="gpl ${k==='big'?'on':''}" onclick="gatePick('${k}')"><small>${v.t}</small><b>${v.p}</b>${k==='big'?'<em>берут чаще всего</em>':k==='max'?'<em class="g">18 ₽ за подбор</em>':''}</button>`).join('')}</div>
+      <div class="gt-plans">${Object.entries(PLANS).map(([k,v])=>`<button class="gpl ${k==='big'?'on':''}" data-plan="${k}" onclick="gatePick('${k}')"><small>${v.t}</small><b>${v.p}</b>${k==='big'?'<em>берут чаще всего</em>':k==='max'?'<em class="g">18 ₽ за подбор</em>':k==='unlim'?'<em>примерки без счёта</em>':''}</button>`).join('')}</div>
       <div class="gt-free"><b>Бесплатно и без лимитов остаётся всё остальное:</b> цветотип и палитра, стиль-ДНК, макияж по вашей схеме, стрижка под форму лица, кожа, размер бра, гардероб, капсула, обувь, оправы, уход за вещами, настроение дня и вопросы стилисту.</div>
     </div></div>`;
   ov.classList.add('open'); document.body.style.overflow='hidden';
@@ -13307,7 +13360,7 @@ window.dnaPhotos = async ()=>{
     s.innerHTML=`<div class="sub-col free"><div class="sub-h"><b>Бесплатно и без лимитов</b><span>${freeN} ${secW(freeN)}: всё, что можно рассказать о вас словами и схемами — без входа, без карты, сколько угодно раз</span></div><ul>${free.map(it=>li(it,false)).join('')}</ul></div>
       <div class="sub-col paid"><div class="sub-h"><b>PRO · где ИИ работает с вашим фото</b><span>${paid.length} ${secW(paid.length)}, в которых вы видите себя: другой цвет волос, другой образ, личные доски разбора. Первая примерка — бесплатно</span></div><ul>${paid.map(it=>li(it,!(window.hasAccess&&hasAccess()))).join('')}<li onclick="openPage('myPage')"><i>✈</i><div><b>Находки под ваш стиль</b><span>новые магазины и средства — в Telegram</span></div><em class="${(window.hasAccess&&hasAccess())?'':'pro'}">${(window.hasAccess&&hasAccess())?'✓':'PRO'}</em></li></ul></div>`; }
   const pl=document.getElementById('subPlans');
-  if(pl && window.PLANS){ pl.innerHTML=`<div class="plans">${Object.entries(PLANS).map(([k,v])=>`<button class="plan ${k===(window.curPlan||'big')?'on':''}" data-plan="${k}" onclick="pickPlan('${k}');openPay()"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT&&PLAN_HINT[k])||''}</span><em>навсегда ваши</em></button>`).join('')}</div><div class="pay-safe">
+  if(pl && window.PLANS){ pl.innerHTML=`<div class="plans">${Object.entries(PLANS).map(([k,v])=>`<button class="plan ${k===(window.curPlan||'big')?'on':''}" data-plan="${k}" onclick="pickPlan('${k}');openPay()"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT&&PLAN_HINT[k])||''}</span><em>${k==='unlim'?'разово · само не продлится':'навсегда ваши'}</em></button>`).join('')}</div><div class="pay-safe">
       <div><i>∞</i><b>Подписки нет</b><span>подборы покупаются пакетом и остаются у вас навсегда</span></div>
       <div><i>✦</i><b>Само не спишется</b><span>карта не сохраняется, автопродления не существует</span></div>
       <div><i>↩</i><b>14 дней на возврат</b><span>передумали — вернём первую оплату одним письмом</span></div>

@@ -100,7 +100,8 @@ function saveSession(j){
   try{
     const prev = JSON.parse(localStorage.getItem('looka_session')||'{}');
     localStorage.setItem('looka_session', JSON.stringify(Object.assign(prev, {
-      token:j.token, email:j.email||prev.email||'', sync:true, paid: !!(j.access&&j.access.paid)
+      token:j.token, email:j.email||prev.email||'', sync:true, paid: !!(j.access&&j.access.paid),
+      bal: j.access ? (+j.access.bal||0) : prev.bal, unlimUntil: j.access ? (+j.access.unlimUntil||0) : (prev.unlimUntil||0)
     })));
     if(j.access && j.access.paid && window.unlockAccess) unlockAccess();
     const acc = JSON.parse(localStorage.getItem('looka_acc')||'{}');
@@ -370,7 +371,9 @@ window.lkRefreshAccess = async ()=>{
     const paid = !!(j.access && j.access.paid);
     const prev = JSON.parse(localStorage.getItem('looka_session')||'{}');
     const was = !!prev.paid;
-    prev.paid = paid; localStorage.setItem('looka_session', JSON.stringify(prev));
+    prev.paid = paid; prev.bal = +(j.access && j.access.bal) || 0; prev.unlimUntil = +(j.access && j.access.unlimUntil) || 0;
+    localStorage.setItem('looka_session', JSON.stringify(prev));
+    try{ if(window.updFree) updFree(); }catch(e){}
     if(paid){ if(window.unlockAccess) unlockAccess(); if(!was) toast('Оплата прошла — доступ открыт ✦'); }
     else { try{ if(!localStorage.getItem('looka_owner')) localStorage.removeItem('looka_access'); }catch(e){} }
     try{ if(window.pgDraw) pgDraw(); }catch(e){}
