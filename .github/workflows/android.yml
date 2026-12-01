@@ -1,4 +1,4 @@
-name: Собрать APK для RuStore
+name: Собрать приложение (APK для RuStore, AAB для Google Play)
 
 # Запускается двумя способами:
 #  1) вручную — вкладка Actions в репозитории, кнопка «Run workflow»;
@@ -88,7 +88,8 @@ jobs:
         run: |
           # gradlew теперь лежит в репозитории, ставить Gradle на машину не нужно
           chmod +x ./gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          # APK — для RuStore и установки вручную; AAB — формат, который принимает Google Play
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
 
       - name: Показать, что получилось
         working-directory: android
@@ -105,4 +106,11 @@ jobs:
         with:
           name: looka-apk
           path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Положить AAB для Google Play в результаты сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: looka-aab-google-play
+          path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30

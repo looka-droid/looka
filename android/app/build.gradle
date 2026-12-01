@@ -22,12 +22,12 @@ def hasKs     = ksFile.exists() && ksPass != null && ksAlias != null
 
 android {
     namespace 'ru.looka.app'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId "ru.looka.app"
         minSdk 24
-        targetSdk 34
+        targetSdk 35
         /* versionCode увеличивается при каждой сборке на GitHub автоматически.
            RuStore не примет обновление с тем же номером. */
         versionCode vCode

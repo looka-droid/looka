@@ -22,6 +22,10 @@ import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 /**
  * Приложение LOOKA — это сам сайт, открытый внутри приложения.
@@ -39,10 +43,27 @@ public class MainActivity extends AppCompatActivity {
 
     /** Свои хосты: по ним ходим внутри приложения. Оплата тоже остаётся внутри. */
     private static final String[] INSIDE = {
-            "looka-droid.github.io",
+            "looka-droid.github.io", "lookastyle.ru",
             "looka-api.annabredihina25.workers.dev",
+            "robokassa.ru", "robokassa.com",
             "yookassa.ru", "yoomoney.ru", "money.yandex.ru"
     };
+
+    /** Касса. Пока человек платит, банк может перекинуть его на свою страницу
+     *  подтверждения (3-D Secure) с любым адресом — такие страницы тоже держим
+     *  внутри, иначе оплата уйдёт в браузер и приложение о ней не узнает. */
+    private static final String[] PAY = { "robokassa.ru", "robokassa.com", "yookassa.ru", "yoomoney.ru" };
+
+    /** СБП: эти ссылки должно открыть приложение банка, а не наше окно. */
+    private static final String[] BANK_APPS = { "qr.nspk.ru", "sub.nspk.ru" };
+
+    /** Если приложение пролежало в фоне дольше этого, при возврате страница
+     *  перезагружается — так человек видит свежую версию сайта, а не ту,
+     *  что открыл неделю назад и не закрывал. */
+    private static final long STALE_MS = 30L * 60 * 1000;
+
+    private boolean paying = false;
+    private long pausedAt = 0;
 
     /** Магазины и соцсети: такие ссылки отдаём наружу — пусть открывает
      *  их собственное приложение, там у женщины уже есть вход и корзина. */
@@ -61,6 +82,19 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+
+        /* Android 15 растягивает приложение под шторку и полоску жестов.
+           Делаем так на всех версиях одинаково и сами отодвигаем сайт от краёв
+           (и от клавиатуры), чтобы шапка и кнопки не уезжали под системные панели. */
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        View root = findViewById(R.id.root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets b = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout()
+                    | WindowInsetsCompat.Type.ime());
+            v.setPadding(b.left, b.top, b.right, b.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
 
         web = findViewById(R.id.web);
         offline = findViewById(R.id.offline);
@@ -158,18 +192,73 @@ public class MainActivity extends AppCompatActivity {
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
 
+        /* ссылки вида intent:// — так банки и Telegram зовут своё приложение */
+        if (scheme.equals("intent")) {
+            return openIntent(url);
+        }
         /* звонки, почта, ссылки на приложения — всегда наружу */
         if (!scheme.equals("http") && !scheme.equals("https")) {
             return open(url);
         }
-        for (String h : INSIDE) {
-            if (host.equals(h) || host.endsWith("." + h)) return false;
+        if (has(BANK_APPS, host)) return open(url);
+        if (has(PAY, host)) paying = true;
+        if (has(INSIDE, host)) {
+            if (!has(PAY, host)) paying = false;   /* вернулись на свой сайт — оплата закончилась */
+            return false;
         }
-        for (String h : OUTSIDE) {
-            if (host.equals(h) || host.endsWith("." + h)) return open(url);
-        }
+        if (has(OUTSIDE, host)) return open(url);
+        /* страница банка во время оплаты — остаётся внутри */
+        if (paying) return false;
         /* незнакомый сайт — тоже наружу: внутри приложения место только LOOKA */
         return open(url);
+    }
+
+    private static boolean has(String[] list, String host) {
+        for (String h : list) {
+            if (host.equals(h) || host.endsWith("." + h)) return true;
+        }
+        return false;
+    }
+
+    private boolean openIntent(String url) {
+        try {
+            Intent i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            i.setComponent(null);
+            i.setSelector(null);
+            try {
+                startActivity(i);
+                return true;
+            } catch (ActivityNotFoundException e) {
+                /* нужного приложения нет — идём по запасной ссылке, если она есть */
+                String fb = i.getStringExtra("browser_fallback_url");
+                if (fb != null) return route(Uri.parse(fb)) || load(fb);
+                String pkg = i.getPackage();
+                if (pkg != null) return open("market://details?id=" + pkg);
+            }
+        } catch (Exception ignored) { }
+        return true;   /* непонятную ссылку не грузим вовсе, чтобы не показать ошибку */
+    }
+
+    private boolean load(String url) {
+        web.loadUrl(url);
+        return true;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        pausedAt = System.currentTimeMillis();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pausedAt > 0 && !paying
+                && System.currentTimeMillis() - pausedAt > STALE_MS && online()) {
+            web.reload();
+        }
+        pausedAt = 0;
     }
 
     private boolean open(String url) {
