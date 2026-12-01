@@ -13368,7 +13368,7 @@ window.dnaPhotos = async ()=>{
   if(pl && window.PLANS){ pl.innerHTML=`<div class="plans">${Object.entries(PLANS).map(([k,v])=>`<button class="plan ${k===(window.curPlan||'big')?'on':''}" data-plan="${k}" onclick="pickPlan('${k}');openPay()"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT&&PLAN_HINT[k])||''}</span><em>${k==='unlim'?'разово · само не продлится':'навсегда ваши'}</em></button>`).join('')}</div><div class="pay-safe">
       <div><i>∞</i><b>Подписки нет</b><span>подборы покупаются пакетом и остаются у вас навсегда</span></div>
       <div><i>✦</i><b>Само не спишется</b><span>карта не сохраняется, автопродления не существует</span></div>
-      <div><i>↩</i><b>14 дней на возврат</b><span>передумали — вернём первую оплату одним письмом</span></div>
+      <div><i>↩</i><b>14 дней на возврат</b><span>передумали — вернём оплату одним письмом</span></div>
     </div>`; }
 })();
 
