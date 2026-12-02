@@ -8196,7 +8196,8 @@ const card = (C,i)=>{
     <div class="cr-foot">
       <div class="cr-meta"><span>${t} ${plural(t,'урок','урока','уроков')}</span><span>${C.mods.length} ${plural(C.mods.length,'модуль','модуля','модулей')}</span></div>
       <div class="cr-bar"><i style="width:${t?Math.round(d/t*100):0}%"></i></div>
-      <div class="cr-prog">${d?'пройдено '+d+' из '+t:(pro?'открывается пакетом':'начать можно сейчас')}</div>
+      <div class="cr-prog">${d?'пройдено '+d+' из '+t:(pro?'открывается пакетом':'без регистрации и оплаты')}</div>
+      <span class="cr-go${d?' on':''}">${d>=t&&t?'Повторить курс →':d?'Продолжить →':(pro?'Смотреть программу →':'Начать курс →')}</span>
     </div>
   </article>`,i);
 };

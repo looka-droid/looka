@@ -102,16 +102,20 @@
       '<div class="gm-me"><div class="gm-ring" style="--p:' + L.pct + '"><b>' + L.n + '</b><small>ур.</small></div>' +
         '<div class="gm-me-t"><span class="gm-k">ваш уровень</span><h3>' + esc(L.name) + '</h3>' +
         '<div class="gm-bar"><i style="width:' + L.pct + '%"></i></div>' +
-        '<p>' + st.xp + ' опыта' + (L.next ? ' · до «' + esc(L.nextName) + '» ещё ' + L.left : ' · максимум') + '</p></div></div>' +
-      '<div class="gm-row">' +
-        '<div class="gm-st' + (streak ? ' hot' : '') + '"><i>🔥</i><b>' + streak + '</b><span>' + (window.plural ? plural(streak, 'день', 'дня', 'дней') : 'дн.') + ' подряд</span></div>' +
-        '<div class="gm-st"><i>✓</i><b>' + st.lessons + '</b><span>уроков</span></div>' +
-        '<div class="gm-st"><i>★</i><b>' + st.quiz + '</b><span>тестов</span></div>' +
-      '</div>' +
+        '<p>' + st.xp + ' опыта' + (L.next ? ' · до «' + esc(L.nextName) + '» ещё ' + L.left : ' · максимум') + '</p>' +
+        /* счётчики — строкой под уровнем, а не тремя большими плитками */
+        '<div class="gm-mini"><span class="' + (streak ? 'hot' : '') + '">🔥 <b>' + streak + '</b> ' + (window.plural ? plural(streak, 'день', 'дня', 'дней') : 'дн.') + ' подряд</span>' +
+          '<span>✓ <b>' + st.lessons + '</b> ' + (window.plural ? plural(st.lessons, 'урок', 'урока', 'уроков') : 'уроков') + '</span>' +
+          '<span>★ <b>' + st.quiz + '</b> ' + (window.plural ? plural(st.quiz, 'тест', 'теста', 'тестов') : 'тестов') + '</span></div>' +
+      '</div></div>' +
       (next ? '<button type="button" class="gm-next" onclick="crOpen(\'' + next.k + '\')"><span class="gm-k">' + (learnedToday ? 'ещё один — и серия крепче' : 'задание на сегодня · +' + XP_LESSON + ' опыта') + '</span>' +
         '<b>' + esc(next.t) + '</b><em>' + esc(next.c) + ' →</em></button>' : '') +
-      '<div class="gm-bd">' + BADGES.map(b => '<div class="gm-b' + (got[b[0]] ? ' on' : '') + '" title="' + esc(b[3]) + '"><i>' + b[1] + '</i><b>' + esc(b[2]) + '</b><span>' + esc(b[3]) + '</span></div>').join('') + '</div>' +
-      '<p class="gm-how">Урок — +' + XP_LESSON + ' опыта, день программы — +' + XP_DAY + ', тест — +' + XP_QUIZ + ', без ошибок — ещё +' + XP_PERFECT + '. Пропустили день — серия начнётся заново, уровни и значки останутся.</p>' +
+      /* значки и правила — свёрнуты: на телефоне они занимали полтора экрана до первого курса */
+      '<details class="gm-bdw"' + (window.__gmBdOpen ? ' open' : '') + ' ontoggle="window.__gmBdOpen=this.open">' +
+        '<summary>Значки <em>' + BADGES.filter(b => got[b[0]]).length + ' из ' + BADGES.length + '</em><span>' + BADGES.map(b => '<i class="' + (got[b[0]] ? 'on' : '') + '">' + b[1] + '</i>').join('') + '</span></summary>' +
+        '<div class="gm-bd">' + BADGES.map(b => '<div class="gm-b' + (got[b[0]] ? ' on' : '') + '" title="' + esc(b[3]) + '"><i>' + b[1] + '</i><b>' + esc(b[2]) + '</b><span>' + esc(b[3]) + '</span></div>').join('') + '</div>' +
+        '<p class="gm-how">Урок — +' + XP_LESSON + ' опыта, день программы — +' + XP_DAY + ', тест — +' + XP_QUIZ + ', без ошибок — ещё +' + XP_PERFECT + '. Пропустили день — серия начнётся заново, уровни и значки останутся.</p>' +
+      '</details>' +
       '</section>';
   }
 
