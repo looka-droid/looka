@@ -12315,11 +12315,14 @@ window.renderDash = ()=>{
     ['Ритуал дня', ritLine, "closePage();setTimeout(()=>{const r=document.getElementById('ritSec'); if(r&&window.glide) glide(r,110,800);},300)", 'начните серию сегодня', ritCap]
   ];
   const done=cards.filter(c=>c[1]).length;
+  const okC=cards.filter(c=>c[1]), todo=cards.filter(c=>!c[1]), nx=todo[0], q=x=>x.replace(/"/g,'&quot;');
   const dspk = (()=>{ let o=''; for(let i=0;i<26;i++){ const x=(i*41%96)+2, y=(i*59%90)+3, sz=2+(i%4);
     o += `<i style="left:${x}%;top:${y}%;width:${sz+1}px;height:${sz+1}px;--d:${(3.4+(i%5)*.6).toFixed(1)}s;--dl:${(i*.21).toFixed(2)}s"></i>`; } return o; })();
-  box.innerHTML=`<div class="dash wt-glam dash-glam"><div class="wt-glit">${dspk}</div>
-    <div class="dash-head"><div><div class="cs-k">ВАШИ РЕЗУЛЬТАТЫ · ${done} ИЗ ${cards.length}</div><h3>${A.name?A.name.split(' ')[0]+', в':'В'}от что LOOKA о вас уже знает</h3></div><div class="dash-ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="20" cy="20" r="17" fill="none" stroke="url(#dg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(106.8*done/cards.length).toFixed(1)} 200" transform="rotate(-90 20 20)"/><defs><linearGradient id="dg"><stop offset="0" stop-color="#19C6F7"/><stop offset="1" stop-color="#C79DF2"/></linearGradient></defs></svg><b>${Math.round(done/cards.length*100)}%</b></div></div>
-    <div class="dash-grid">${cards.map((c,i)=>HUB.pop(`<button class="dash-it ${c[1]?'ok':''}" onclick="${c[2].replace(/"/g,'&quot;')}"><small>${c[0]}</small><b>${c[1]||'ещё не знаем'}</b><span>${(c[1]?(c[4]||'открыть'):c[3])} →</span></button>`,i)).join('')}</div>
+  box.innerHTML=`<div class="dash wt-glam dash-glam${done?'':' dash-zero'}"><div class="wt-glit">${dspk}</div>
+    <div class="dash-head"><div><div class="cs-k">ВАШИ РЕЗУЛЬТАТЫ · ${done} ИЗ ${cards.length}</div><h3>${done ? (A.name?A.name.split(' ')[0]+', в':'В')+'от что LOOKA о вас уже знает' : (A.name?A.name.split(' ')[0]+', д':'Д')+'авайте знакомиться'}</h3>${done?'':'<p class="dash-lead">Чем больше LOOKA знает, тем точнее подборы. Начните с одного шага — это минута.</p>'}</div><div class="dash-ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="20" cy="20" r="17" fill="none" stroke="url(#dg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(106.8*done/cards.length).toFixed(1)} 200" transform="rotate(-90 20 20)"/><defs><linearGradient id="dg"><stop offset="0" stop-color="#19C6F7"/><stop offset="1" stop-color="#C79DF2"/></linearGradient></defs></svg><b>${Math.round(done/cards.length*100)}%</b></div></div>
+    ${okC.length ? `<div class="dash-grid">${okC.map((c,i)=>HUB.pop(`<button class="dash-it ok" onclick="${q(c[2])}"><small>${c[0]}</small><b>${c[1]}</b><span>${c[4]||'открыть'} →</span></button>`,i)).join('')}</div>` : ''}
+    ${nx ? `<button class="dash-next" onclick="${q(nx[2])}"><small>${done ? 'следующий шаг' : 'с чего начать'}</small><b>${nx[0]}</b><span>${nx[3]} — ${nx[4]}</span><em>Начать →</em></button>` : ''}
+    ${todo.length > 1 ? `<div class="dash-more"><small>ещё можно узнать</small><div>${todo.slice(1).map(c=>`<button onclick="${q(c[2])}">${c[0]}</button>`).join('')}</div></div>` : ''}
   </div>`;
   if(window.sparkleReveal) sparkleReveal(box.firstElementChild);
 };
