@@ -8608,7 +8608,7 @@ const GROUPS = [
     ['◈','Важный день под ключ','свадьба, собеседование, свидание — план по дням', 'openEvent()', 'бесплатно'],
     ['◇','Увидела — хочу так же','фото из Pinterest → тот же образ под вашу фигуру и бюджет', 'openLookRef()', 'PRO'],
     ['▧','Примерочная без магазина','ваша фигура, все ракурсы — образ на вас, а не на модели', 'openStudio()', 'PRO'],
-    ['⌗','Бутики, которых нет в поиске','маленькие бренды из Instagram и Telegram — по нику', 'openShops()', 'бесплатно']
+    ['⌗','Российские бренды без ширпотреба','24 бренда со своим сайтом и возвратом: одежда, обувь, сумки, уход', 'openShops()', 'бесплатно']
   ]},
   { t:'Ваша внешность', d:'лицо, волосы, кожа — по вашим чертам, а не «как всем»', items:[
     ['◐','Ваши 24 цвета','цветотип за 60 секунд и палитра, с которой не ошибиться', 'openColor()', 'бесплатно'],
@@ -11152,8 +11152,35 @@ window.openFrames = ()=>{ openPage('framesPage'); renderFrames(); };
 
 /* ================= БУТИКИ: Instagram / Telegram магазины, поиск по нику ================= */
 (function(){
-/* Кураторский список владельца: ['ник','что продают','категория','сегмент','регион','платформа','заметка']
-   категории: одежда|обувь|сумки|украшения|бьюти|бельё ; сегмент: бюджет|средний|премиум ; платформа: ig|tg|vk|site */
+/* Кураторский список: российские бренды с официальным сайтом (адреса проверены 02.12.2026).
+   ['Название','домен','что продают','категория','сегмент','на что смотреть']
+   категории: одежда|обувь|сумки|украшения|бьюти|бельё ; сегмент: бюджет|средний|премиум */
+const BRANDS = [
+  ['12 STOREEZ','12storeez.com','спокойная база: пальто, трикотаж, костюмы','одежда','премиум','Сильная сторона — пальто и трикотаж. В карточке смотрите долю шерсти: от 30% вещь живёт сезонами.'],
+  ['Ushatava','ushatava.ru','архитектурный крой, костюмы, платья','одежда','премиум','Брать то, что сложно найти на маркетплейсах: жакеты и брюки со сложным кроем.'],
+  ['Walk of Shame','walkofshame.ru','дизайнерские платья и вечерние вещи','одежда','премиум','Под «Важный день»: одна заметная вещь вместо трёх случайных.'],
+  ['Monochrome','monochrome.ru','минимализм, монохромные комплекты','одежда','премиум','Удобно собирать капсулу: вещи одной палитры сочетаются между собой.'],
+  ['Lime','limestore.com','тренды и база по средней цене','одежда','средний','Базу берите смело, трендовые модели — после примерки: размерная сетка бывает узкой.'],
+  ['Charuel','charuel.ru','женственные платья, блузы, костюмы','одежда','средний','Хорошо для офиса и свиданий. Проверьте состав блуз: вискоза дышит лучше полиэстера.'],
+  ['LICHI','lichi.com','яркие платья и вещи «на выход»','одежда','средний','Для праздника и фото. На каждый день выбирайте модели из натуральных тканей.'],
+  ['Love Republic','loverepublic.ru','романтичные платья, трикотаж, джинсы','одежда','средний','Часто бывают распродажи — добавляйте в «Разбор корзины», чтобы не набрать лишнего.'],
+  ['Gate31','gate31.ru','современная база, трикотаж, верхняя одежда','одежда','средний','Хороший выбор свитеров и кардиганов — сверяйте состав в «Брать или ширпотреб?».'],
+  ['Befree','befree.ru','молодёжные тренды, джинсы, футболки','одежда','бюджет','Бюджетно и быстро. Берите базу — футболки, джинсы; синтетику проверяйте по составу.'],
+  ['SELA','sela.ru','повседневная одежда для всей семьи','одежда','бюджет','Простая база на каждый день: футболки, худи, джинсы.'],
+  ['ZARINA','zarina.ru','женская одежда: платья, блузы, костюмы','одежда','бюджет','Есть удачные блузы и юбки; смотрите отзывы о посадке до заказа.'],
+  ['ТВОЕ','tvoe.ru','базовые футболки, лонгсливы, трикотаж','одежда','бюджет','Базовые хлопковые вещи по доступной цене — то, что носится каждый день.'],
+  ['ASKENT','askent.ru','кожаные сумки и обувь','сумки','средний','Одна хорошая кожаная сумка заменяет пять дешёвых — классика без огромных логотипов.'],
+  ['Ekonika','ekonika.ru','обувь и сумки','обувь','средний','Удобные лоферы и ботинки на каждый день; проверьте материал подкладки.'],
+  ['Ralf Ringer','ralf.ru','кожаная обувь','обувь','средний','Практичная обувь на сезон: ботинки и кроссовки из кожи.'],
+  ['Thomas Münz','thomas-muenz.ru','женская и мужская обувь','обувь','средний','Классические туфли и ботильоны под офис.'],
+  ['SOKOLOV','sokolov.ru','ювелирные украшения из серебра и золота','украшения','средний','Минимализм из серебра носится годами в отличие от бижутерии, которая темнеет.'],
+  ['Poison Drop','poisondrop.ru','современные украшения, серьги, кольца','украшения','средний','Серьги подбирайте по форме лица — раздел «Очки и серьги».'],
+  ['Belle YOU','belleyou.ru','бельё и домашняя одежда','бельё','средний','Размер бра сначала посчитайте в разделе «Бельё» — по двум меркам.'],
+  ['MIXIT','mixit.ru','уход за кожей и декоративная косметика','бьюти','бюджет','Средства подбирайте под тип кожи из раздела «Уход за кожей».'],
+  ['Natura Siberica','naturasiberica.ru','натуральный уход за кожей и волосами','бьюти','бюджет','Хорошо для волос и тела; для лица смотрите активные компоненты.'],
+  ['Levrana','levrana.ru','натуральная косметика','бьюти','бюджет','Простые составы — подходят чувствительной коже; делайте тест на сгибе локтя.'],
+  ['Librederm','librederm.ru','аптечный уход: гиалуроновая кислота, SPF','бьюти','средний','Сыворотки и кремы с понятными активами — сверяйте с рутиной в «Уходе за кожей».']
+];
 const SHOPS = [];
 const CATS = ['одежда','обувь','сумки','украшения','бьюти','бельё'];
 const SEGS = ['бюджет','средний','премиум'];
@@ -11185,15 +11212,16 @@ window.shDel = nick=>{ save(load().filter(s=>norm(s[0])!==norm(nick))); renderSh
 function all(){
   const mine = load().map(s=>({ n:s[0], w:s[1], c:s[2], s:s[3], r:s[4], p:s[5]||'ig', note:s[6], ts:s[7]||0, own:true }));
   const cur = SHOPS.map(s=>({ n:s[0], w:s[1], c:s[2], s:s[3], r:s[4], p:s[5]||'ig', note:s[6], ts:0, own:false, ok:true }));
-  return cur.concat(mine);
+  const br = BRANDS.map(b=>({ t:b[0], n:b[1], w:b[2], c:b[3], s:b[4], r:'', p:'site', note:b[5], ts:0, own:false, ok:true, brand:true }));
+  return mine.concat(br, cur);
 }
 function filtered(){
   const q = norm(SH.q);
   let a = all().filter(s=>
     (!SH.cat || s.c===SH.cat) && (!SH.seg || s.s===SH.seg) && (!SH.plat || s.p===SH.plat) &&
-    (!q || norm(s.n).includes(q) || String(s.w||'').toLowerCase().includes(q) || String(s.r||'').toLowerCase().includes(q))
+    (!q || norm(s.n).includes(q) || norm(s.t).includes(q) || String(s.w||'').toLowerCase().includes(q) || String(s.r||'').toLowerCase().includes(q))
   );
-  if(SH.sort==='az') a.sort((x,y)=>x.n.localeCompare(y.n));
+  if(SH.sort==='az') a.sort((x,y)=>(x.t||x.n).localeCompare(y.t||y.n,'ru'));
   else if(SH.sort==='ok') a.sort((x,y)=>(y.ok?1:0)-(x.ok?1:0));
   else a.sort((x,y)=>(y.ts||0)-(x.ts||0));
   return a;
@@ -11201,9 +11229,19 @@ function filtered(){
 function card(s,i){
   const P = PLAT[s.p]||PLAT.ig;
   const href = s.p==='site' ? (s.n.startsWith('http')?s.n:'https://'+s.n) : P[1]+norm(s.n);
-  return `<div class="sh-it pop" style="animation-delay:${(i*0.04).toFixed(2)}s">
+  if(s.brand){
+    const wb = 'https://www.wildberries.ru/catalog/0/search.aspx?search='+encodeURIComponent(s.t);
+    return `<div class="sh-it sh-br pop" style="animation-delay:${Math.min(i*0.03,.6).toFixed(2)}s">
+    <div class="sh-top"><a class="sh-n" href="${href}" target="_blank" rel="noopener">${s.t}</a><span class="sh-ok">российский</span></div>
+    <div class="sh-w">${s.w}</div>
+    <div class="sh-meta">${[s.c,s.s].filter(Boolean).map(x=>`<em>${x}</em>`).join('')}</div>
+    <div class="sh-note">${s.note}</div>
+    <div class="sh-acts"><a href="${href}" target="_blank" rel="noopener">Сайт ↗</a><a href="${wb}" target="_blank" rel="noopener">На WB ↗</a><button type="button" onclick="openCheck()">✓ Проверить вещь</button></div>
+  </div>`;
+  }
+  return `<div class="sh-it pop" style="animation-delay:${Math.min(i*0.03,.6).toFixed(2)}s">
     <div class="sh-top"><a class="sh-n" href="${href}" target="_blank" rel="noopener">${s.p==='site'?s.n:'@'+norm(s.n)}</a>
-      ${s.ok?'<span class="sh-ok">✓ проверено</span>':''}${s.own?`<button class="sh-x" onclick="shDel('${s.n}')" title="убрать">✕</button>`:''}</div>
+      ${s.own?'<span class="sh-ok">моё</span>':(s.ok?'<span class="sh-ok">✓ проверено</span>':'')}${s.own?`<button class="sh-x" onclick="shDel('${s.n}')" title="убрать">✕</button>`:''}</div>
     ${s.w?`<div class="sh-w">${s.w}</div>`:''}
     <div class="sh-meta">${[['p',P[0]],['c',s.c],['s',s.s],['r',s.r]].filter(x=>x[1]).map(x=>`<em>${x[1]}</em>`).join('')}</div>
     ${s.note?`<div class="tip" style="margin:6px 0 0">${s.note}</div>`:''}
@@ -11213,7 +11251,7 @@ function paint(){
   const grid = document.getElementById('shGrid'); if(!grid) return;
   const a = filtered();
   grid.innerHTML = a.length ? a.map(card).join('')
-    : `<div class="sh-empty"><b>Пока пусто</b><span>${SH.q?'По этому запросу ничего не нашлось.':'Здесь появятся бутики — кураторские от LOOKA и те, что добавите вы.'} Нашли хороший магазин в Instagram или Telegram — сохраните его кнопкой ниже, и он будет под рукой в каждом образе.</span></div>`;
+    : `<div class="sh-empty"><b>Ничего не нашлось</b><span>Попробуйте другое слово или снимите фильтры. Нашли хороший магазин в Instagram или Telegram — сохраните его кнопкой ниже.</span></div>`;
   const cnt = document.getElementById('shCnt'); if(cnt) cnt.textContent = a.length ? ('найдено: '+a.length) : '';
 }
 window.renderShops = ()=>{
@@ -11222,15 +11260,19 @@ window.renderShops = ()=>{
   const box = document.getElementById('shopsBox'); if(!box) return;
   const f = (k,arr,lab)=>`<div class="sh-frow"><span>${lab}</span>${arr.map(v=>`<button class="chip ${SH[k]===v?'on':''}" onclick="shFilter('${k}','${v}')">${k==='plat'?PLAT[v][0]:v}</button>`).join('')}</div>`;
   box.innerHTML = `
+    <div class="sh-why">
+      <div><b>Почему «российский» — ещё не гарантия</b><span>Многие бренды шьют и в России, и в Китае — страна сама по себе мало что говорит. Решают состав, посадка и честный возврат. У брендов ниже есть свой сайт, понятная размерная сетка и сервис — но любую вещь всё равно стоит проверить.</span></div>
+      <button type="button" class="btn primary" onclick="openCheck()">✓ Проверить вещь по ссылке</button>
+    </div>
     <div class="bt-form look mk-form">
-      <div class="sh-search"><input aria-label="Ник магазина или что ищете" id="shQ" type="text" placeholder="Ник магазина или что ищете: @nick, платья, украшения, Казань…" value="${SH.q.replace(/"/g,'&quot;')}" oninput="shQ(this.value)"><span id="shCnt"></span></div>
+      <div class="sh-search"><input aria-label="Бренд, ник магазина или что ищете" id="shQ" type="text" placeholder="Бренд или что ищете: пальто, сумки, украшения, @nick…" value="${SH.q.replace(/"/g,'&quot;')}" oninput="shQ(this.value)"><span id="shCnt"></span></div>
       ${f('cat',CATS,'Категория')}${f('seg',SEGS,'Сегмент')}${f('plat',Object.keys(PLAT),'Площадка')}
       <div class="sh-frow"><span>Сортировка</span>${[['new','сначала новые'],['az','по алфавиту'],['ok','проверенные первыми']].map(s=>`<button class="chip ${SH.sort===s[0]?'on':''}" onclick="shSort('${s[0]}')">${s[1]}</button>`).join('')}</div>
     </div>
     <div class="sh-grid" id="shGrid"></div>
     <div class="look badv mk-wide" style="margin-top:16px"><div class="look-in">
-      <h3>Добавить магазин</h3>
-      <div class="tip">Ваш список хранится в этом браузере и подставляется под образами. Хотите, чтобы бутик увидели все клиентки LOOKA, — пришлите ник в поддержку: проверим и добавим в кураторский список с меткой «✓ проверено».</div>
+      <h3>Нашли свой бутик в Instagram, Telegram или VK?</h3>
+      <div class="tip">Сохраните его — список хранится в этом браузере и всегда под рукой. Хотите, чтобы его увидели все клиентки LOOKA, — пришлите ник в поддержку: проверим и добавим в общий каталог.</div>
       ${SH.form ? `<div class="sh-form">
         <input id="shN" placeholder="ник без @ — например looka.brand">
         <input id="shW" placeholder="что продают — платья в палитре, кожаные сумки…">
@@ -11271,7 +11313,7 @@ const IDX = [
  ['Очки и серьги','оправа очки серьги форма лица аксессуары','openFrames()','раздел'],
  ['Бельё','бра бюстгальтер размер чашка мерки','openBra()','раздел'],
  ['Уход за вещами','стирка ярлык значки пятно вино жир кашемир шёлк пуховик сумка кожа замша мех погладить утюг катышки','openCare()','раздел'],
- ['Бутики','инстаграм телеграм магазины бутики ник каталог','openShops()','раздел'],
+ ['Российские бренды и бутики','российские бренды отечественные без ширпотреба где купить качественное 12 storeez ushatava lime askent sokolov инстаграм телеграм магазины бутики ник каталог','openShops()','раздел'],
  ['Консилиум','вопрос эксперт дерматолог трихолог визажист спросить','openPage(\'askPage\')','раздел'],
  ['Стиль-паспорт','паспорт итог карточка сторис pdf всё обо мне','openPage(\'passPage\')','раздел'],
  ['Стиль-ДНК','стиль вкус эстетика y2k old money оверсайз посадка характер никогда бренды','openDna()','раздел'],

@@ -547,3 +547,18 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 @media (max-width:767px){ body.has-tabbar .kt-ask{bottom:calc(84px + env(safe-area-inset-bottom,0px))} }
 .kt-ask b{display:block;padding-right:30px;font-size:15px;color:#FFD9A8}
 .kt-ask span{display:block;margin-top:4px;font-size:13.5px;line-height:1.45;color:#C5CADB}
+
+/* Российские бренды */
+.sh-why{display:flex;align-items:center;gap:16px;margin:0 0 16px;padding:16px 18px;border-radius:18px;background:linear-gradient(120deg,rgba(255,184,76,.12),rgba(242,166,198,.1));border:1px solid rgba(255,184,76,.35)}
+.sh-why>div{flex:1;min-width:0}
+.sh-why b{display:block;font-size:15px;color:#FFE2B0}
+.sh-why span{display:block;margin-top:5px;font-size:13px;line-height:1.55;color:#D6DAE6}
+.sh-why .btn{flex:0 0 auto;white-space:nowrap}
+.sh-br{display:flex;flex-direction:column}
+.sh-br .sh-n{font-size:16px;font-weight:800}
+.sh-note{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:#C9CEDD;flex:1}
+.sh-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.sh-acts a,.sh-acts button{padding:7px 11px;border-radius:99px;font:inherit;font-size:12px;line-height:1.2;color:#fff;text-decoration:none;cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18)}
+.sh-acts button{color:#FFE2B0;border-color:rgba(255,184,76,.45);background:rgba(255,184,76,.1)}
+.sh-acts a:hover,.sh-acts button:hover{border-color:rgba(255,255,255,.4)}
+@media (max-width:640px){.sh-why{flex-direction:column;align-items:stretch}.sh-why .btn{white-space:normal}}
