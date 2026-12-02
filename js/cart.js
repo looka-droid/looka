@@ -41,7 +41,7 @@
           return '<div class="kt-it"><div class="kt-it-h"><b>' + esc(x.name) + '</b>' + (x.price ? '<em>' + rub(x.price) + '</em>' : '') + '</div><p>' + esc(x.why || '') + '</p>' +
             (x.pair ? '<p class="kt-pair">с чем носить: ' + esc(x.pair) + '</p>' : '') +
             '<div class="kt-acts">' + (x.url ? '<button type="button" onclick="openCheck(' + JSON.stringify(x.url).replace(/"/g, '&quot;') + ')">Проверить подробно</button>' : '') +
-            (c[0] === 'wait' ? '<button type="button" onclick="ktCool(' + idx + ')">Напомнить через 48 ч</button>' : '') + '</div></div>'; }).join('') + '</div>';
+            (c[0] === 'wait' ? '<button type="button" onclick="ktCool(' + idx + ', this)">Напомнить через 48 ч</button>' : '') + '</div></div>'; }).join('') + '</div>';
     };
     return '<div class="kt-res">' +
       '<div class="kt-sum"><span class="ck-k">итог разбора</span>' +
@@ -125,10 +125,39 @@
   };
 
   /* «Подождать 48 часов»: запоминаем вещь и через двое суток спрашиваем, хочется ли ещё */
-  window.ktCool = function(i){
+  /* Напоминание живёт в браузере (окно при следующем заходе) и, если вошли и подключили бота, — в Telegram:
+     воркер /remind хранит его и через 48 часов бот пишет сам, даже если на сайт больше не заходить. */
+  var tokOf = function(){ try{ return (JSON.parse(localStorage.getItem('looka_session') || 'null') || {}).token || null; }catch(e){ return null; } };
+  window.ktCool = function(i, btn){
     var x = K.res && K.res.items && K.res.items[i]; if(!x) return;
     var a = getCool(); if(!a.some(function(y){ return y.name === x.name; })) a.push({ name: x.name, price: +x.price || 0, url: x.url || '', at: Date.now() });
-    setCool(a); toast('Напомню через 48 часов. Если тогда всё ещё захочется — значит, вещь правда ваша.');
+    setCool(a);
+    if(btn){ btn.disabled = true; btn.textContent = '✓ Напомню'; }
+    var local = 'Напомню через 48 часов здесь, на сайте. Если тогда всё ещё захочется — значит, вещь правда ваша.';
+    var t = tokOf();
+    if(!t){ toast(local + ' Войдите и подключите Telegram — напишу туда.'); return; }
+    fetch(API() + '/remind', { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + t },
+      body: JSON.stringify({ name: x.name, price: +x.price || 0, url: x.url || '' }) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(o){
+        if(o.ok){ toast('Напишу вам в Telegram через 48 часов ✦ Если тогда всё ещё захочется — вещь правда ваша.'); return; }
+        if(o.j && o.j.tg === false){ if(btn){ btn.disabled = false; btn.textContent = 'Напомнить в Telegram'; } ktTgAsk(); return; }
+        toast(local);
+      })
+      .catch(function(){ toast(local); });
+  };
+  /* Telegram не подключён — предлагаем подключить, не теряя напоминание на сайте */
+  function ktTgAsk(){
+    if(document.getElementById('ktTgAsk')) return;
+    var b = document.createElement('div'); b.id = 'ktTgAsk'; b.className = 'kt-ask'; b.setAttribute('role', 'dialog');
+    b.innerHTML = '<button type="button" class="fb-x" aria-label="Закрыть" onclick="this.parentNode.remove()">✕</button><b>Напомнить в Telegram?</b>' +
+      '<span>На сайте напомню в любом случае. А если подключить бота LOOKA, через 48 часов он напишет сам — даже если вы не зайдёте. После подключения нажмите «Напомнить» ещё раз.</span>' +
+      '<div class="fb-btns"><button type="button" class="fb-yes" onclick="ktTgGo(true)">Подключить Telegram</button><button type="button" class="fb-no" onclick="ktTgGo(false)">Не сейчас</button></div>';
+    document.body.appendChild(b); setTimeout(function(){ b.classList.add('on'); }, 50);
+  }
+  window.ktTgGo = function(yes){
+    var b = document.getElementById('ktTgAsk'); if(b) b.remove();
+    if(yes && window.findsLinkTg) findsLinkTg();
   };
   window.ktShare = async function(saved, n){
     var t = saved > 0 ? 'LOOKA разобрала мою корзину из ' + n + ' вещей: сэкономлю ' + rub(saved) + ' на том, что мне не нужно 😅' : 'LOOKA разобрала мою корзину — всё по делу ✦';
