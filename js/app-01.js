@@ -2176,6 +2176,7 @@ window.openPage = (id, anchor)=>{
   if(window.brdAll) try{ brdAll(); }catch(e){}
   if(window.avaDraw) try{ avaDraw(); }catch(e){}
   if(id==='bloggersPage' && window.bgCalc) try{ bgCalc(); }catch(e){}
+  if(id!=='artPage') document.body.classList.remove('ar-reading');
   if(id==='proPage' && window.prDraw) try{ prDraw(); }catch(e){}
   if(id==='colorPage' && window.renderColorForm) renderColorForm();
   if(id==='skinPage' && window.renderSkinForm) renderSkinForm();
@@ -2237,7 +2238,7 @@ window.openPage = (id, anchor)=>{
   }
 };
 window.closePage = (noScroll)=>{
-  document.body.classList.remove('subpage');
+  document.body.classList.remove('subpage','ar-reading');
   document.querySelectorAll('.pageview').forEach(p=>p.classList.remove('active-page'));
   if(!noScroll) window.scrollTo({top:0, behavior:'smooth'});
 };
@@ -7162,6 +7163,9 @@ const arMin = C=>{ const w=(JSON.stringify(C).match(/[A-Za-zА-Яа-яЁё]{2,}/
   const a=m%10, b=m%100; return m+' '+((a===1&&b!==11)?'минута':(a>=2&&a<=4&&(b<10||b>=20))?'минуты':'минут'); };
 window.renderArts = ()=>{
   const box = document.getElementById('arBox'); if(!box) return;
+  /* открыта статья — шапка раздела «Длинные разборы…» не нужна: текст начинается с первого экрана */
+  const pg = document.getElementById('artPage'); if(pg) pg.classList.toggle('ar-reading', !!A.open);
+  document.body.classList.toggle('ar-reading', !!A.open);
   if(!A.open){
     box.innerHTML = `<div class="ar-grid">${ARTS.map((C,i)=>HUB.pop(`<article class="ar-c" style="--a:${C.col[0]};--b:${C.col[1]}" onclick="artOpen('${C.k}')">
       <div class="ar-c-top"><div class="ar-ic">${C.ic}</div><span class="ar-min">${arMin(C)}${A.read[C.k]?' · прочитано':''}</span></div>

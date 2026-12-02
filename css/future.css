@@ -608,3 +608,8 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 .cr-go{display:block;margin-top:12px;padding:11px 14px;border-radius:12px;text-align:center;font-weight:800;font-size:14px;color:#0E0B12;background:linear-gradient(100deg,var(--a,#19C6F7),var(--b,#C79DF2));box-shadow:0 8px 22px -10px var(--a,#19C6F7);transition:transform .15s}
 .cr-c:hover .cr-go{transform:translateY(-1px)}
 .cr-c.pro .cr-go{color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);box-shadow:none}
+
+/* Статья открыта — без шапки раздела */
+#artPage.ar-reading>.mk-hero,#artPage.ar-reading>.pg-back{display:none}
+#artPage.ar-reading .ar-read>.btn.ghost:first-child{margin-bottom:14px}
+@media (max-width:767px){ body.ar-reading .sysbar{display:none!important} }
