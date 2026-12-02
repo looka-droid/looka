@@ -562,3 +562,16 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 .sh-acts button{color:#FFE2B0;border-color:rgba(255,184,76,.45);background:rgba(255,184,76,.1)}
 .sh-acts a:hover,.sh-acts button:hover{border-color:rgba(255,255,255,.4)}
 @media (max-width:640px){.sh-why{flex-direction:column;align-items:stretch}.sh-why .btn{white-space:normal}}
+
+/* Лайфхаки: поиск и «показать ещё» */
+.pr-search{flex:1 1 100%;margin-bottom:4px}
+.pr-search input{width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;font:inherit;font-size:14.5px;color:#ECEDF2;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.14)}
+.pr-search input:focus{outline:none;border-color:rgba(199,157,242,.7)}
+#prMore{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:20px;text-align:center}
+#prMore .btn{min-width:min(320px,100%)}
+#prMore .btn em{font-style:normal;opacity:.7;font-weight:500}
+#prMore span{font-size:12px;color:#8B92AA}
+#prMore a{color:#A9C9FF}
+.pr-none{grid-column:1/-1;padding:28px 18px;text-align:center;border-radius:16px;border:1px dashed rgba(255,255,255,.18)}
+.pr-none b{display:block;font-size:15px}
+.pr-none span{display:block;margin-top:6px;font-size:13px;color:#AEB5C9}

@@ -9271,7 +9271,7 @@ const TIPS = [
  ['world','Лицо строят светом, а не контуром','Сначала решают, откуда падает свет, и ставят светлое; тень добавляют только там, где она была бы при этом свете.','Приём киношколы грима: контуринг «по схеме из интернета» рисует тени, которых не бывает в природе, и на видео они читаются как грязь. Свет первичен, тень вторична.','киногримёры','конвенция'],
  ['world','Итальянская школа: колодка важнее размера','Мерить обувь нужно в конце дня и обязательно обе ноги, вставая на полную стопу.','Один и тот же размер на разных колодках сидит по-разному: узкая, объёмная, с высоким подъёмом. Поэтому «мой размер» у разных марок отличается — дело не в размере, а в форме колодки.','итальянские обувщики','конвенция'],
  ['world','Коже нужны сутки отдыха между носками','Не надевать одну пару два дня подряд, ставить на распорки.','За день кожа набирает влагу и растягивается. Сутки без нагрузки возвращают форму. Пара, которую чередуют, живёт заметно дольше той, что носят каждый день.','итальянские обувщики','конвенция'],
- ['world','Крем — на сухую и чистую кожу, не на влажную','Сначала очистить, дать высохнуть при комнатной температуре, и только потом питать.','Крем, нанесённый на влажную кожу, запечатывает воду внутри и провоцирует разводы. А сушка у батареи делает кожу ломкой — это главная ошибка после дождя.','итальянские обувщики','конвенция'],
+ ['world','Обувной крем — на сухую и чистую кожу обуви, не на влажную','Мокрую пару сначала очистить и высушить при комнатной температуре, и только потом наносить крем.','Крем, нанесённый на влажную кожу, запечатывает воду внутри и провоцирует разводы. А сушка у батареи делает кожу ломкой — это главная ошибка после дождя.','итальянские обувщики','конвенция'],
  ['world','Витрина устроена по правилу трёх','В любой профессиональной выкладке вещи группируют по три: три высоты, три цвета, три фактуры.','Приём визуального мерчандайзинга, которому учат в европейских школах моды. Знание его работает и в обратную сторону: понимая, как собрана витрина, легче отличить «мне идёт» от «красиво выложено».','визуальный мерчандайзинг','конвенция'],
  ['tool','Спонж работает влажным, кисть — сухой','Намочить, отжать в полотенце до «влажный, но не капает», и только потом в тон. Кисть, наоборот, должна быть сухой.','Сухой спонж — это губка: он впитывает тональный в себя, и до кожи доходит едва половина. Влажный отдаёт продукт и сажает его в кожу тонким слоем.','визажисты','конвенция'],
  ['tool','Плотная кисть кладёт, рыхлая растушёвывает','Нанесение — плоской и плотной. Переход — круглой и рыхлой. Одной кистью оба действия делаются плохо.','Чем короче и плотнее ворс, тем больше продукта остаётся на коже. Чем ворс длиннее и рыхлее, тем сильнее он уносит излишки. Это один и тот же продукт с разным покрытием.','визажисты','конвенция'],
@@ -9388,6 +9388,29 @@ const SCN = ['','','','','','sheer','sheer','','warmwater','',
  'tags',
  'oldhw','underpaint','cleaneye','hwwave','prep','tzone','nose','lashbits','sunpath','inner','redlip','lipset','bodyglow','wetset','hairpiece','flashtest','necktone','soapbrow','glue','move'];
 TIPS.forEach((t,i)=>{ t[6] = SCN[i]||''; });
+/* Схемы привязаны по порядку — после вставки новых приёмов часть съехала.
+   Здесь точечные правки по заголовку: '' — схема не подходит, лучше без картинки. */
+const SCN_FIX = {
+  'Под белое — бельё в тон кожи, а не белое':'undertone',
+  'Под трикотаж — гладкая чаша, под шёлк — бесшовное':'',
+  'Стирать руками и сушить на полотенце':'',
+  'Корейская школа: несколько тонких слоёв вместо одного плотного':'',
+  'Санскрин — последний шаг ухода и первый шаг защиты':'',
+  'Итальянская школа: колодка важнее размера':'',
+  'Обувной крем — на сухую и чистую кожу обуви, не на влажную':'',
+  'Плотная кисть кладёт, рыхлая растушёвывает':'',
+  'Спонж моют после каждого использования, кисти — раз в неделю':'',
+  'Пинцет держат скошенным краем к волоску':'',
+  'Утюжок: один проход на рабочей температуре вместо трёх на низкой':'temp',
+  'Диаметр плойки подбирают по длине, а не по желаемому локону':'',
+  'Двусторонний скотч для ткани — рабочий инструмент, а не хитрость':'',
+  'Активы не смешивают в один вечер':'altDays',
+  'Шампунь — на кожу головы, длину моет пена':'midlength',
+  'Патч-тест перед новым средством':'oneatatime',
+  'Портрет — с расстояния и с приближением':'eyelevel',
+  'Пасмурный день — бесплатный софтбокс':'window'
+};
+TIPS.forEach(t=>{ if(Object.prototype.hasOwnProperty.call(SCN_FIX, t[1])) t[6] = SCN_FIX[t[1]]; });
 /* счётчик лайфхаков больше не вписан руками: добавили приём — число обновилось само */
 window.PRO_N = TIPS.length;
 window.proNums = ()=>{ document.querySelectorAll('.pro-n').forEach(e=>{ e.textContent = PRO_N; }); };
@@ -9416,26 +9439,60 @@ window.prZoom = i=>{
 };
 window.prClose = ()=>{ const o=document.getElementById('prz'); if(o) o.classList.remove('on'); document.body.style.overflow=''; };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') prClose(); });
-let PF='all';
-window.prFilter = k=>{ PF=k; prDraw(); };
+const PSTEP = (window.innerWidth||1000) < 768 ? 12 : 24;
+let PF='all', PQ='', PN=PSTEP;
+const plist = ()=>{
+  const q = PQ.trim().toLowerCase();
+  const a = TIPS.filter(t=>(PF==='all' || t[0]===PF) && (!q || (t[1]+' '+t[2]+' '+t[4]).replace(/<[^>]+>/g,'').toLowerCase().indexOf(q) >= 0));
+  /* сначала приёмы со схемой — первые карточки должны сразу показывать «как» */
+  const pic = a.filter(t=>t[6]), rest = a.filter(t=>!t[6]);
+  return pic.concat(rest);
+};
+const pcard = (t,i)=>{
+  const c = PCOL[t[0]] || ['#19C6F7','#C79DF2'];
+  const sc = (t[6] && window.prScene) ? prScene(t[6]) : '';
+  const ico = (CAT.find(x=>x[0]===t[0])||[,,'✦'])[2];
+  return `<article class="pr-c" style="--a:${c[0]};--b:${c[1]};animation-delay:${(i%12*.04).toFixed(2)}s" onclick="prZoom(${TIPS.indexOf(t)})">`
+    + (sc ? `<div class="pr-pic">${sc}<span class="ps-eye">смотреть крупно</span></div>`
+          : `<div class="pr-pic pr-blank"><i>${ico}</i></div>`)
+    + pbody(t) + `</article>`;
+};
+const pmore = list=>{
+  const m = document.getElementById('prMore'); if(!m) return;
+  const left = list.length - PN;
+  m.innerHTML = left > 0
+    ? `<button type="button" class="btn ghost" onclick="prMore()">Показать ещё ${Math.min(PSTEP,left)} <em>· осталось ${left}</em></button><span>показано ${PN} из ${list.length}</span>`
+    : (list.length > PSTEP ? `<span>Это все ${list.length} — <a href="#" onclick="event.preventDefault();prTop()">наверх к фильтрам ↑</a></span>` : '');
+};
+window.prTop = ()=>{ const f=document.getElementById('prFilters'); if(f) window.scrollTo({top:f.getBoundingClientRect().top+scrollY-90, behavior:'smooth'}); };
+window.prFilter = k=>{ PF=k; PN=PSTEP; prDraw(); };
+let pqT = 0;
+window.prSearch = v=>{ clearTimeout(pqT); pqT = setTimeout(()=>{ PQ=v; PN=PSTEP; prGridDraw(); }, 180); };
+window.prMore = ()=>{
+  const g=document.getElementById('prGrid'); if(!g) return;
+  const list = plist(), from = PN;
+  PN = Math.min(list.length, PN + PSTEP);
+  g.insertAdjacentHTML('beforeend', list.slice(from, PN).map((t,i)=>pcard(t,i)).join(''));
+  pmore(list);
+};
+function prGridDraw(){
+  const g=document.getElementById('prGrid'); if(!g) return;
+  const list = plist();
+  g.innerHTML = list.length ? list.slice(0,PN).map(pcard).join('')
+    : `<div class="pr-none"><b>Ничего не нашлось</b><span>Попробуйте другое слово — например «стрелки», «объём», «пятно» — или выберите «Все».</span></div>`;
+  pmore(list);
+}
 window.prDraw = ()=>{
   const f=document.getElementById('prFilters'), g=document.getElementById('prGrid'); if(!f||!g) return;
   const cEl=document.getElementById('prCnt'); if(cEl) cEl.textContent=TIPS.length;
   const n = k=>k==='all'?TIPS.length:TIPS.filter(t=>t[0]===k).length;
-  f.innerHTML = CAT.map(c=>`<button class="pr-f ${PF===c[0]?'on':''}" onclick="prFilter('${c[0]}')"><i>${c[2]}</i>${c[1]}<em>${n(c[0])}</em></button>`).join('');
-  const list = PF==='all'?TIPS:TIPS.filter(t=>t[0]===PF);
-  g.innerHTML = list.map((t,i)=>{
-    const c = PCOL[t[0]] || ['#19C6F7','#C79DF2'];
-    const sc = (t[6] && window.prScene) ? prScene(t[6]) : '';
-    const ico = (CAT.find(x=>x[0]===t[0])||[,,'✦'])[2];
-    return `<article class="pr-c" style="--a:${c[0]};--b:${c[1]};animation-delay:${(i%12*.04).toFixed(2)}s" onclick="prZoom(${TIPS.indexOf(t)})">`
-      + (sc ? `<div class="pr-pic">${sc}<span class="ps-eye">смотреть крупно</span></div>`
-            : `<div class="pr-pic pr-blank"><i>${ico}</i></div>`)
-      + pbody(t) + `</article>`;
-  }).join('');
+  f.innerHTML = `<div class="pr-search"><input type="search" id="prQ" aria-label="Поиск по лайфхакам" placeholder="Найти приём: стрелки, объём у корней, пятно, джинсы…" value="${PQ.replace(/"/g,'&quot;')}" oninput="prSearch(this.value)"></div>`
+    + CAT.map(c=>`<button class="pr-f ${PF===c[0]?'on':''}" onclick="prFilter('${c[0]}')"><i>${c[2]}</i>${c[1]}<em>${n(c[0])}</em></button>`).join('');
+  prGridDraw();
 };
 window.openPro = ()=>{ if(window.openPage) openPage('proPage'); setTimeout(prDraw,80); };
-if(document.readyState!=='loading') setTimeout(prDraw,200); else document.addEventListener('DOMContentLoaded',()=>setTimeout(prDraw,200));
+/* раньше все 158 карточек со схемами рисовались при загрузке главной — теперь только при открытии раздела (openPage вызывает prDraw) */
+if(location.hash === '#pro') setTimeout(prDraw, 300);
 })();
 
 /* ================= КАЛЬКУЛЯТОР ДЛЯ БЛОГЕРОВ ================= */
