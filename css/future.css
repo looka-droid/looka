@@ -613,3 +613,7 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 #artPage.ar-reading>.mk-hero,#artPage.ar-reading>.pg-back{display:none}
 #artPage.ar-reading .ar-read>.btn.ghost:first-child{margin-bottom:14px}
 @media (max-width:767px){ body.ar-reading .sysbar{display:none!important} }
+
+/* анкета без «Вашей модели»: силуэт не нужен, фото загружается последним шагом */
+.stage{grid-template-columns:1fr!important;max-width:760px;margin-left:auto!important;margin-right:auto!important}
+.stage .model-card{display:none!important}

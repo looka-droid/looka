@@ -667,36 +667,49 @@ function fixNums(){
   S.weight = nn(S.weight, 60, 40, 140);
 }
 let _qsplit = false;
+/* Анкета: вопросы собираются в 7 экранов по смыслу, а не по одному на экран.
+   Ключ — начало подписи вопроса; вопрос, не попавший ни в один экран, встаёт отдельным шагом перед последним. */
+const QZ_SCREENS = [
+  { tag:'Кто вы',      title:'Начнём с главного',     keys:['Возраст','Рост','Вес'] },
+  { tag:'Фигура',      title:'Какая у вас фигура?',   keys:['Тип фигуры'] },
+  { tag:'Стиль',       title:'Что вам ближе?',        keys:['Стиль'] },
+  { tag:'Ограничения', title:'Чего не предлагать',    keys:['Что не носите','Что учесть'] },
+  { tag:'Размеры',     title:'Ваши размеры',          keys:['Размер одежды','Размер обуви'] },
+  { tag:'Внешность',   title:'Цвета внешности',       keys:['Цвет волос','Цвет глаз','Тон кожи'] },
+  { tag:'Событие',     title:'Куда собираемся?',      keys:['Сезон','Формат встречи','Бюджет','Ваше фото'] }
+];
+/* текст подписи без вложенных кнопок и пометок — иначе «не знаю — определить…» склеивается с вопросом */
+const qzLab = l => l ? Array.prototype.filter.call(l.childNodes, n=>n.nodeType===3).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim() : '';
 function splitSteps(){
-  const outS = [];
-  STEPS.forEach(st=>{
+  const src = STEPS.slice(), all = [];
+  src.forEach((st, si)=>{
     let probe;
-    try{ probe = document.createElement('div'); probe.innerHTML = st.render(); }catch(e){ outS.push(st); return; }
+    try{ probe = document.createElement('div'); probe.innerHTML = st.render(); }catch(e){ all.push({ whole: st }); return; }
     const parts = Array.prototype.slice.call(probe.children);
-    if(parts.length < 2){ outS.push(st); return; }
-    const chunks = [];
     parts.forEach((el,i)=>{
       const own = el.classList && el.classList.contains('grp');
-      const slider = !!(el.querySelector && el.querySelector('input[type=range]'));
-      const prev = chunks.length ? chunks[chunks.length-1] : null;
-      if(own && slider && prev && prev.slider){ prev.push(i); }
-      else if(own || !chunks.length){ const c=[i]; c.slider = slider; chunks.push(c); }
-      else prev.push(i);
-    });
-    if(chunks.length < 2){ outS.push(st); return; }
-    chunks.forEach(idxs=>{
-      const head = parts[idxs[0]];
-      const lab = head.querySelector ? head.querySelector('label.t') : null;
-      const names = idxs.map(i=>{ const g = parts[i]; const l = g.querySelector ? g.querySelector('label.t') : null;
-        return l ? l.textContent.replace(/\s*—.*$/,'').replace(/\s*\(.*$/,'').trim() : ''; }).filter(Boolean);
-      const tag = names.length ? names.slice(0,2).join(' и ').toLowerCase().replace(/^./,c=>c.toUpperCase()) : st.title;
-      outS.push({ tag: tag, title: names.length > 1 ? tag : (lab ? lab.textContent.trim() : st.title),
-        render(){ const d = document.createElement('div'); d.innerHTML = st.render();
-          const kids = Array.prototype.slice.call(d.children);
-          return idxs.map(i=>kids[i] ? kids[i].outerHTML : '').join(''); } });
+      const prev = all.length && all[all.length-1].si === si ? all[all.length-1] : null;
+      if(own || !prev) all.push({ si, idxs:[i], key: qzLab(el.querySelector && el.querySelector('label.t')) });
+      else prev.idxs.push(i);
     });
   });
-  if(outS.length > STEPS.length) STEPS.splice(0, STEPS.length, ...outS);
+  if(all.some(c=>c.whole)) return;
+  const scr = QZ_SCREENS.map(q=>({ q, items:[] })), rest = [];
+  all.forEach(c=>{
+    let hit = null;
+    scr.forEach(x=>{ if(hit) return; const k = x.q.keys.findIndex(kk=> c.key.indexOf(kk) === 0); if(k >= 0) hit = { x, k }; });
+    if(hit) hit.x.items.push({ c, k: hit.k }); else rest.push(c);
+  });
+  const outS = [];
+  const mk = (tag, title, chunks)=>({ tag, title, render(){
+    const cache = {};
+    return chunks.map(c=>{
+      if(!cache[c.si]){ const d = document.createElement('div'); d.innerHTML = src[c.si].render(); cache[c.si] = Array.prototype.slice.call(d.children); }
+      return c.idxs.map(i=> cache[c.si][i] ? cache[c.si][i].outerHTML : '').join('');
+    }).join(''); } });
+  scr.forEach(x=>{ if(x.items.length) outS.push(mk(x.q.tag, x.q.title, x.items.sort((a,b)=>a.k-b.k).map(t=>t.c))); });
+  rest.forEach(c=> outS.splice(Math.max(0, outS.length-1), 0, mk(c.key || 'Ещё вопрос', c.key || 'Ещё вопрос', [c])));
+  if(outS.length) STEPS.splice(0, STEPS.length, ...outS);
 }
 function renderStep(){
   fixNums();
