@@ -295,6 +295,7 @@
 (function(){
   'use strict';
   var G = {
+    check:  { ic:'✓', t:'Брать или ширпотреб?', d:'Вставьте ссылку на вещь — LOOKA проверит состав, отзывы и качество до заказа.', f:'openCheck', c:['#FFB84C','#37E08A'] },
     tryon:  { ic:'◉', t:'Примерить вещь на себе', d:'Ссылка на вещь с WB, Lamoda или скриншот — и вы видите её на своём фото до заказа.', f:'openTryLink', c:['#FF6FA8','#C79DF2'] },
     shoot:  { ic:'✦', t:'ИИ-фотосессия из селфи', d:'Шесть портретов из одного фото: для аватарки, резюме, свидания.', f:'openShoot', c:['#C79DF2','#19C6F7'] },
     quiz:   { ic:'◐', t:'Подобрать образ под себя', d:'Под вашу фигуру, цветотип, повод и бюджет — за 3 минуты.', f:'goQuiz', c:['#19C6F7','#37E08A'], free:1 },
@@ -314,10 +315,10 @@
   });
   /* статья → куда идти дальше; первый пункт — блок посреди текста */
   var ART = {
-    brows:['c_brow','makeup','shoot'], brush:['makeup','c_mk','shoot'], capsule:['quiz','tryon','c_shop'], cloth:['c_care','care','c_shop'],
+    brows:['c_brow','makeup','shoot'], brush:['makeup','c_mk','shoot'], capsule:['quiz','check','c_shop'], cloth:['c_care','care','check'],
     colortype:['color','tryon','shoot'], event:['c_work','quiz','tryon'], face:['hair','c_hair','shoot'], foundation:['color','makeup','c_mk'],
-    hairtool:['c_hair','hair','shoot'], jeans:['tryon','c_shop','quiz'], lash:['makeup','c_mk','shoot'], lingerie:['bra','tryon','capsule'],
-    nude:['color','makeup','c_mk'], pro:['hair','c_hair','shoot'], rich:['quiz','c_shop','tryon'], skin30:['skin','makeup','shoot']
+    hairtool:['c_hair','hair','shoot'], jeans:['check','tryon','c_shop'], lash:['makeup','c_mk','shoot'], lingerie:['bra','check','tryon'],
+    nude:['color','makeup','c_mk'], pro:['hair','c_hair','shoot'], rich:['check','quiz','tryon'], skin30:['skin','makeup','shoot']
   };
   window.LK_GO = G; window.LK_ART_GO = ART;
   window.lkCourse = function(k){ if(window.openPage) openPage('coursePage'); setTimeout(function(){ if(window.crOpen) crOpen(k); }, 300); };
