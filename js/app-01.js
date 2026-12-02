@@ -12656,7 +12656,15 @@ window.accMenu = (ev)=>{
       const sub = u ? 'до 10 примерок в день, без автопродления' : (bal ? 'на примерку, фотосессию и разборы по фото' : 'первая примерка — бесплатно');
       return `<div class="ap-bal"><div><span>ваш доступ</span><b>${big}</b><em>${sub}</em></div><button type="button" onclick="closeAccPop();openPay()">${u?'Продлить':'Пополнить'}</button></div>`; })()}
     ${(()=>{ let W=0,C='',T=''; try{ W=(JSON.parse(localStorage.getItem('looka_wardrobe')||'{}').items||[]).length; }catch(e){} try{ C=(JSON.parse(localStorage.getItem('looka_cs')||'{}').season)||''; }catch(e){} try{ const D2=JSON.parse(localStorage.getItem('looka_dna')||'{}'); T=(D2.styles||[]).slice(0,2).join(' · '); }catch(e){}
-      return `<div class="ap-stats"><div><b>${rit}</b><span>${(n=>{const a=Math.abs(n)%100,b=a%10;return (a>10&&a<20)||b===0||b>4?'дней':b===1?'день':'дня';})(rit)} ритуала</span></div><div><b>${W}</b><span>вещей в шкафу</span></div><div><b>${C||'—'}</b><span>цветотип</span></div></div>${T?`<div class="ap-tags">✦ ${T}</div>`:''}`; })()}
+      /* пустые плитки «0 / 0 / —» у нового человека выглядят грустно: показываем только то, что уже есть,
+         а если нет ничего — одну подсказку, с чего начать */
+      const tiles = [];
+      if(rit) tiles.push(`<div><b>${rit}</b><span>${(n=>{const a=Math.abs(n)%100,b=a%10;return (a>10&&a<20)||b===0||b>4?'дней':b===1?'день':'дня';})(rit)} ритуала</span></div>`);
+      if(W) tiles.push(`<div><b>${W}</b><span>вещей в шкафу</span></div>`);
+      if(C) tiles.push(`<div><b>${C}</b><span>цветотип</span></div>`);
+      const stats = tiles.length ? `<div class="ap-stats" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>`
+        : `<button type="button" class="ap-start" onclick="closeAccPop();openColor()"><span>с чего начать</span><b>Узнайте свой цветотип</b><em>60 секунд — и LOOKA подбирает в ваших цветах →</em></button>`;
+      return stats + (T?`<div class="ap-tags">✦ ${T}</div>`:''); })()}
     </div><div class="ap-scroll">
     <div class="ap-grp">Профиль</div>
     <button class="ap-it" onclick="closeAccPop();openPage('myPage');setTimeout(()=>myTab('profile'),350)"><i>◆</i><span>Редактировать профиль</span><em>имя, фото, дата рождения, город</em></button>
@@ -12669,7 +12677,6 @@ window.accMenu = (ev)=>{
     <div class="ap-grp">Данные и доступ</div>
     <button class="ap-it" onclick="closeAccPop();authSync()"><i>↻</i><span>Сохранить в облако</span><em>синхронизировать сейчас</em></button>
     <button class="ap-it" onclick="closeAccPop();dataDownload()"><i>⤓</i><span>Скачать мои данные</span><em>стиль-паспорт в PDF — всё, что LOOKA о вас знает</em></button>
-    <button class="ap-it" onclick="closeAccPop();openPay()"><i>✦</i><span>Доступ и оплата</span><em>${(window.lkAccessLine&&lkAccessLine()) ? lkAccessLine().replace(' ✓','').toLowerCase() : 'пакеты от 149 ₽ · безлимит 990 ₽'}</em></button>
     <button class="ap-it" onclick="closeAccPop();lkDiag()"><i>◉</i><span>Проверка связи</span><em>что отвечает, а что нет — за 10 секунд</em></button>
     <button class="ap-it" onclick="closeAccPop();openPage('contactsPage')"><i>✉</i><span>Написать в поддержку</span><em>отвечаю лично, обычно за пару часов</em></button>
     <div class="ap-grp">Опасная зона</div>
@@ -12684,6 +12691,9 @@ window.accMenu = (ev)=>{
   const r = btn ? btn.getBoundingClientRect() : {bottom:60, right:window.innerWidth-16};
   m.style.top = (r.bottom + 10) + 'px';
   m.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
+  const tb = document.getElementById('tabBar'), tq = tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect() : null;
+  const floor = (tq && tq.top > r.bottom) ? tq.top - 10 : window.innerHeight - 12;
+  m.style.maxHeight = Math.max(260, floor - (r.bottom + 10)) + 'px';
   m.classList.add('open');
   const sc = m.querySelector('.ap-scroll');
   if(sc){
