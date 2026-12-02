@@ -6014,7 +6014,12 @@ window.renderEventForm = ()=>{
   const f = document.getElementById('evForm'); if(!f) return;
   const wh = WHERE[E.kind]||[]; const who = WHO[E.kind]||WHO.default;
   f.innerHTML = HUB.grp('Что за событие', HUB.chips(E,'kind',KINDS,{pick:'evPick'})) +
-    (E.kind ? HUB.grp('Где именно', HUB.chips(E,'where',wh,{pick:'evPick'})) + HUB.grp('Когда', HUB.chips(E,'when',WHEN,{pick:'evPick'})) + HUB.grp('С кем', HUB.chips(E,'who',who,{pick:'evPick'})) + HUB.grp('Город (для погоды в тот день)', `<input class="acc-in" value="${(E.city||'').replace(/"/g,'&quot;')}" placeholder="Москва, Дубай, Стамбул…" onchange="evCity(this.value)">`) : '') +
+    /* все семь вопросов есть сразу: раньше «где / когда / с кем / город» появлялись только после выбора события,
+       и счётчик пошагового режима прыгал с «1 из 3» на «2 из 7» */
+    HUB.grp('Где именно', E.kind ? HUB.chips(E,'where',wh,{pick:'evPick'}) : '<div class="tip">Сначала выберите событие — покажу подходящие места.</div>') +
+    HUB.grp('Когда', HUB.chips(E,'when',WHEN,{pick:'evPick'})) +
+    HUB.grp('С кем', HUB.chips(E,'who',who,{pick:'evPick'})) +
+    HUB.grp('Город (для погоды в тот день)', `<input class="acc-in" value="${(E.city||'').replace(/"/g,'&quot;')}" placeholder="Москва, Дубай, Стамбул…" onchange="evCity(this.value)">`) +
     HUB.grp('Дата', `<input type="date" class="ev-date" value="${E.date||''}" onchange="evDate(this.value)">`) +
     HUB.grp('Бюджет на всё', HUB.chips(E,'budget',BUD,{pick:'evPick'})) +
     `<button class="btn primary" ${E.kind&&E.budget?'':'disabled'} onclick="renderEvent()">✦ Составить план</button>`;
