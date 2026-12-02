@@ -1489,17 +1489,25 @@ function sizeToken(shoe){
   const v = R.size==='US' ? (m? c-10 : c-36) : R.size==='UK' ? (m? c-10 : c-32) : (m? c : c-6);
   return ' size '+v+' '+(INT[c]||'');
 }
-/* кнопки магазинов для вещи — под текущий регион */
+/* кнопки магазинов: две главные видны сразу, остальные и соцсети — под «Ещё магазины ▾»,
+   иначе под каждой вещью стена из 8–10 кнопок */
+const mpWrap = (links, social)=>{
+  const top = links.slice(0,2), rest = links.slice(2);
+  return '<div class="mpw"><div class="mp">'+top.join('')+'</div>'
+    + ((rest.length || social) ? '<details class="mp-more"><summary>Ещё магазины'+(rest.length?' <em>'+rest.length+'</em>':'')+'</summary>'
+      + (rest.length ? '<div class="mp">'+rest.join('')+'</div>' : '') + (social||'') + '</details>' : '')
+    + '</div>';
+};
 window.shopButtons = it=>{
   const R = REGIONS[REGION];
   if(REGION==='cis'){
     const L = mkLinks(it);
-    return `<div class="mp"><a class="wb" target="_blank" rel="noopener" href="${L.wb}">WB ↗</a><a class="oz" target="_blank" rel="noopener" href="${L.oz}">OZON ↗</a><a class="lm" target="_blank" rel="noopener" href="${L.lm}">LAMODA ↗</a><a class="lm alt" target="_blank" rel="noopener" title="Если точный запрос пуст — расширенный поиск похожих вещей" href="${L.lmAlt}">≈ ПОХОЖИЕ</a><a class="ym" target="_blank" rel="noopener" href="https://market.yandex.ru/search?text=${encodeURIComponent(shopQ(it.q))}">МАРКЕТ ↗</a><a class="ali" target="_blank" rel="noopener" href="https://aliexpress.ru/wholesale?SearchText=${encodeURIComponent(shopQ(it.q))}">ALI ↗</a></div>`+socialRow(it.q,false);
+    return mpWrap([`<a class="wb" target="_blank" rel="noopener" href="${L.wb}">WB ↗</a>`,`<a class="oz" target="_blank" rel="noopener" href="${L.oz}">OZON ↗</a>`,`<a class="lm" target="_blank" rel="noopener" href="${L.lm}">LAMODA ↗</a>`,`<a class="lm alt" target="_blank" rel="noopener" title="Если точный запрос пуст — расширенный поиск похожих вещей" href="${L.lmAlt}">≈ ПОХОЖИЕ</a>`,`<a class="ym" target="_blank" rel="noopener" href="https://market.yandex.ru/search?text=${encodeURIComponent(shopQ(it.q))}">МАРКЕТ ↗</a>`,`<a class="ali" target="_blank" rel="noopener" href="https://aliexpress.ru/wholesale?SearchText=${encodeURIComponent(shopQ(it.q))}">ALI ↗</a>`], socialRow(it.q,false));
   }
   const shoe = SHOE_RE.test(it.n+' '+it.q);
   const q = (R.lang==='ru' ? shopQ(it.q) : toEN(it.q)) + sizeToken(shoe);
   const enc = encodeURIComponent(q.trim());
-  return '<div class="mp">'+R.shops.map(s=>'<a class="'+s[1]+'" target="_blank" rel="noopener" href="'+s[2].replace('{q}',enc)+'">'+s[0]+' ↗</a>').join('')+'</div>'+socialRow(it.q,false);
+  return mpWrap(R.shops.map(s=>'<a class="'+s[1]+'" target="_blank" rel="noopener" href="'+s[2].replace('{q}',enc)+'">'+s[0]+' ↗</a>'), socialRow(it.q,false));
 };
 /* магазины в Telegram и Instagram — через поиск по площадке */
 window.socialRow = (q, beauty)=>{
@@ -1528,7 +1536,7 @@ window.beautyButtons = q=>{
   const R = REGIONS[REGION];
   const qq = R.lang==='ru' ? q : toEN(q);
   const enc = encodeURIComponent(qq.trim());
-  return '<div class="mp">'+R.beauty.map(s=>'<a class="'+s[1]+'" target="_blank" rel="noopener" href="'+s[2].replace('{q}',enc)+'">'+s[0]+' ↗</a>').join('')+'</div>'+socialRow(q,true);
+  return mpWrap(R.beauty.map(s=>'<a class="'+s[1]+'" target="_blank" rel="noopener" href="'+s[2].replace('{q}',enc)+'">'+s[0]+' ↗</a>'), socialRow(q,true));
 };
 window.regionNote = ()=>{ const R = REGIONS[REGION]; return R.lang==='ru' ? '' : '<div class="tp-note">регион: '+R.f+' '+R.n+' · запросы переведены на английский, размеры — в сетке '+R.size+'. Магазины региона — на карте развития LOOKA.</div>'; };
 

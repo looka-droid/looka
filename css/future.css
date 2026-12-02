@@ -575,3 +575,17 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 .pr-none{grid-column:1/-1;padding:28px 18px;text-align:center;border-radius:16px;border:1px dashed rgba(255,255,255,.18)}
 .pr-none b{display:block;font-size:15px}
 .pr-none span{display:block;margin-top:6px;font-size:13px;color:#AEB5C9}
+
+/* «Ещё магазины ▾» */
+.mpw{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.mpw>.mp{flex:0 0 auto}
+.mp-more{flex:1 1 auto;min-width:0}
+.mp-more>summary{display:inline-flex;align-items:center;gap:6px;list-style:none;cursor:pointer;padding:7px 12px;border-radius:99px;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:.5px;color:#D6DAE6;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.28);-webkit-user-select:none;user-select:none}
+.mp-more>summary::-webkit-details-marker{display:none}
+.mp-more>summary::after{content:'▾';transition:transform .2s}
+.mp-more[open]>summary::after{transform:rotate(180deg)}
+.mp-more>summary em{font-style:normal;padding:1px 6px;border-radius:99px;font-size:10px;background:rgba(255,255,255,.12)}
+.mp-more>summary:hover{border-color:rgba(255,255,255,.5);color:#fff}
+.mp-more[open]{flex-basis:100%}
+.mp-more[open]>.mp{margin-top:8px}
+.mp-more .mp.social{margin-top:10px}
