@@ -424,3 +424,95 @@ body.ov-open #tabBar, body.ov-open #ckBar{display:none!important}
 .ck-shops a{margin:0 8px 8px 0;padding:9px 13px;border-radius:12px;font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
 .ck-next{display:flex;flex-wrap:wrap;margin-top:14px}
 .ck-next .btn{margin:0 8px 8px 0}
+
+/* ===================== НОВАЯ ГЛАВНАЯ =====================
+   Было ~35 экранов на телефоне: список разделов трижды, на первом экране — «Как вы сегодня?».
+   Теперь: что это + четыре главных действия → витрина «что умеет» → три шага → пример подбора →
+   цены → кто делает → вопросы → анкета. Остальные разделы не удалены: они в меню и своих страницах. */
+body:not(.subpage):not(.beauty-mode) .hero-in > .hero-mood,
+body:not(.subpage):not(.beauty-mode) .hero-in > .hero-chat,
+body:not(.subpage):not(.beauty-mode) .hero-in > .hero-tiles,
+body:not(.subpage):not(.beauty-mode) .hero-in > .stats-band,
+body:not(.subpage):not(.beauty-mode) .hero-in > .eyebrow,
+body:not(.subpage):not(.beauty-mode) .hero-in > h1{display:none!important}
+body:not(.subpage):not(.beauty-mode) #beauty,
+body:not(.subpage):not(.beauty-mode) #nightSec,
+body:not(.subpage):not(.beauty-mode) #scanSec,
+body:not(.subpage):not(.beauty-mode) #mirrorSec,
+body:not(.subpage):not(.beauty-mode) #quickSec,
+body:not(.subpage):not(.beauty-mode) #hackSec,
+body:not(.subpage):not(.beauty-mode) #dnaSec,
+body:not(.subpage):not(.beauty-mode) #ritBox,
+body:not(.subpage):not(.beauty-mode) #hub,
+body:not(.subpage):not(.beauty-mode) #tools{display:none!important}
+.h2n{padding:8px 0 4px;text-align:left}
+.h2n-k{font:600 11px/1.3 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#C79DF2}
+.h2n-h{margin:10px 0 12px;font-size:clamp(32px,8.6vw,64px);line-height:1.02;letter-spacing:-.02em}
+.h2n-p{margin:0 0 18px;max-width:620px;font-size:clamp(15px,4vw,18px);line-height:1.5;color:#C9CEDD}
+.h2n-acts{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;gap:10px}
+.h2n-a{--a:25,198,247;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:118px;padding:14px;border-radius:20px;cursor:pointer;text-align:left;font:inherit;color:#fff;
+  background:linear-gradient(160deg,rgba(var(--a),.22),rgba(var(--a),.06) 60%,rgba(255,255,255,.02));border:1px solid rgba(var(--a),.45);transition:transform .2s,box-shadow .2s}
+.h2n-a:hover{transform:translateY(-2px);box-shadow:0 16px 36px -18px rgba(var(--a),.9)}
+.h2n-a i{width:38px;height:38px;margin-bottom:10px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px;color:#0A0B12;background:rgb(var(--a))}
+.h2n-a b{font-size:16px;line-height:1.2}
+.h2n-a span{margin-top:4px;font-size:12.5px;line-height:1.35;color:#C5CADB}
+.h2n-a em{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:99px;font-style:normal;font:700 10px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#0A0B12;background:#37E08A}
+.h2n-a.main{grid-column:1 / -1;min-height:0;padding:16px 16px 16px 66px;justify-content:center;background:linear-gradient(110deg,#FF3EA5,#8B5CFF 55%,#19C6F7);border:0;box-shadow:0 18px 40px -18px rgba(139,92,255,.9)}
+.h2n-a.main i{position:absolute;left:14px;top:50%;margin:-19px 0 0;background:#fff}
+.h2n-a.main span{color:rgba(255,255,255,.88)}
+.h2n-t{display:flex;flex-wrap:wrap;margin-top:14px}
+.h2n-t span{margin:0 14px 6px 0;font-size:12.5px;color:#9FE8C4}
+@media (min-width:900px){ .h2n-acts{grid-template-columns:1.3fr 1fr 1fr 1fr} .h2n-a.main{grid-column:auto;padding:14px;justify-content:flex-start} .h2n-a.main i{position:static;margin:0 0 10px} }
+/* на телефоне первый экран — под главное: системная строка с часами уходит */
+@media (max-width:767px){ body:not(.subpage) .sysbar{display:none!important} }
+/* витрина */
+.h2s-grid{display:grid;grid-template-columns:1fr;grid-gap:12px;gap:12px;margin-top:18px}
+@media (min-width:900px){ .h2s-grid{grid-template-columns:repeat(3,1fr)} }
+.h2s-c{display:flex;flex-direction:column;padding:18px;border-radius:22px;cursor:pointer;text-align:left;font:inherit;color:#fff;background:#12141F;border:1px solid rgba(255,255,255,.12);transition:transform .2s,border-color .2s}
+.h2s-c:hover{transform:translateY(-2px);border-color:rgba(199,157,242,.5)}
+.h2s-k{font:600 10.5px/1.3 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#C79DF2}
+.h2s-v{display:flex;align-items:center;margin:14px 0 4px}
+.h2s-ring{flex:0 0 64px;width:64px;height:64px;margin-right:12px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(closest-side,#12141F 76%,transparent 78% 100%),conic-gradient(#FF6B8A 30%,rgba(255,255,255,.1) 0)}
+.h2s-ring b{font-size:22px;line-height:1}.h2s-ring i{font-style:normal;font-size:10px;color:#9AA1B8}
+.h2s-v b.no{display:block;font-size:20px;color:#FF6B8A}
+.h2s-v p{margin:2px 0 0;font-size:13px;line-height:1.4;color:#C5CADB}
+.h2s-look{margin:14px 0 4px}
+.h2s-look div{display:flex;align-items:center;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.1);font-size:13.5px}
+.h2s-look i{flex:0 0 18px;height:18px;margin-right:10px;border-radius:6px}
+.h2s-look span{flex:1;color:#E6E9F2}.h2s-look em{font-style:normal;color:#9AA1B8}
+.h2s-try{display:flex;align-items:center;margin:14px 0 4px}
+.h2s-try b{margin:0 6px;color:#9AA1B8}
+.h2s-ph{flex:1;height:84px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.2)}
+.h2s-ph i{font-style:normal;font-size:18px;color:#C79DF2}.h2s-ph span{margin-top:4px;font-size:11px;text-align:center;color:#9AA1B8}
+.h2s-ph.on{background:linear-gradient(140deg,rgba(255,62,165,.3),rgba(25,198,247,.25));border:1px solid rgba(199,157,242,.6)}
+.h2s-ph.on span{color:#fff}
+.h2s-d{margin:12px 0 10px;font-size:14px;line-height:1.5;color:#C5CADB}
+.h2s-go{margin-top:auto;font-weight:800;font-size:14px;color:#7CD8FF}
+/* цены: подробный список разделов — по кнопке */
+body:not(.subpage) #subCols:not(.open){display:none}
+.h2-more{display:block;margin:14px auto 0}
+.h2-more.open{display:none}
+/* второй блок вопросов на главной повторял первый; карточки площадок — в «Сменить регион» */
+body:not(.subpage):not(.beauty-mode) #faq2Sec,
+body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
+/* на телефоне три действия под главной кнопкой — полосами во всю ширину, без пустого места */
+@media (max-width:899px){
+  .h2n-a:not(.main){grid-column:1 / -1;display:grid;grid-template-columns:38px 1fr;grid-column-gap:12px;column-gap:12px;align-items:center;min-height:0;padding:12px 14px}
+  .h2n-a:not(.main) i{grid-row:1 / 3;margin:0}
+  .h2n-a:not(.main) b{grid-column:2;font-size:15.5px}
+  .h2n-a:not(.main) span{grid-column:2;margin-top:2px}
+}
+@media (max-width:767px){
+  /* пример подбора: на телефоне один образ из трёх — остальные за кнопкой «Хочу так же» */
+  body:not(.subpage) #demoOut .demo-grid > .demo-look:nth-child(n+2){display:none}
+  /* список преимуществ под «Тремя шагами» повторял витрину */
+  body:not(.subpage) #stepsSec .featstrip{display:none}
+}
+/* главная кнопка — той же сеткой «значок слева + две строки», без абсолютного позиционирования */
+.h2n-a.main{display:grid!important;grid-template-columns:40px 1fr;grid-column-gap:12px;column-gap:12px;align-items:center;padding:16px 16px!important}
+.h2n-a.main i{position:static!important;grid-row:1 / 3;margin:0!important}
+.h2n-a.main b{grid-column:2;padding-right:86px}
+.h2n-a.main span{grid-column:2}
+@media (min-width:900px){ .h2n-a.main{display:flex!important;flex-direction:column;align-items:flex-start;padding:14px!important} .h2n-a.main i{margin:0 0 10px!important} .h2n-a.main b{padding-right:0} }
+.h2n .h2n-p{margin:0 0 18px!important;text-align:left!important}

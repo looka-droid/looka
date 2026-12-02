@@ -41,7 +41,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/main.css?v=77d997f3">
 <link rel="stylesheet" href="css/refresh.css?v=e9914e5e">
-<link rel="stylesheet" href="css/future.css?v=5c390ca9">
+<link rel="stylesheet" href="css/future.css?v=1cfe7bc6">
 </head>
 <body>
 <div id="topbar"><div class="wrap tb-in"><div class="logo" onclick="goHome()" role="button">LOO<em>KA</em></div><nav class="topnav" id="topbarNav"></nav></div><div id="pgBar"></div></div>
@@ -72,6 +72,18 @@
 <section class="hero hero-live">
   <div class="cosmos" aria-hidden="true"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="stars" id="stars"></div><div class="ring r1"></div><div class="ring r2"></div></div>
   <div class="hero-in">
+    <div class="h2n">
+      <div class="h2n-k">LOOKA · ваш личный ИИ-стилист</div>
+      <h1 class="h2n-h">Хватит покупать то,<br><span class="holo">что вам не идёт</span></h1>
+      <p class="h2n-p">Подберём образ под вашу фигуру и цветотип, проверим вещь с маркетплейса до заказа и покажем её прямо на вас. Без ширпотреба и возвратов.</p>
+      <div class="h2n-acts">
+        <button type="button" class="h2n-a main" onclick="goQuiz()"><i>◐</i><b>Подобрать образ</b><span>3 минуты · под фигуру, цвет и бюджет</span><em>бесплатно</em></button>
+        <button type="button" class="h2n-a" style="--a:255,184,76" onclick="openCheck()"><i>✓</i><b>Брать или ширпотреб?</b><span>проверка вещи до заказа</span></button>
+        <button type="button" class="h2n-a" style="--a:242,166,198" onclick="openTryLink()"><i>◉</i><b>Примерить на себе</b><span>вещь из любого магазина</span></button>
+        <button type="button" class="h2n-a" style="--a:199,157,242" onclick="openShoot()"><i>✦</i><b>ИИ-фотосессия</b><span>6 портретов из одного селфи</span></button>
+      </div>
+      <div class="h2n-t"><span>✓ первые 5 подборов бесплатно</span><span>✓ без подписки</span><span>✓ возврат 14 дней</span></div>
+    </div>
     <div class="eyebrow">LOOKA — ваш личный стилист, визажист и косметолог в одном</div>
     <h1>Стиль, красота и уход&nbsp;—<br><span class="holo">подобранные под вас, а не «под всех»</span></h1>
     <div class="hero-mood" id="heroMood">
@@ -99,6 +111,31 @@
   </div>
 </section>
 
+
+<section class="sec h2s" id="showSec">
+  <div class="eyebrow">что умеет LOOKA</div>
+  <h2 class="big">Не советы «для всех», <span class="holo">а ответ про вас</span></h2>
+  <div class="h2s-grid">
+    <button type="button" class="h2s-c" onclick="openCheck()">
+      <span class="h2s-k">брать или ширпотреб?</span>
+      <div class="h2s-v"><div class="h2s-ring"><b>3</b><i>из 10</i></div><div><b class="no">Не брать</b><p>Акрил 100%, 41% пишут «маломерит», жалобы на катышки.</p></div></div>
+      <p class="h2s-d">Вставьте ссылку с WB, Lamoda, Маркета или скриншот с Ozon — LOOKA прочитает состав, отзывы и фото и скажет честно.</p>
+      <span class="h2s-go">Проверить свою вещь →</span>
+    </button>
+    <button type="button" class="h2s-c" onclick="goQuiz()">
+      <span class="h2s-k">образ под вас · бесплатно</span>
+      <div class="h2s-look"><div><i style="background:#E8D8C3"></i><span>кремовое платье-свитер</span><em>~2 100 ₽</em></div><div><i style="background:#2B2B2E"></i><span>чёрные атласные мюли</span><em>~2 800 ₽</em></div><div><i style="background:#C9A27E"></i><span>лёгкий плащ</span><em>~3 400 ₽</em></div></div>
+      <p class="h2s-d">Фигура «груша», тёплые тона, бюджет до 10 000 ₽ — три готовых образа со ссылками в магазины вашего региона.</p>
+      <span class="h2s-go">Собрать мои образы →</span>
+    </button>
+    <button type="button" class="h2s-c" onclick="openTryLink()">
+      <span class="h2s-k">примерка на вашем фото</span>
+      <div class="h2s-try"><div class="h2s-ph"><i>◉</i><span>ваше фото</span></div><b>+</b><div class="h2s-ph"><i>▦</i><span>вещь по ссылке</span></div><b>=</b><div class="h2s-ph on"><i>✦</i><span>вы в этой вещи</span></div></div>
+      <p class="h2s-d">Увидеть вещь на себе до заказа: тот же цвет, ткань и длина. Не подошла — не заказываете, никаких возвратов.</p>
+      <span class="h2s-go">Примерить →</span>
+    </button>
+  </div>
+</section>
 <div class="ticker"><div class="ticker-in">ПОДБОР ПО ПАРАМЕТРАМ · WILDBERRIES · OZON · LAMODA · БЕЗ ПОДПИСОК И АВТОСПИСАНИЙ · ПЯТЬ ПОДБОРОВ БЕСПЛАТНО · ВОЗВРАТ 14 ДНЕЙ ·&nbsp;ПОДБОР ПО ПАРАМЕТРАМ · WILDBERRIES · OZON · LAMODA · БЕЗ ПОДПИСОК И АВТОСПИСАНИЙ · ПЯТЬ ПОДБОРОВ БЕСПЛАТНО · ВОЗВРАТ 14 ДНЕЙ ·&nbsp;</div></div>
 
 
@@ -128,7 +165,8 @@
   <div class="eyebrow">что внутри · бесплатно и за подборы</div>
   <h2 class="big">Бесплатно — чтобы узнать себя. <span class="holo">Пакет подборов — чтобы жить с этим каждый день</span></h2>
   <div class="sub-plans" id="subPlans"></div>
-  <div class="sub-cols" id="subCols"></div>
+  <button type="button" class="btn ghost h2-more" onclick="this.classList.add('open');document.getElementById('subCols').classList.add('open')">Что бесплатно, а что за подборы — все разделы ▾</button>
+<div class="sub-cols" id="subCols"></div>
 </section>
 
 <section class="sec reveal lk-founder" id="founderSec">
@@ -1784,7 +1822,7 @@ setInterval(pgDraw, 4000);
   <div class="pg-cta"><button class="btn primary" onclick="openPage('docsPage')">✦ Открыть все документы</button></div>
 </section>
 
-<section class="sec reveal">
+<section class="sec reveal" id="faq2Sec">
   <h2 class="big">ЧАСТЫЕ <span class="holo">ВОПРОСЫ</span></h2>
   <details class="faq q"><summary><span class="q-n">01</span><span class="q-t">Сколько стоит доступ?</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div><span data-cnt="free" data-w="раздел|раздела|разделов">25 разделов</span> бесплатны всегда и без лимитов — всё, что LOOKA может рассказать о вас словами и схемами. Платная часть — шесть разделов, где нейросеть работает с вашим фото: примерочная волос, доски разбора, образ на вашей фигуре, стиль-паспорт. Первая такая примерка тоже бесплатная. Дальше — пакеты подборов: 5 за 149 ₽, 10 за 290 ₽, 30 за 690 ₽, 100 за 1 790 ₽. Это разовая покупка: подписки нет, автопродления нет, карта не сохраняется, а купленные подборы не сгорают. Кто примеряет много — для того «Безлимит на 30 дней» за 990 ₽: подборы и примерки без счёта (до 10 примерок в сутки), тоже разово и без автопродления.</div></details>
   <details class="faq q"><summary><span class="q-n">02</span><span class="q-t">Как проходит оплата?</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Картой или через СБП на защищённой странице Robokassa. Данные карты видит только платёжный сервис — у нас к ним доступа нет. Подборы зачисляются сразу после оплаты, чек из «Мой налог» приходит на почту.</div></details>
