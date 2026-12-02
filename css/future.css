@@ -634,7 +634,7 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 .dash-glam .dash-more div{display:flex;flex-wrap:wrap;gap:8px}
 .dash-glam .dash-more button{cursor:pointer;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.26);background:rgba(14,11,18,.38);color:#FFF6FB;font:600 13px 'Golos Text',sans-serif}
 .dash-glam .dash-more button:hover{background:rgba(14,11,18,.6)}
-@media(max-width:767px){#myPage > .pg-back{display:none}}
+@media(max-width:767px){section.pageview > .pg-back{display:none}}
 
 /* меню аккаунта: подсказка вместо пустых плиток */
 .ap-start{display:block;width:calc(100% - 16px);margin:0 8px 10px;padding:12px 14px;text-align:left;cursor:pointer;border-radius:14px;
@@ -648,3 +648,6 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 .sysbar .sb-on,.sysbar .sb-clock,.sysbar .sb-rot,.sysbar .sb-scan{display:none!important}
 .sysbar{justify-content:flex-end!important;background:none!important;border:0!important;box-shadow:none!important;padding:4px 0!important;margin-top:0!important}
 @media (max-width:767px){ .sysbar{display:none!important} }
+
+/* один размер заголовков страниц на телефоне: раньше были 24 и 28 px вперемешку */
+@media (max-width:767px){ section.pageview h2.big{font-size:27px!important;line-height:1.18} }
