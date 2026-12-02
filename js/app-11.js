@@ -111,7 +111,7 @@
     html += '<div class="nv2-foot">' +
       '<button type="button" class="nv2-acc" data-a="navSheetClose();var b=document.getElementById(\'navAcc\');if(b)b.click()">' +
         '<i>◉</i><span>' + esc((document.querySelector('#navAcc span')||{}).textContent || 'Войти') + '</span></button>' +
-      (unl ? '<span class="nv2-unl">∞ безлимит активен</span>'
+      (unl ? '<span class="nv2-unl">∞ безлимит до ' + new Date(unl).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) + '</span>'
            : '<button type="button" class="nv2-pay" data-a="pickPlan(\'unlim\');openPay()"><b>∞ Безлимит</b><span>990 ₽ · 30 дней</span></button>') +
       '</div></div>';
     return html;
@@ -182,8 +182,10 @@
   }
   /* подсветка следует за тем, какая страница открыта */
   const sync = () => {
-    const h = location.hash;
-    mark(!h || h === '#' ? 'home' : /course|learn/i.test(h) ? 'learn' : /studio|try|shoot/i.test(h) ? 'try' : /quiz|res/i.test(h) ? 'quiz' : '');
+    /* точные id разделов: «res» раньше ловил любое слово с этими буквами, а фотосессия подсвечивала «Примерку» */
+    const id = (location.hash || '').replace(/^#/, '').split(/[/?=]/)[0];
+    const TRY = { tryLinkPage:1, studioPage:1, lookrefPage:1 }, LEARN = { coursePage:1, artPage:1, proPage:1 }, QUIZ = { quiz:1, results:1, quizPage:1 };
+    mark(!id ? 'home' : LEARN[id] ? 'learn' : TRY[id] ? 'try' : QUIZ[id] ? 'quiz' : '');
   };
   addEventListener('hashchange', sync);
   addEventListener('popstate', sync);
@@ -213,4 +215,26 @@
   });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
   setInterval(bind, 1500);   /* вкладки появляются вместе со страницами разделов */
+})();
+
+/* ===== открытое окно (вход, оплата, профиль, нужна оплата) поверх всего =====
+   Пока окно открыто: нижняя панель и баннер cookies прячутся (они его перекрывали),
+   фон не прокручивается, Esc закрывает окно оплаты и профиля. */
+(function(){
+  'use strict';
+  var SEL = '.pay-ov.on, .au-ov.open, .lk-ov.open';
+  var check = function(){
+    var on = !!document.querySelector(SEL);
+    document.body.classList.toggle('ov-open', on);
+    if(on) document.documentElement.style.overflow = 'hidden'; else document.documentElement.style.overflow = '';
+  };
+  var t = 0;
+  var go = function(){ if(t) return; t = (window.requestAnimationFrame || setTimeout)(function(){ t = 0; check(); }); };
+  var start = function(){ try{ new MutationObserver(go).observe(document.body, { attributes:true, attributeFilter:['class'], subtree:true, childList:true }); }catch(e){} check(); };
+  if(document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    var p = document.querySelector('#payOv.on'); if(p && window.closePay){ closePay(); return; }
+    var f = document.querySelector('#profOv.on'); if(f && window.closeProfile){ closeProfile(); }
+  });
 })();

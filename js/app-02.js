@@ -274,7 +274,7 @@ window.lkDoReg = async ()=>{
   const email=(document.getElementById('lkMail').value||'').trim();
   const pw=document.getElementById('lkPw').value||'';
   if(!name) return errBox('Напишите, как к вам обращаться');
-  if(!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) return errBox('Проверьте адрес почты — кажется, в нём опечатка');
+  if(!/^[^\s@]+@[^\s@]+\.[a-zA-Zа-яА-ЯёЁ]{2,}$/.test(email)) return errBox('Проверьте адрес почты — кажется, в нём опечатка');
   if(pw.length<6) return errBox('Пароль должен быть не короче 6 символов');
   if(!(document.getElementById('lkConsent')||{}).checked) return errBox('Отметьте согласие с офертой и на обработку персональных данных');
   if(!API()) return errBox('Сервер LOOKA не подключён — вход пока недоступен');
@@ -306,7 +306,7 @@ window.lkDoIn = async ()=>{
 };
 window.lkDoForgot = async ()=>{
   const email=(document.getElementById('lkMail').value||'').trim();
-  if(!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) return errBox('Проверьте адрес почты');
+  if(!/^[^\s@]+@[^\s@]+\.[a-zA-Zа-яА-ЯёЁ]{2,}$/.test(email)) return errBox('Проверьте адрес почты');
   busy(true,'Отправляю…');
   try{ const j = await post('/auth/forgot', {email});
     try{ sessionStorage.setItem('lk_reset_mail', email); }catch(e){}

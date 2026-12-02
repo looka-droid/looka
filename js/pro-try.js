@@ -120,7 +120,7 @@
       if(window.lkGoal) try{ lkGoal('tryon_link'); }catch(e){}
     }catch(e){
       if(e.login && window.openAuth) openAuth('Войдите, чтобы примерять на себе');
-      else if(!e.pay) toast('Не получилось: ' + plain(e));
+      else if(!e.pay) toast(window.failTxt ? failTxt(e) : 'Не получилось: ' + plain(e));
     }
     T.busy = false; tlRender();
     const g = document.querySelector('#tlBox .pt-res'); if(g && T.res.length) g.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -197,9 +197,10 @@
           '<figure class="' + (o.src ? '' : o.err === 'lock' ? 'err lock' : o.err ? 'err' : 'load') + '">' +
           (o.src ? '<img src="' + o.src + '" alt="' + esc(o.t) + '">'
             : o.err === 'lock' ? '<div class="sh-e"><i>🔒</i><b>' + esc(o.t) + '</b><span>откроется с пакетом или безлимитом</span><button type="button" onclick="shOne(' + i + ')">Открыть кадр</button></div>'
-            : o.err ? '<div class="sh-e"><b>' + esc(o.t) + '</b><span>' + esc(o.err) + '</span><button type="button" onclick="shOne(' + i + ')">' + (o.err === 'остановлено' ? 'Создать' : 'Повторить') + '</button></div>'
+            : o.err ? '<div class="sh-e"><b>' + esc(o.t) + '</b><span>' + esc(o.err) + '</span><button type="button" onclick="shOne(' + i + ')">' + (o.err === 'остановлено' || o.err === 'ждёт повтора' ? 'Создать' : 'Повторить') + '</button></div>'
             : '<div class="sh-l"><i></i><span>' + esc(o.t) + '</span></div>') +
           (o.src ? '<figcaption><b>' + esc(o.t) + '</b><button type="button" onclick="ptShare(SH_SRC(' + i + '),\'looka-photo-' + (i + 1) + '.png\')">Сохранить</button></figcaption>' : '') + '</figure>').join('') + '</div>' +
+          (F.netErr && !F.busy ? '<div class="sh-pay sh-net"><b>Связь прервалась — остальные кадры не тратились</b><span>' + esc(F.netErr) + '</span><button type="button" class="btn primary" onclick="shGo()">Повторить фотосессию</button></div>' : '') +
           (F.paywall ? '<div class="sh-pay"><b>Понравилось? Остальные кадры — с пакетом или безлимитом</b><span>Безлимит 990 ₽ на 30 дней: до 10 фото в день, любые темы, примерки вещей по ссылке.</span>' +
             '<button type="button" class="btn primary" onclick="pickPlan(\'unlim\');openPay()">∞ Взять безлимит</button><button type="button" class="btn ghost" onclick="pickPlan(\'big\');openPay()">Пакет 30 подборов · 690 ₽</button></div>' : '') +
           '</div>' : '');
@@ -217,7 +218,9 @@
     }catch(e){
       if(e.pay){ F.paywall = true; F.stop = true; o.err = 'lock'; }
       else if(e.login){ F.stop = true; o.err = 'нужен вход'; if(window.openAuth) openAuth('Войдите, чтобы сделать фотосессию'); }
-      else o.err = plain(e);
+      else { o.err = plain(e);
+        /* нет связи или ИИ лёг — остальные кадры упадут так же: останавливаемся после первого */
+        if(/связаться|интернет|перегруж|оборвал|лимит/i.test(o.err)){ F.stop = true; F.netErr = o.err; } }
       return false;
     }finally{ shRender(); }
   }
@@ -230,10 +233,10 @@
     /* та же тема второй раз — новые кадры, а не сохранённые */
     const fk = F.pack + ':' + face.length + ':' + face.slice(-24);
     F.fresh = !!F.ran[fk]; F.ran[fk] = 1;
-    F.busy = true; F.stop = false; F.paywall = false; shRender();
+    F.busy = true; F.stop = false; F.paywall = false; F.netErr = ''; shRender();
     const g = document.querySelector('#psBox .pt-res'); if(g) g.scrollIntoView({ behavior:'smooth', block:'start' });
     for(let i = 0; i < F.out.length; i++){
-      if(F.stop){ F.out.slice(i).forEach(o => { if(!o.src && !o.err) o.err = F.paywall ? 'lock' : 'остановлено'; }); break; }
+      if(F.stop){ F.out.slice(i).forEach(o => { if(!o.src && !o.err) o.err = F.paywall ? 'lock' : (F.netErr ? 'ждёт повтора' : 'остановлено'); }); break; }
       await one(i);
     }
     F.busy = false; shRender();

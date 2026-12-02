@@ -435,7 +435,7 @@
       </div></div>
 
       ${(d.take||[]).length?`<div class="look badv mk-wide"><div class="look-in">
-        <h3>Чемодан · ${d.take.length} вещ${d.take.length===1?'ь':d.take.length<5?'и':'ей'}</h3>
+        <h3>Чемодан · ${d.take.length} ${(window.plural?plural(d.take.length,'вещь','вещи','вещей'):'вещей')}</h3>
         ${d._part?`<div class="tr-cut"><b>Ответ пришёл не целиком.</b> Показываю, что успело собраться — нажмите «собрать заново», чтобы получить полный чемодан.</div>`:''}
         ${(d._cut&&d._cut.length)?`<div class="tr-cut"><b>Убрала из чемодана:</b> ${esc(d._cut.join(', '))} — ${esc(d._cutWhy||'')}.</div>`:''}
         <div class="tr-take">${d.take.map((x,i)=>`<label class="tr-tk">

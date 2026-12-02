@@ -41,7 +41,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/main.css?v=77d997f3">
 <link rel="stylesheet" href="css/refresh.css?v=e9914e5e">
-<link rel="stylesheet" href="css/future.css?v=4e1f1b6d">
+<link rel="stylesheet" href="css/future.css?v=8a5965ac">
 </head>
 <body>
 <div id="topbar"><div class="wrap tb-in"><div class="logo" onclick="goHome()" role="button">LOO<em>KA</em></div><nav class="topnav" id="topbarNav"></nav></div><div id="pgBar"></div></div>
@@ -85,13 +85,13 @@
       <div class="ha-ex"><button onclick="heroAskEx(this)">как понять свой цветотип?</button><button onclick="heroAskEx(this)">к обеду блестит лоб — что делать?</button><button onclick="heroAskEx(this)">оверсайз мне идёт или полнит?</button><button onclick="heroAskEx(this)">какая стрижка под круглое лицо?</button></div>
     </div>
     <div class="hero-tiles">
-      <button class="ht main" id="introCta" onclick="openIntro()"><i>✦</i><b>Познакомимся?</b><span>14 вопросов · 2 минуты</span><em>узнать меня →</em></button>
+      <button class="ht main" id="introCta" onclick="openIntro()"><i>✦</i><b>Познакомимся?</b><span>15 вопросов · 2 минуты</span><em>узнать меня →</em></button>
       <button class="ht" onclick="openColor()"><i>◐</i><b>Мои цвета</b><span>цветотип за 60 секунд</span></button>
       <button class="ht" onclick="openDnaScan()"><i>✧</i><b>Взлом личности</b><span>характер и вкус по кликам</span></button>
       <button class="ht" onclick="goQuiz()"><i>▤</i><b>Три образа</b><span>под фигуру и бюджет</span></button>
     </div>
     <div class="stats-band sb3">
-      <div class="sb"><b>20</b><span>разделов<br>про вас, не «про всех»</span></div>
+      <div class="sb"><b>33</b><span>раздела<br>про вас, не «про всех»</span></div>
       <div class="sb"><b>35</b><span>эстетик<br>от Y2K до old money</span></div>
       <div class="sb"><b>15</b><span>регионов мира<br>и их магазины</span></div>
       <div class="sb"><b>0<em class="u">₽</em></b><span>цветотип, портрет,<br>пять подборов</span></div>
@@ -106,14 +106,14 @@
   <div class="eyebrow">как это работает</div>
   <h2 class="big">Три шага — <span class="holo">и вы знаете, что вам идёт</span></h2>
   <ol class="lk-st">
-    <li><i>1</i><b>Расскажите о себе</b><span>14 вопросов, 2 минуты: фигура, рост, цвета, повод и бюджет. Фото — по желанию, с ним точнее.</span></li>
+    <li><i>1</i><b>Расскажите о себе</b><span>15 вопросов, 2 минуты: фигура, рост, цвета, повод и бюджет. Фото — по желанию, с ним точнее.</span></li>
     <li><i>2</i><b>LOOKA соберёт образы</b><span>По правилам стилистов: фасоны под фигуру, палитра под внешность, вещи в вашем бюджете.</span></li>
     <li><i>3</i><b>Купите только то, что подходит</b><span>Каждая вещь ведёт в магазин вашего региона — проверьте цену и размер. Не понравилось — пересоберите.</span></li>
   </ol>
   <div class="featstrip">
     <span>✦ подбор по типу фигуры</span><span>✦ цветотип по фото</span><span class="reg-shops">✦ WB · OZON · LAMODA</span><span>✦ бюджет под контролем</span><span>✦ пересборка в один клик</span>
   </div>
-  <div class="to-row lk-cta"><button class="btn primary" onclick="goQuiz()">Начать бесплатно →</button><span class="to-q">5 подборов бесплатно · без карты</span></div>
+  <div class="to-row lk-cta"><button class="btn primary" onclick="goQuiz()">Начать бесплатно →</button><span class="to-q">первые 5 подборов бесплатно · без карты</span></div>
 </section>
 
 <section class="sec reveal" id="demoSec">
@@ -386,7 +386,7 @@ setInterval(pgDraw, 4000);
     <button class="qk" onclick="openDnaScan()"><i style="background:linear-gradient(135deg,#C79DF2,#F2A6C6)">✦</i><b>Взлом личности</b><span>характер, как принимаете решения, что купите, чего боитесь — по кликам</span><em>3 минуты · бесплатно</em></button>
     <button class="qk" onclick="openDna();setTimeout(()=>{const t=document.getElementById('dna-type'); if(t&&window.glide) glide(t,110,800);},500)"><i style="background:linear-gradient(135deg,#F2A6C6,#FFB84C)">◈</i><b>Ваш типаж</b><span>романтик, драматик, классик, натурал, гамин, богема или спорт-шик</span><em>12 вопросов · бесплатно</em></button>
     <button class="qk" onclick="moodOpen()"><i style="background:linear-gradient(135deg,#37E08A,#19C6F7)">☼</i><b>Настроение сегодня</b><span>как вы сейчас + погода за окном → образ и макияж на этот день</span><em>10 секунд · бесплатно</em></button>
-    <button class="qk" onclick="goQuiz()"><i style="background:linear-gradient(135deg,#C79DF2,#19C6F7)">▤</i><b>Одежда</b><span>три образа под фигуру, повод и бюджет — с картинками, что за вещь</span><em>2 минуты · 5 подборов бесплатно</em></button>
+    <button class="qk" onclick="goQuiz()"><i style="background:linear-gradient(135deg,#C79DF2,#19C6F7)">▤</i><b>Одежда</b><span>три образа под фигуру, повод и бюджет — с картинками, что за вещь</span><em>2 минуты · первые 5 подборов бесплатно</em></button>
     <button class="qk" onclick="openShoes()"><i style="background:linear-gradient(135deg,#FFB84C,#F2A6C6)">◡</i><b>Обувь</b><span>какая обувь идёт вашим ногам, росту и образам — лоферы, ботинки, каблук</span><em>1 минута · попробовать</em></button>
     <button class="qk" onclick="openMakeup()"><i style="background:linear-gradient(135deg,#FF6FA8,#C79DF2)">◉</i><b>Макияж</b><span>схема под вашу форму глаз, губы и брови — 14 шагов с рисунками</span><em>2 минуты · попробовать</em></button>
     <button class="qk" onclick="openHair()"><i style="background:linear-gradient(135deg,#19C6F7,#37E08A)">✂</i><b>Причёски</b><span>что идёт вашему лицу + шесть укладок по схемам и видео</span><em>1 минута · попробовать</em></button>
@@ -744,14 +744,14 @@ setInterval(pgDraw, 4000);
     <button class="plan" data-plan="start" onclick="pickPlan('start')"><small>10 подборов</small><b>290 ₽</b><span>29 ₽ за подбор</span><em>навсегда ваши</em></button>
     <button class="plan on" data-plan="big" onclick="pickPlan('big')"><i class="plan-tag">выбирают чаще</i><small>30 подборов</small><b>690 ₽</b><span>23 ₽ за подбор · берут чаще всего</span><em>навсегда ваши</em></button>
     <button class="plan" data-plan="max" onclick="pickPlan('max')"><i class="plan-tag gold">−38 %</i><small>100 подборов</small><b>1 790 ₽</b><span>18 ₽ за подбор · лучшая цена</span><em>навсегда ваши</em></button>
-    <button class="plan" data-plan="unlim" onclick="pickPlan('unlim')"><i class="plan-tag">∞ примерки без счёта</i><small>безлимит на 30 дней</small><b>990 ₽</b><span>подборы и примерки без счёта · до 10 примерок в день</span><em>разово · само не продлится</em></button>
+    <button class="plan" data-plan="unlim" onclick="pickPlan('unlim')"><i class="plan-tag">∞ примерки без счёта</i><small>безлимит на 30 дней</small><b>990 ₽</b><span>до 10 примерок в день и до 150 за 30 дней · подборы без счёта</span><em>разово · само не продлится</em></button>
   </div>
   <div class="price-card" style="margin-top:14px">
     <div class="p-name" id="pName">LOOKA · 30 ПОДБОРОВ</div>
     <div class="p-price" id="pPrice">690 ₽</div>
     <div class="p-once" id="pOnce">30 подборов · остаются у вас навсегда · карта не сохраняется</div>
     <div class="p-for" id="pFor"><b>Хватит на сезон целиком.</b> <span>Осень или зима от начала до конца: будни, выходы, поездка, разбор гардероба и пересборки. Отсюда и берут чаще всего.</span></div>
-    <div class="p-refund">✓ 14 дней на возврат первой оплаты: передумали — вернём одним письмом, без выяснения причин</div>
+    <div class="p-refund">✓ 14 дней на возврат оплаты: передумали — вернём одним письмом, без выяснения причин</div>
     <div class="p-ref" id="pRef"></div>
     <div class="p-gift">🎁 Можно <b style="cursor:pointer;border-bottom:1px dotted" onclick="openPage('giftPage')">подарить</b> пакет LOOKA — именная карточка с кодом для подруги или мамы</div>
     <div class="p-same">В любом пакете открыто всё — пакеты отличаются только числом подборов:</div>
@@ -811,14 +811,14 @@ setInterval(pgDraw, 4000);
     <div class="ct-hero-l">
       <div class="eyebrow">контакты и поддержка</div>
       <h2 class="big">Мы на связи — <span class="holo">по-человечески</span></h2>
-      <p class="lead">Никаких ботов, тикетов и «ваш звонок очень важен». Пишете — и вам отвечает человек, который делает этот сервис и знает его до последней кнопки. Обычно — в течение пары часов, максимум в течение дня.</p>
+      <p class="lead">Никаких тикетов и «ваш звонок очень важен». Telegram-бот только передаёт сообщение — отвечает человек, который делает этот сервис и знает его до последней кнопки. Обычно — в течение пары часов, максимум в течение дня.</p>
       <div class="ct-status" id="ctStatus"><i></i><span></span></div>
     </div>
     <div class="ct-demo" id="ctDemo">
       <div class="ct-op">
         <div class="ct-av" data-ava><span>А</span><i></i></div>
         <div class="ct-op-i"><b>Анна</b><span>основатель LOOKA · отвечает лично</span><em id="ctOpSt"><i></i>на связи</em></div>
-        <div class="ct-op-r"><b id="ctOpT">~10–20 мин</b><span>среднее время ответа</span></div>
+        <div class="ct-op-r"><b id="ctOpT">~2 часа</b><span>обычно отвечаю днём за</span></div>
       </div>
       <div class="ct-demo-b">
         <div class="ct-topics" id="ctTopics"><button data-t="Не пришёл доступ после оплаты">доступ не пришёл</button><button data-t="Хочу вернуть деньги">возврат</button><button data-t="Что-то не работает: ">не работает</button><button data-t="Вопрос по подбору: ">по подбору</button></div>
@@ -859,7 +859,7 @@ setInterval(pgDraw, 4000);
   </div></details>
 
   <details class="faq q"><summary><span class="q-n">05</span><span class="q-t">А подписка? Её нет</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>
-    <p>Подписки в LOOKA нет совсем. Вы покупаете пакет подборов — 10, 30 или 100 — и тратите их тогда, когда они нужны. Срока у пакета нет, подборы не сгорают.</p>
+    <p>Подписки в LOOKA нет совсем. Вы покупаете пакет подборов — 5, 10, 30 или 100 — или безлимит на 30 дней и тратите их тогда, когда они нужны. Срока у пакета нет, подборы не сгорают.</p>
     <p>Ничего не продлевается само, карта нигде не сохраняется, отменять нечего. Кончились подборы — я напишу один раз; захотите, купите ещё, не захотите — ничего не произойдёт.</p>
   </div></details>
 
@@ -1156,7 +1156,7 @@ setInterval(pgDraw, 4000);
   <button class="btn ghost pg-back" onclick="closePage()">← Вернуться на главную</button>
   <div class="mk-hero"><i class="pg-spark a">✦</i><i class="pg-spark b">✦</i><i class="pg-spark c">✧</i>
     <div class="eyebrow">уход за кожей · рутина, а не полка</div>
-    <h2 class="big">Четыре средства, <span class="holo">которые реально работают</span></h2>
+    <h2 class="big">Короткая рутина, <span class="holo">которая реально работает</span></h2>
     <p class="lead">Утро и вечер под ваш тип кожи, задачи и климат: что, в каком порядке, какой актив с каким не смешивать, чего не покупать никогда — и когда это уже к врачу. Косметичка под бюджет со ссылками.</p>
   </div>
     <button class="mt-badge" onclick="openPage('methodPage')" title="откуда это знание"><i>✎</i><span>Фототип — шкала Фицпатрика, 1988. SPF и UVA — по ISO 24444 и ISO 24443. Составы — по CosIng</span><em>источники →</em></button>
@@ -1171,7 +1171,7 @@ setInterval(pgDraw, 4000);
   <div class="mk-hero"><i class="pg-spark a">✦</i><i class="pg-spark b">✦</i><i class="pg-spark c">✧</i>
     <div class="eyebrow">разбор моего образа · честно, но бережно</div>
     <h2 class="big">Что не так с этим образом — <span class="holo">и как исправить за одну вещь</span></h2>
-    <p class="lead">Сфотографируйте себя в полный рост в том, в чём собираетесь выйти. LOOKA скажет, что работает, что портит, какую одну вещь заменить — и как выглядеть на 20 000 ₽ дороже за тот же бюджет.</p>
+    <p class="lead">Сфотографируйте себя в полный рост в том, в чём собираетесь выйти. LOOKA скажет, что работает, что портит, какую одну вещь заменить — и как выглядеть на 30 000 ₽ дороже за тот же бюджет.</p>
   </div>
   <div id="lcBox"></div>
 </section>
@@ -1180,7 +1180,7 @@ setInterval(pgDraw, 4000);
   <button class="btn ghost pg-back" onclick="closePage()">← Вернуться на главную</button>
   <div class="mk-hero"><i class="pg-spark a">✦</i><i class="pg-spark b">✦</i><i class="pg-spark c">✧</i>
     <div class="eyebrow">выглядеть дорого · при любом бюджете</div>
-    <h2 class="big">Дорого за копейки — <span class="holo">10 приёмов под вас и 5 вещей до 3 000 ₽</span></h2>
+    <h2 class="big">Дорого за копейки — <span class="holo">10 приёмов под вас и 5 вещей в вашем бюджете</span></h2>
     <p class="lead">«Дорого» — это не цена, а сочетание: ткань, посадка, цвет, обувь и одна деталь. Ответьте на четыре вопроса — получите личные правила и конкретные вещи, которые превращают масс-маркет в «где ты это купила?».</p>
   </div>
   <div id="rcBox"></div>
@@ -1569,7 +1569,7 @@ setInterval(pgDraw, 4000);
   <div class="mk-hero"><i class="pg-spark a">✦</i><i class="pg-spark b">✦</i><i class="pg-spark c">✧</i>
     <div class="eyebrow">долгая красота · план на годы</div>
     <h2 class="big">Сохранить себя — <span class="holo">это навык, а не удача</span></h2>
-    <p class="lead">Восемь ответов — и личный план: утро, вечер, неделя, месяц и привычки, которые влияют на внешность сильнее любого крема. Только то, что имеет доказанную эффективность, плюс честный список мифов, на которые уходят деньги. Без процедур, инъекций и пластики.</p>
+    <p class="lead">14 коротких вопросов, 2 минуты — и личный план: утро, вечер, неделя, месяц и привычки, которые влияют на внешность сильнее любого крема. Только то, что имеет доказанную эффективность, плюс честный список мифов, на которые уходят деньги. Без процедур, инъекций и пластики.</p>
   </div>
   <div class="bt-form look mk-form"><div id="glForm"></div></div>
   <div class="looks" id="glOut"></div>
@@ -1581,7 +1581,7 @@ setInterval(pgDraw, 4000);
   <div class="mk-hero"><i class="pg-spark a">✦</i><i class="pg-spark b">✦</i><i class="pg-spark c">✧</i>
     <div class="eyebrow">стиль-днк · ваш вкус, а не «стиль вообще»</div>
     <h2 class="big">ИИ не знает, что вы носите. <span class="holo">Расскажите — один раз</span></h2>
-    <p class="lead">Y2K или old money, оверсайз или по фигуре, каблуки или никогда, какой вы человек и что вас раздражает в одежде. Девять блоков — эстетики, посадки, характер, цвета, «никогда», калибровка на образах, досье, личность и красота — только выбор ответов, ничего писать не нужно. И каждый подбор, примерка и разбор в LOOKA начинают говорить именно с вами. Всё сохраняется по ходу.</p>
+    <p class="lead">Y2K или old money, оверсайз или по фигуре, каблуки или никогда, какой вы человек и что вас раздражает в одежде. Десять блоков — эстетики, посадки, характер, цвета, «никогда», калибровка на образах, досье, личность и красота — только выбор ответов, ничего писать не нужно. И каждый подбор, примерка и разбор в LOOKA начинают говорить именно с вами. Всё сохраняется по ходу.</p>
   </div>
   <div id="dnaBox"></div>
   <div id="brdStyle"></div>
@@ -1605,7 +1605,7 @@ setInterval(pgDraw, 4000);
     <div class="docs-body" id="docsBody">
       <article class="doc on" id="doc-offer">
         <div class="doc-head"><h3>Публичная оферта</h3><span>редакция от 30 ноября 2026 · вступает в силу с момента публикации</span></div>
-        <div class="doc-tl"><b>Главное за 30 секунд</b><ul><li>Вы выбираете пакет — 5, 10, 30 или 100 подборов — и платите один раз. Подборы остаются у вас навсегда и не сгорают; ничего не продлевается само, карта не сохраняется.</li><li>Оплата = согласие с этими условиями (это и называется акцепт оферты).</li><li>Вернуть деньги можно в течение 14 дней без объяснения причин.</li><li>LOOKA даёт рекомендации; покупаете вещи вы сами у маркетплейсов — с ними у вас отдельные отношения.</li></ul></div>
+        <div class="doc-tl"><b>Главное за 30 секунд</b><ul><li>Вы выбираете пакет — 5, 10, 30 или 100 подборов — или безлимит на 30 дней и платите один раз. Подборы остаются у вас навсегда и не сгорают; ничего не продлевается само, карта не сохраняется.</li><li>Оплата = согласие с этими условиями (это и называется акцепт оферты).</li><li>Вернуть деньги можно в течение 14 дней без объяснения причин.</li><li>LOOKA даёт рекомендации; покупаете вещи вы сами у маркетплейсов — с ними у вас отдельные отношения.</li></ul></div>
         <h4>1. Термины</h4>
         <p><b>Исполнитель</b> — Бредихина Анна Викторовна, плательщик налога на профессиональный доход (самозанятый), ИНН 773178276864. <b>Сервис</b> — сайт LOOKA и его функции: подбор образов, Бьюти-скан, Помощники, Консилиум. <b>Пользователь</b> — дееспособное физическое лицо, принявшее условия оферты. <b>Доступ</b> — право использовать все функции Сервиса без ограничения количества подборов.</p>
         <h4>2. Предмет</h4>
@@ -1617,7 +1617,7 @@ setInterval(pgDraw, 4000);
         <h4>4. Стоимость и оплата</h4>
         <p>4.1. Доступ приобретается разовыми пакетами подборов: 149 рублей за 5 подборов, 290 рублей за 10 подборов, 690 рублей за 30 подборов, 1 790 рублей за 100 подборов. Также доступен разовый пропуск «Безлимит на 30 дней» стоимостью 990 рублей: в течение 30 календарных дней с момента оплаты подборы образов и генерации изображений (примерки) предоставляются без списания с пакета в пределах разумного использования — не более 10 генераций изображений в сутки и не более 150 за 30 дней, не более 60 подборов в сутки; ограничения защищают сервис от автоматизированного использования. Повторная оплата до окончания срока продлевает пропуск на 30 дней. Ранее купленные подборы во время действия пропуска не расходуются. Подписка и автоматическое продление не применяются; данные банковской карты не сохраняются. Оплаченные подборы сроком не ограничены. НДС не облагается (Исполнитель применяет специальный налоговый режим «Налог на профессиональный доход»).</p>
         <p>4.2. Оплата производится банковской картой или через Систему быстрых платежей на защищённой странице платёжного сервиса Robokassa (robokassa.com), на которую Пользователь переходит из Сервиса. Данные банковской карты вводятся на стороне Robokassa; Исполнитель их не получает и не хранит.</p>
-        <p>4.3. После успешной оплаты подборы зачисляются на аккаунт Пользователя автоматически. Электронный чек, сформированный в приложении «Мой налог», направляется на адрес электронной почты Пользователя. Доступ действует бессрочно.</p>
+        <p>4.3. После успешной оплаты подборы зачисляются на аккаунт Пользователя автоматически. Электронный чек, сформированный в приложении «Мой налог», направляется на адрес электронной почты Пользователя. Доступ к пакету подборов действует бессрочно; безлимит — 30 дней с момента оплаты.</p>
         <p>4.4. Если оплатить онлайн не удаётся, Пользователь может оставить заявку, и Исполнитель направит ссылку на оплату через Robokassa.</p>
         <h4>5. Права и обязанности</h4>
         <p>5.1. Исполнитель обязуется: предоставить Доступ в течение одного рабочего дня после оплаты; поддерживать работоспособность Сервиса; отвечать на обращения Пользователя в течение одного рабочего дня; не передавать данные Пользователя третьим лицам, кроме случаев, предусмотренных законом.</p>
@@ -1690,7 +1690,7 @@ setInterval(pgDraw, 4000);
       <article class="doc" id="doc-consent">
         <div class="doc-head"><h3>Согласие на обработку персональных данных</h3><span>предоставляется при отправке заявки и оплате</span></div>
         <div class="doc-tl"><b>Главное за 30 секунд</b><ul><li>Отправляя заявку, вы разрешаете использовать имя и контакт только для связи по этой заявке и активации доступа.</li><li>Согласие можно отозвать одним письмом.</li></ul></div>
-        <p>Я, действуя свободно, своей волей и в своём интересе, даю согласие Бредихина Анна Викторовна (ИНН 773178276864) на обработку моих персональных данных — имени и контактных данных (номера телефона или идентификатора мессенджера), — с целью связи по моей заявке на предоставление доступа к сервису LOOKA, направления ссылки на оплату, чека и кода активации, а также для учёта расчётов.</p>
+        <p>Я, действуя свободно, своей волей и в своём интересе, даю согласие Бредихиной Анне Викторовне (ИНН 773178276864) на обработку моих персональных данных — имени и контактных данных (номера телефона или идентификатора мессенджера), — с целью связи по моей заявке на предоставление доступа к сервису LOOKA, направления ссылки на оплату, чека и кода активации, а также для учёта расчётов.</p>
         <p>Согласие распространяется на следующие действия: сбор, запись, систематизацию, хранение, уточнение, использование, удаление. Обработка осуществляется без передачи третьим лицам, за исключением платёжного сервиса Robokassa для проведения оплаты и направления чека.</p>
         <p>Согласие действует до достижения целей обработки либо до его отзыва. Я вправе отозвать согласие, направив сообщение на электронную почту оператора; в этом случае данные уничтожаются в течение 10 дней, за исключением данных, хранение которых обязательно по закону о бухгалтерском и налоговом учёте.</p>
         <p>С Политикой конфиденциальности ознакомлен(а).</p>
@@ -1765,8 +1765,8 @@ setInterval(pgDraw, 4000);
   <h2 class="big">Документы <span class="holo">и гарантии</span></h2>
   <details class="faq q"><summary><span class="q-n">01</span><span class="q-t">Публичная оферта</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Полный текст оферты — в разделе «Документы». Ключевые условия: оплата разовая, пакетами подборов — 5 подборов 149 ₽, 10 подборов 290 ₽, 30 подборов 690 ₽, 100 подборов 1 790 ₽; безлимит на 30 дней — 990 ₽ (до 10 примерок в сутки); подписки нет, автопродления нет, карта не сохраняется; купленные подборы не сгорают; доступ открывается сразу после оплаты.</div></details>
   <details class="faq q"><summary><span class="q-n">02</span><span class="q-t">Политика конфиденциальности</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Данные анкеты используются только для подбора и не передаются третьим лицам. Загруженное фото не сохраняется на серверах — оно участвует только в момент подбора. Мы не запрашиваем данные карт: оплату обрабатывает защищённый платёжный сервис.</div></details>
-  <details class="faq q"><summary><span class="q-n">03</span><span class="q-t">Реквизиты продавца</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>Исполнитель — Бредихина Анна Викторовна, плательщик налога на профессиональный доход (самозанятая), ИНН 773178276864.
-        Связь и претензии: looka.style@mail.ru, Telegram @looka_style_bot. Отвечаем в течение 3 рабочих дней.</div></details>
+  <details class="faq q"><summary><span class="q-n">03</span><span class="q-t">Реквизиты продавца</span><span class="q-x"><svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5"/></svg></span></summary><div>LOOKA работает официально: исполнитель — самозанятая, чек из «Мой налог» приходит на почту после каждой оплаты. Полные реквизиты — в разделе <a href="#docsPage" onclick="event.preventDefault();openPage('docsPage')">«Документы»</a>.
+        Связь и претензии: looka.style@mail.ru, Telegram @looka_style_bot. Обычно отвечаем в течение пары часов; официальные претензии рассматриваем до 3 рабочих дней.</div></details>
   <div class="contact-band" id="contacts">
     <b>Связаться с нами</b>
     <p>Вопросы, возврат, ранний доступ за отзыв — напишите, отвечаем в течение дня.</p>
@@ -1890,7 +1890,7 @@ setInterval(pgDraw, 4000);
 <script defer src="js/compat.js?v=32c38d51"></script>
 <script defer src="js/content-extra.js?v=005ece01"></script>
 <script defer src="js/courses-life.js?v=3cfc5acb"></script>
-<script defer src="js/app-01.js?v=c5cd0110"></script>
+<script defer src="js/app-01.js?v=42a7f745"></script>
 
 
 
@@ -2750,7 +2750,7 @@ footer .f-grid > div:first-child{padding-right:30px;border-right:1px solid rgba(
   .dd-mobile{left:12px!important;right:12px!important;width:auto!important;max-width:none!important}
 }
 </style>
-<script defer src="js/app-02.js?v=c43bf7b8"></script>
+<script defer src="js/app-02.js?v=1d2acb65"></script>
 <script defer src="js/app-03.js?v=bd7a705a"></script>
 <script defer src="js/app-04.js?v=5cbdd1c4"></script>
 <script defer src="js/app-05.js?v=2da37de4"></script>
@@ -4251,13 +4251,13 @@ footer .f-grid > div:first-child{padding-right:30px;border-right:1px solid rgba(
 </style>
 <script defer src="js/app-09.js?v=4d8a5ca5"></script>
 
-<script defer src="js/app-10.js?v=b69e2870"></script>
+<script defer src="js/app-10.js?v=a40df1a1"></script>
 
-<script defer src="js/app-11.js?v=68a5320a"></script>
+<script defer src="js/app-11.js?v=a8f42428"></script>
 <script defer src="js/app-12.js?v=198489b3"></script>
 <script defer src="js/app-13.js?v=7f07506c"></script>
 <script defer src="js/game.js?v=241e5fbc"></script>
-<script defer src="js/pro-try.js?v=8a69dd98"></script>
+<script defer src="js/pro-try.js?v=24e488a5"></script>
 <script defer src="js/site-meta.js?v=a8bc5060"></script>
 </body>
 </html>

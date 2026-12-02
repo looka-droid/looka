@@ -89,9 +89,10 @@ const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
       if(j && j.unlimUntil) lkSetSession({ unlimUntil: j.unlimUntil });
       /* бесплатная попытка: спросим, понравилось ли — если нет, её можно вернуть (pro-try.js) */
       if(j && j.freeRid && window.lkFreeAsk) setTimeout(() => lkFreeAsk(j.freeRid, j.freeKind), 2600);
-      if(r.status === 402 && j && j.need === 'pay' && window.openPay && window.pickPlan){
+      /* у фотосессии свой блок с пакетами под кадрами — второе окно поверх не открываем */
+      if(r.status === 402 && j && j.need === 'pay' && window.openPay && window.pickPlan && !document.querySelector('#shootPage.active-page')){
         clearTimeout(window.__payOfferT);
-        window.__payOfferT = setTimeout(() => { if(!document.querySelector('#payOv.on')){ pickPlan('unlim'); openPay(); } }, 1400);
+        window.__payOfferT = setTimeout(() => { if(!document.querySelector('#payOv.on')){ window.__payWhy = 'Бесплатные попытки закончились'; openPay(); } }, 1400);
       }
     }catch(e){}
     return r;
@@ -114,7 +115,7 @@ window.quotaLine = ()=>{
   if(u) return 'безлимит до ' + ddmm(u) + (a && a.unlim ? ' · сегодня ещё ' + a.left : '');
   if(a && Date.now() - a.at < 6e5) return 'осталось подборов: ' + a.left;
   try{ const s = JSON.parse(localStorage.getItem('looka_session')||'{}')||{}; if(typeof s.bal === 'number') return 'подборов на счету: ' + s.bal; }catch(e){}
-  return 'примерка списывает один подбор';
+  return 'один результат — один подбор';
 };
 
 /* единая точка вызова ИИ: сервер → Gemini напрямую → Anthropic (только внутри Claude) */
@@ -210,6 +211,24 @@ window.lkCleanVal = lkCleanVal;
 window.errPlain = e=>String(window.humanErr ? humanErr(e) : ((e && e.message) || e || 'Что-то пошло не так.'));
 window.errTxt = e=>String(window.humanErr ? humanErr(e) : ((e && e.message) || e || 'Что-то пошло не так.'))
   .replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* «Не получилось: …» без повтора, если текст ошибки сам начинается с «Не получилось» */
+window.failTxt = e=>{ const m = errPlain(e); return /^не получилось/i.test(m) ? m : 'Не получилось: ' + m.charAt(0).toLowerCase() + m.slice(1); };
+/* ошибка ИИ-раздела с выходом: закончились попытки → пакеты и вход; иначе — «ещё раз» */
+window.aiErrBox = (e, retry, hint)=>{
+  const raw = String((e && e.message) || e || ''), t = errPlain(e);
+  const authed = !!(window.srvQuota && srvQuota());
+  const pay = /бесплатн|закончил|пакет|оплат|402|подбор/i.test(raw + ' ' + t);
+  const auth = /нужен вход|войти|войдите|401/i.test(raw + ' ' + t);
+  const esc = x => String(x).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c]);
+  let btns = '';
+  if(pay || auth){
+    if(!authed) btns += '<button class="btn primary" onclick="openAuth()">Войти — первая попытка бесплатно</button>';
+    btns += '<button class="btn ' + (authed ? 'primary' : 'ghost') + '" onclick="openPay()">Пакеты от 149 ₽</button>';
+  } else if(retry) btns = '<button class="btn primary" onclick="' + retry + '">Попробовать ещё раз</button>';
+  return '<div class="wt-err ai-err"><b>' + (pay ? 'Бесплатные попытки закончились' : auth ? 'Нужно войти' : 'Не получилось') + '</b><p>'
+    + esc(pay ? 'Чтобы продолжить, войдите в аккаунт или возьмите пакет подборов — они не сгорают, подписки нет.' : t)
+    + (!pay && !auth && hint ? ' ' + esc(hint) : '') + '</p>' + (btns ? '<div class="to-row">' + btns + '</div>' : '') + '</div>';
+};
 window.lkEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Куда реально уходят клиентки: считаем магазин и раздел, без имени вещи и без пользователя.
    Нужно, чтобы решать про бренды и площадки по поведению, а не по комментариям под видео. */
@@ -337,7 +356,6 @@ let step = 0; let lastTitles = [];
 /* ВАЖНО: счётчик обязан переживать перезагрузку, иначе F5 обнуляет лимит
    и бесплатных подборов становится бесконечно много. */
 let freeLeft = (function(){ try{
-  if(localStorage.getItem('looka_owner') || localStorage.getItem('looka_access')) return 9999;
   const v = parseInt(localStorage.getItem('looka_free'), 10);
   return (isFinite(v) && v >= 0 && v <= 5) ? v : 5;
 }catch(e){ return 5; } })();
@@ -393,7 +411,10 @@ function stopLoader(){
   const steps = document.getElementById('ldSteps');
   if(steps) [...steps.children].forEach(li=>li.className='done');
 }
-function updFree(){ saveFree(); const el = document.getElementById('freeCnt'); if(!el) return; if(freeLeft>100){ el.innerHTML = (window.lkAccessLine ? lkAccessLine() : '') || 'ДОСТУП ОТКРЫТ ✓'; return; } el.innerHTML = (freeLeft>0 ? 'БЕСПЛАТНЫХ ПОДБОРОВ ОСТАЛОСЬ: '+freeLeft+' ИЗ 5' : 'БЕСПЛАТНЫЙ ЛИМИТ ИСЧЕРПАН') + '<span class="has-code" onclick="openPay();payTab(1)">есть код?</span>'; }
+function updFree(){ saveFree(); const el = document.getElementById('freeCnt'); if(!el) return;
+  /* вошла в аккаунт — считает сервер: показываем баланс или безлимит, а не местный счётчик */
+  if(window.srvQuota && srvQuota()){ el.innerHTML = (lkAccessLine() || 'ПОДБОРОВ НА СЧЕТУ: 0') + '<span class="has-code" onclick="openPay()">пополнить</span>'; return; }
+  if(freeLeft>100){ el.innerHTML = (window.lkAccessLine ? lkAccessLine() : '') || 'ДОСТУП ОТКРЫТ ✓'; return; } el.innerHTML = (freeLeft>0 ? 'БЕСПЛАТНЫХ ПОДБОРОВ ОСТАЛОСЬ: '+freeLeft+' ИЗ 5' : 'БЕСПЛАТНЫЙ ЛИМИТ ИСЧЕРПАН') + '<span class="has-code" onclick="openPay();payTab(1)">есть код?</span>'; }
 /* Предложение показывается там, где человек только что увидел результат и доволен им,
    а не стеной на входе. Он платит за то, что уже видел, — это и есть вся «хитрость». */
 function offerAfterLook(){
@@ -1789,7 +1810,7 @@ window.statFacts = ()=>{
   try{ set('tool', live); }catch(e){}
   /* числа в тексте страниц: <span data-cnt="sect|free|tool|lesson" data-w="форма1|форма2|форма5"> */
   try{
-    let all=0, free=0; if(typeof GROUPS!=='undefined') GROUPS.forEach(g=>g.items.forEach(it=>{ all++; if(it[4]!=='PRO' && it[4]!=='подбор') free++; }));
+    let all=0, free=0; if(window.LK_GROUPS) LK_GROUPS.forEach(g=>g.items.forEach(it=>{ all++; if(it[4]!=='PRO' && it[4]!=='подбор') free++; }));
     const N = { sect:all, free:free, tool:live, lesson:window.CR_LESSONS||0 };
     const word = (n, f)=>{ const w=f.split('|'), a=n%10, b=n%100; return (a===1&&b!==11)?w[0]:(a>=2&&a<=4&&(b<10||b>=20))?w[1]:w[2]; };
     document.querySelectorAll('[data-cnt]').forEach(e=>{ const n=N[e.dataset.cnt]; if(!(n>0)) return;
@@ -1802,7 +1823,7 @@ window.statFacts = ()=>{
       const oc = (e.getAttribute('onclick') || e.getAttribute('href') || '').trim(); if(oc) t.add(oc); });
     document.querySelectorAll('header .topnav > a').forEach(e=>{
       const oc = (e.getAttribute('onclick') || e.getAttribute('href') || '').trim(); if(oc) t.add(oc); });
-    if(t.size > 4 && typeof GROUPS==='undefined') set('sect', t.size);
+    if(t.size > 4 && !window.LK_GROUPS) set('sect', t.size);
   }catch(e){}
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ()=>statFacts());
@@ -3283,7 +3304,6 @@ window.openTool = key=>{
 })();
 
 /* ================= ОПЛАТА: заявка → ссылка → код ================= */
-const ACCESS_HASHES = ["abf3706d63025259f74b779b7feb12e654207e6b596d868101e8e422039abdc0", "5a510cd4b0c9e0da3d063b8d0bfbdd382f07f89f61ffb78a6f6cbf618cea0889", "b41bcda096e92906b6a8dc642329a6eefa28e2b573cff079b61e70bab0c5ec60", "db5edeb2edeb8cd63945daca6d51acb2635a8e979c01560d2d5118667163301e", "ead39ad9012c1427ff6b571033296aadae7447046acbd3c836863f4b71b337de", "80b3c1cf20287375f9db146e98210b904ba966b270050d666fbbbfd90ee161e4", "348b8a0556b418d2e70080903030104e235e409da2069b9da55b6be81fa183e5", "264496dad76bd5a182349988da3ff3d535fb3f0b33efef8e66f4a810cdea65f7", "89ac3f484b53d599f255f98bb7d0adbfa7e61e92d33757adc83e9dedb28f5d0b", "511dab7ebdbbdea6a8f954638ef30865489a72ff0e744c650bb63aa9b11e19b0", "04f9e2a8b50150d7ce6ae7a75c6af539358e19dca5fc07952fee0cc81f55731a", "7ae012fdc491932986bb62394b9a441847069b71e5b05189ff2e8c8934277fe2", "df60b9ca5b9f4fa0c03a62ad23c4844265ed09fdd58bc0d41dab4c51c422488a", "001c2c8949ae3de6e7ba2b0058c6c90a24fcc9c610aff4d56bd99eec58117991", "627be560a189a727b60d0054664ac20294fc97a904a2b92af66fa1bbb3748bb3", "ec36779fec92e762dd5317e670c937349e5e508096c52a2ae46c55f4143506de", "5e8c6c9a1ef00fc4717c0d251bdc5ca946acb8d41a0784c37bf4b2faeba52f6c", "3daf4c055e749283b86ad258d2be6614dceba550f02c8732a24ac88b28933d24", "3bb48cce4a94d437c41d10d6db83e1ed9dc24644c59d3bdbbb98751a517f6444", "a2b215c4ed362a0b769433396a0cfb5ffe4a40506cb046665d54b43e28e9f656", "92c800117d11a9b4b039d6b6a75771b5b07b4e5f59a1e52318fb60bcd0a34ffa", "7872961c4658a56e4fe2e38edc734f2b094351b2f298a2e4788e0cbb59ae5290", "67c8e8a968d004ec6bef43d9dfedcb8c225f251535e3c3c3744e0bb8858f1435", "3af3f4ac97cd186c5e0bd7990551bf60fd42d32c7fdd0761f3e97b1cfd16ecf5", "3cd60fa5ae57b51614891a35c94aa4a14c5cd685cd094614f4debd030595940f", "bd3f6816369ecc0950f81ce18c23b137c57f5b60aa3fa67ddb6d9adb91d590ed", "836efe29b75170d7c6c90d0ec5472de86ebe2ba5807e5c9840169eb6e839bc5d", "b7d1ca3e570848429f07e5bf3261a601ae9741d1ffc40507a563a08871a5113b", "068499c9e1c74f65d7b36b42bdc8f3ad1082f9b862e1a5796b70b172b0349c70", "b1a62f9b1e93614fa6a16833f64f4a8467963760d576d50f124dd32a17b8de42"];
 const PAY_TG = 'looka_style_bot', PAY_MAIL = 'looka.style@mail.ru';
 /* Россия — онлайн-оплата через Robokassa; другие страны и запасной путь — заявка, в ответ присылаем ссылку на оплату */
 window.copyTxt = t=>{ try{ navigator.clipboard.writeText(t.replace(/\s/g,'')); myToast('Скопировано'); }catch(e){ myToast(t); } };
@@ -3301,11 +3321,12 @@ window.payDraw = ()=>{
   const G=(PAY_GEO.find(x=>x[0]===k)||PAY_GEO[0]);
   const order=['plan','geo','pay','req'], idx=order.indexOf(st);
   const bar=document.getElementById('pwBar'); if(bar) bar.style.width=(st==='code'?100:((idx+1)/4*100))+'%';
-  const nm=document.getElementById('payPlanName'); if(nm) nm.textContent = st==='code'?'АКТИВАЦИЯ КОДА':(P.n+' · '+P.p);
+  const nm=document.getElementById('payPlanName'); if(nm) nm.textContent = st==='code'?'АКТИВАЦИЯ КОДА':(P.n+' · '+String(P.p).replace(' ₽',' ₽'));
   const cl=document.getElementById('pwCodeLink'); if(cl) cl.style.display = st==='code'?'none':'';
   const back = t=>`<button class="pw-back" onclick="payStep('${t}')">←</button>`;
   if(st==='plan'){
-    b.innerHTML=`<div class="pw-h"><b>Сколько подборов?</b><span>подписки нет · ничего не продлевается само</span></div>
+    const unlNow = window.lkUnlimUntil ? lkUnlimUntil() : 0; const why = window.__payWhy || ''; window.__payWhy = '';
+    b.innerHTML=`${why ? `<div class="pw-why">${why} — выберите пакет, чтобы продолжить</div>` : ''}<div class="pw-h"><b>Сколько подборов?</b><span>${unlNow ? 'у вас безлимит до ' + new Date(unlNow).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) + ' · пакеты пригодятся после' : 'подписки нет · ничего не продлевается само'}</span></div>
       <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" data-plan="${kk}" onclick="pickPlan('${kk}');payStep('geo')"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT||{})[kk]||''}</span></button>`).join('')}</div>
       <div class="pw-tip">Подборы не сгорают. Кончились — купите ещё, когда понадобится.</div>`;
   }
@@ -3316,10 +3337,18 @@ window.payDraw = ()=>{
   if(st==='pay'){
     /* Если приём оплаты в воркере ещё не настроен, кнопка спрячется после первого нажатия
        и останется заявка: в ответ присылаем ссылку на оплату. */
+    let ss = {}; try{ ss = JSON.parse(localStorage.getItem('looka_session')||'{}')||{}; }catch(e){}
+    if(!ss.token){
+      b.innerHTML=`${back('geo')}<div class="pw-h"><b>Сначала вход — 20 секунд</b><span>подборы зачисляются на ваш аккаунт: так они не потеряются при смене телефона</span></div>
+        <button class="btn primary pw-next" onclick="window.__payResume=true;closePay();openAuth('Войдите — и сразу вернёмся к оплате ${P.p}')">Войти и оплатить · ${P.p}</button>
+        <div class="pw-tip">Почта, Telegram, Google или ВКонтакте. После входа окно оплаты откроется само — выбор пакета сохранится.</div>`;
+      return;
+    }
     b.innerHTML=`${back('geo')}<div class="pw-h"><b>Оплата ${P.p}</b><span>${G[2]}</span></div>
-      <button class="btn primary pw-next" id="payOnlineBtn" style="margin:0 0 12px" onclick="payOnline()">Оплатить картой или СБП · ${P.p}</button>
+      <button class="btn primary pw-next" id="payOnlineBtn" data-label="Оплатить картой или СБП · ${P.p}" style="margin:0 0 12px" onclick="payOnline()">Оплатить картой или СБП · ${P.p}</button>
       <div class="pay-msg" id="payOnMsg"></div>
-      <div class="pw-tip">Оплату принимает Robokassa — данные карты вводятся на её странице, мы их не видим. Чек из «Мой налог» придёт на почту.</div>
+      <ul class="pw-facts"><li>Зачислится на аккаунт ${String(ss.email||'').replace(/[<>&"]/g,'')||'вашего входа'} сразу после оплаты</li><li>Передумали — вернём деньги в течение 14 дней, причина не нужна</li><li>Подписки нет: ничего не продлевается и не списывается само</li></ul>
+      <div class="pw-tip">Оплату принимает Robokassa — данные карты вводятся на её странице, мы их не видим. Чек из «Мой налог» придёт на почту. Оплачивая, вы принимаете <a href="#" onclick="event.preventDefault();openDocFromModal('offer')" style="color:inherit;text-decoration:underline">оферту</a>.</div>
       <button class="btn ghost pw-next" onclick="payStep('req')">Не получается оплатить — напишите нам</button>`;
   }
   if(st==='req'){
@@ -3354,9 +3383,9 @@ window.payOnline = async ()=>{
   if(btn){ btn.disabled = true; btn.textContent = 'Готовлю оплату…'; }
   try{
     const tok = (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token;
-    if(!tok){ say('Сначала войдите в аккаунт — подборы зачисляются на него.');
-      if(btn){ btn.disabled=false; btn.textContent='Оплатить картой'; }
-      if(window.openAuth) setTimeout(openAuth, 600); return; }
+    const reset = ()=>{ if(btn){ btn.disabled=false; btn.textContent = btn.getAttribute('data-label') || 'Оплатить картой или СБП'; } };
+    if(!tok){ say('Сначала войдите в аккаунт — подборы зачисляются на него.'); reset();
+      window.__payResume = true; if(window.openAuth) setTimeout(()=>{ closePay(); openAuth('Войдите — и сразу вернёмся к оплате'); }, 600); return; }
     const r = await fetch(PAY_API()+'/pay/create', { method:'POST',
       headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+tok },
       body: JSON.stringify({ plan }) });
@@ -3364,16 +3393,16 @@ window.payOnline = async ()=>{
     if(r.status === 503){
       /* оплата ещё не подключена — не морочим голову, оставляем перевод */
       if(btn) btn.style.display='none';
-      say('Онлайн-оплата пока недоступна — переведите по реквизитам ниже.');
+      say('Онлайн-оплата сейчас недоступна. Оставьте контакт — пришлём ссылку на оплату в течение дня.');
+      setTimeout(()=>{ if(window.payStep) payStep('req'); }, 1800);
       return;
     }
-    if(!r.ok || !j.url){ say(j.error || 'Не получилось создать платёж — попробуйте перевод ниже.');
-      if(btn){ btn.disabled=false; btn.textContent='Оплатить картой'; } return; }
+    if(!r.ok || !j.url){ say((j.error ? j.error.charAt(0).toUpperCase()+j.error.slice(1)+'. ' : 'Не получилось создать платёж. ') + 'Попробуйте ещё раз или нажмите «Напишите нам» — пришлём ссылку.'); reset(); return; }
     try{ localStorage.setItem('looka_ykid', j.id); }catch(e){}
     location.href = j.url;
   }catch(e){
-    say('Нет связи с сервером — попробуйте перевод ниже.');
-    if(btn){ btn.disabled=false; btn.textContent='Оплатить картой'; }
+    say('Нет связи с сервером — проверьте интернет и попробуйте ещё раз.');
+    if(btn){ btn.disabled=false; btn.textContent = btn.getAttribute('data-label') || 'Оплатить картой или СБП'; }
   }
 };
 
@@ -3436,19 +3465,28 @@ window.sendPay = (how, btn)=>{
 };
 async function sha256(s){ const b = new TextEncoder().encode(s); const h = await crypto.subtle.digest('SHA-256', b); return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 function unlockAccess(){ freeLeft = 9999;
-  try{ localStorage.setItem('looka_access','1'); localStorage.removeItem('looka_free'); }catch(e){}
+  try{ localStorage.removeItem('looka_free'); }catch(e){}
   updFree(); }
 window.checkCode = async ()=>{
   const inp = document.getElementById('payCode'), msg = document.getElementById('payMsg');
   const code = inp.value.trim().toUpperCase().replace(/\s/g,'');
   if(!code){ msg.className='pay-msg err'; msg.textContent='Введите код'; return; }
+  let tok = ''; try{ tok = (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token || ''; }catch(e){}
+  if(!tok){ msg.className='pay-msg err'; msg.textContent='Код привязывается к аккаунту — сначала войдите.';
+    if(window.openAuth) setTimeout(()=>openAuth('Войдите, чтобы активировать код'), 700); return; }
+  msg.className='pay-msg'; msg.textContent='Проверяем…';
   try{
-    const h = await sha256(code);
-    if(ACCESS_HASHES.includes(h)){ unlockAccess(); msg.className='pay-msg ok'; msg.textContent='Доступ активирован ✓ Лимит снят, пользуйтесь без ограничений.'; setTimeout(closePay, 1800); }
-    else { msg.className='pay-msg err'; msg.textContent='Код не подошёл. Проверьте символы или напишите нам.'; }
-  }catch(e){ msg.className='pay-msg err'; msg.textContent='Проверка кода доступна только по HTTPS-адресу сайта.'; }
+    const r = await fetch(String(LOOKA_API).replace(/\/$/,'') + '/auth/redeem', { method:'POST',
+      headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+tok }, body: JSON.stringify({ code }) });
+    const j = await r.json().catch(()=>({}));
+    if(r.ok && j.ok){
+      if(j.access && window.lkSetSession) lkSetSession({ paid: !!j.access.paid, bal: j.access.bal, unlimUntil: j.access.unlimUntil || 0 });
+      unlockAccess(); msg.className='pay-msg ok'; msg.textContent='Код активирован ✓ Доступ добавлен к вашему аккаунту.';
+      if(window.authState) try{ authState(); }catch(e){}
+    } else { msg.className='pay-msg err'; msg.textContent = (j.error ? j.error.charAt(0).toUpperCase()+j.error.slice(1) : 'Код не подошёл') + '. Если уверены в коде — напишите нам.'; }
+  }catch(e){ msg.className='pay-msg err'; msg.textContent='Нет связи с сервером — попробуйте через минуту.'; }
 };
-try{ if(localStorage.getItem('looka_access')==='1') unlockAccess(); }catch(e){}
+
 
 /* ================= БЫСТРЫЙ ПРОФИЛЬ (попап для помощников) ================= */
 let profAfter = null;
@@ -3462,6 +3500,7 @@ window.renderProfile = ()=>{
     return '<button class="chip'+(S[k]===v?' on':'')+'" onclick="profPick(\''+k+'\',\''+v+'\')">'+dot+v+'</button>'; }).join('')+'</div></div>';
   let h = '';
   {
+    h += row('gender','Для кого подбор', ['Женщина','Мужчина']);   /* без пола «Сохранить» не включалась никогда */
     h += row('figure','Тип фигуры', male?FIG_M:FIG_F);
     h += row('hair','Цвет волос', HAIR, true) + row('eyes','Цвет глаз', EYES, true) + row('skin','Тон кожи', SKIN, true);
     h += row('clothSize','Размер одежды (RU)', male?SIZES_M:SIZES_F) + row('shoeSize','Размер обуви', male?SHOES_M:SHOES_F);
@@ -4716,7 +4755,7 @@ window.runTryOn = async fresh=>{
     renderTryOn(`data:${mime};base64,${img}`);
   }catch(e){
     T.busy = false; renderTryOn();
-    if(window.myToast) myToast('Не получилось: ' + errPlain(e));
+    if(window.myToast) myToast(failTxt(e));
   }
 };
 })();
@@ -5108,7 +5147,7 @@ function renderColor(){
       <div class="cs-next">
         <button onclick="openMakeup()"><b>Макияж-гид</b><span>оттенки теней уже согласованы с палитрой</span></button>
         <button onclick="openHair()"><b>Волосы</b><span>окрашивание в вашей температуре</span></button>
-        <button onclick="openCapsule()"><b>Капсула сезона</b><span>12 вещей только из ваших цветов</span></button>
+        <button onclick="openCapsule()"><b>Капсула сезона</b><span>14 вещей только из ваших цветов</span></button>
         <button onclick="openPage('passPage')"><b>Стиль-паспорт</b><span>палитра ляжет в PDF</span></button>
       </div>
     </div></div>`;
@@ -5209,13 +5248,15 @@ function build(){
   // вечер
   pm.push(['Двойное очищение', (kb?'Основа K-beauty: ':'')+'сначала гидрофильное масло или бальзам (снимает SPF и макияж), затем '+(kb?'мягкая пенка':'ваш обычный гель')+'. Без этого активы ложатся на слой крема.', 'очищение']);
   if(kb) pm.push(['Тонер + эссенция', 'Тонер ладонями, затем эссенция (ферментированная или с муцином/центеллой) — увлажнение до активов усиливает их и снижает раздражение.', 'эссенция']);
-  if(has('Высыпания')) pm.push(['Кислота / азелаин', sens ? 'Азелаиновая кислота 10–15 %: против воспалений и постакне, не сушит. Начать с 3 раз в неделю.' : 'Салициловая кислота 2 % (BHA) — растворяет сальные пробки. 3 раза в неделю, не в один вечер с ретинолом. Точечно на воспаления — бензоилпероксид 2,5 %.', 'актив']);
+  if(has('Высыпания')) pm.push([sens ? 'Азелаиновая кислота' : 'Салициловая кислота', sens ? 'Азелаиновая кислота 10–15 %: против воспалений и постакне, не сушит. Начать с 3 раз в неделю.' : 'Салициловая кислота 2 % (BHA) — растворяет сальные пробки. 3 раза в неделю, не в один вечер с ретинолом. Точечно на воспаления — бензоилпероксид 2,5 %.', 'актив']);
   if(has('Морщины и тонус')||K.age==='35–45'||K.age==='45+') pm.push(['Ретиноид', sens ? 'Ретиналь 0,05 % или бакучиол — мягкие формы. 2 раза в неделю, «сэндвич»: крем → ретиноид → крем.' : 'Ретинол 0,3 % → через 2 месяца 0,5–1 %. Начинать 2 раза в неделю, вечером, на сухую кожу, горошина на всё лицо. Первые 3 недели — возможно шелушение, это нормально. Не в один вечер с кислотами.', 'актив']);
   if(has('Постакне / пигментация') && !has('Высыпания')) pm.push(['Осветление', 'Чередовать: вечера с AHA (гликолевая 5–8 % или миндальная) и вечера с ретиноидом. Транексамовая кислота 2–5 % — мягкий, но рабочий актив для пятен.', 'актив']);
   if(has('Тёмные круги')) pm.push(['Зона глаз', 'Крем с кофеином (отёки) или витамином K и пептидами (сосудистые круги). Если круги от тонкой кожи и тени — это не уход, это консилер и сон.', 'глаза']);
   pm.push(['Крем / восстановление', dry ? 'Плотный крем с керамидами; 1–2 раза в неделю — слой сквалана или масла поверх («слаггинг»).' : has('Покраснения / реактивность') ? 'Крем с центеллой, пантенолом, мадекассосидом. Никаких активов в вечера с раздражением.' : 'Восстанавливающий крем с керамидами и пептидами — активы работают только на целом барьере.', 'крем']);
   // неделя
-  week.push(['Отшелушивание', oily ? '1–2 раза в неделю BHA или энзимная пудра. Скрабы с абразивом — нет: микротравмы и больше жирности.' : sens ? 'Не чаще 1 раза в 10 дней, только PHA (глюконолактон) — самая мягкая кислота.' : '1 раз в неделю AHA-тоник или пилинг-пэды.']);
+  /* если кислота уже стоит в вечерней рутине (высыпания), второй раз её не назначаем — иначе до 5 раз в неделю */
+  if(has('Высыпания') && !sens) week.push(['Отшелушивание', 'Отдельно не нужно: салициловая кислота уже стоит в вечерней рутине 3 раза в неделю. Скрабы с абразивом — нет: микротравмы и больше жирности.']);
+  else week.push(['Отшелушивание', oily ? '1–2 раза в неделю BHA или энзимная пудра. Скрабы с абразивом — нет: микротравмы и больше жирности.' : sens ? 'Не чаще 1 раза в 10 дней, только PHA (глюконолактон) — самая мягкая кислота.' : '1 раз в неделю AHA-тоник или пилинг-пэды.']);
   week.push(['Маска', kb ? 'Тканевые маски 2–3 раза в неделю по 15 минут — дёшево и это половина корейского «сияния». Остатки эссенции вбить в кожу и шею.' : oily ? 'Глиняная на Т-зону 10 минут (не до высыхания в корку).' : 'Тканевая или кремовая увлажняющая, 15 минут, остатки вбить, не смывать.']);
   if(K.climate==='Холодно и сухо (отопление)') week.push(['Зима', 'Увлажнитель воздуха в спальне делает для кожи больше, чем любая сыворотка. Кремы плотнее, кислоты реже.']);
   if(K.climate==='Влажно и жарко') week.push(['Жара', 'Лёгкие текстуры, SPF-флюид, ниацинамид. Плотные кремы с маслами провоцируют закрытые комедоны.']);
@@ -5335,7 +5376,8 @@ let shAuto = [];
 (function(){
   try{
     const P = window.S || {};
-    if(!SHQ.h && P.height){ const ht = Number(P.height);
+    /* рост 167 стоит в анкете по умолчанию — берём его, только если человек анкету правда заполнял */
+    if(!SHQ.h && P.height && (P.age || P.figure)){ const ht = Number(P.height);
       if(isFinite(ht) && ht > 100){
         SHQ.h = ht < 160 ? 'до 160' : ht <= 170 ? '160–170' : ht <= 178 ? '170–178' : 'выше 178';
         shAuto.push('рост ' + ht + ' см'); } }
@@ -5388,28 +5430,29 @@ const CAT=[
 ];
 window.shPick=(k,v)=>{ if(k==='life'){ const a=SHQ.life; const i=a.indexOf(v); i<0?a.push(v):a.splice(i,1); } else SHQ[k]=v; HUB.save('looka_shoes',SHQ); renderShoesForm(); };
 function rules(){
-  const yes=new Set(), no=new Set(), why={};
+  /* причины «да» и «нет» храним отдельно: иначе в «не ваше» попадало «ваш вариант» */
+  const yes=new Set(), no=new Set(), why={}, whyNo={};
   const add=(k,w)=>{ yes.add(k); if(!(why[k]||'').includes(w)) why[k]=(why[k]?why[k]+'; ':'')+w; };
-  const ban=(k,w)=>{ no.add(k); if(!(why[k]||'').includes(w)) why[k]=(why[k]?why[k]+'; ':'')+w; };
+  const ban=(k,w)=>{ no.add(k); if(!(whyNo[k]||'').includes(w)) whyNo[k]=(whyNo[k]?whyNo[k]+'; ':'')+w; };
   if(SHQ.h==='до 160'){ add('sling','открытая пятка удлиняет ногу'); add('pumps','беж в тон коже — плюс 5 см визуально'); add('platform','рост без каблука'); ban('knee','сапоги до колена режут ногу при небольшом росте'); ban('combat','тяжёлый низ укорачивает'); }
   if(SHQ.h==='выше 178'){ add('loafers','высокий рост носит плоское красиво'); add('sneak','база'); add('chelsea','пропорции позволяют'); }
   if(SHQ.leg==='полные в икрах'){ ban('knee','голенище давит и подчёркивает'); add('chelsea','заканчиваются под щиколоткой'); add('loafers','открывают подъём'); }
   if(SHQ.leg==='короткие относительно тела'){ add('mary','тонкий ремешок в тон коже'); add('pumps','низкий вырез удлиняет'); ban('sandal','ремешки на щиколотке укорачивают'); }
-  if(SHQ.leg==='стройные'||SHQ.leg==='длинные тонкие'){ add('knee','ваш вариант'); add('combat','контраст с лёгким верхом'); add('sandal','ремешки идут'); }
+  if(SHQ.leg==='стройные'||SHQ.leg==='длинные тонкие'){ add('knee','стройная голень — голенище до колена её подчеркнёт'); add('combat','контраст с лёгким верхом'); add('sandal','ремешки идут'); }
   if(SHQ.ankle==='широкая или отёкшая к вечеру'){ ban('sandal','ремешки врезаются'); ban('mule','нет опоры'); add('block','устойчивый каблук, закрытая пятка'); add('chelsea','эластичные вставки'); }
   if(SHQ.ankle==='тонкая'){ add('mule','подчеркнут щиколотку'); add('sling','ремешок на тонкой щиколотке смотрится дорого'); }
   if(SHQ.heel==='никогда'){ ban('pumps','вы не носите каблук'); ban('block','вы не носите каблук'); add('loafers','замена каблуку в офисе'); add('platform','рост без каблука'); add('ballet','на каждый день'); }
-  if(SHQ.heel==='люблю высокий'){ add('pumps','ваш вариант'); add('sling','вариант на каждый день'); }
+  if(SHQ.heel==='люблю высокий'){ add('pumps','любите каблук — лодочки в тон коже удлиняют ногу'); add('sling','вариант на каждый день'); }
   if(SHQ.heel==='3–5 см — комфортно'){ add('block','ваша высота'); add('mary','на маленьком каблуке'); }
-  if(SHQ.heel==='платформа — да'){ add('platform','ваш вариант'); }
+  if(SHQ.heel==='платформа — да'){ add('platform','рост без каблука и устойчивость'); }
   if(SHQ.size==='41 и больше'){ ban('mary','ремешок визуально удлиняет стопу'); ban('ballet','плоский нос увеличивает стопу'); add('sling','вырез сбоку сокращает стопу'); add('chelsea','нейтрализуют размер'); }
-  if(SHQ.size==='до 36'){ add('ballet','маленькая стопа носит плоское изящно'); add('mary','ваш вариант'); ban('platform','грубит маленькую стопу'); }
+  if(SHQ.size==='до 36'){ add('ballet','маленькая стопа носит плоское изящно'); add('mary','маленькая стопа: тонкий ремешок не утяжеляет'); ban('platform','грубит маленькую стопу'); }
   if(SHQ.life.includes('офис')){ add('loafers','офисная база'); add('sling','офис и после'); }
   if(SHQ.life.includes('спорт и активность')){ add('sneak','база'); }
   if(SHQ.life.includes('свидания и выходы')){ add('sling','дорого без усилий'); }
   if(SHQ.life.includes('город и прогулки')){ add('sneak','ходьба'); add('chelsea','осень-весна'); }
   no.forEach(k=>yes.delete(k));
-  return {yes:[...yes], no:[...no], why};
+  return {yes:[...yes], no:[...no], why, whyNo};
 }
 window.renderShoesForm=()=>{
   const box=document.getElementById('shBox'); if(!box) return;
@@ -5429,7 +5472,7 @@ window.renderShoes=(quiet)=>{
   const yes=R.yes.length?R.yes:['loafers','sneak','chelsea','sling'];
   out.innerHTML=`<div class="look badv mk-wide"><div class="look-in"><div class="cs-k">ВАША ОБУВНАЯ КАПСУЛА · ${yes.length} ПАР</div><h3>Что покупать — и почему именно это</h3>
     <div class="sh-grid">${yes.map((k,i)=>{ const c=byK[k]; return HUB.pop(`<div class="sh-card">${shoeIcon(k,'#C79DF2')}<b>${c[1]}</b><span>${c[2]}</span><em>✓ ${R.why[k]||c[3]}</em>${shopButtons({n:c[1],q:c[1]+' женские'})}</div>`,i); }).join('')}</div>
-    ${R.no.length?`<div class="cs-k" style="margin-top:18px">НЕ ВАШЕ · ДЕНЬГИ МИМО</div><div class="sh-grid no">${R.no.map(k=>{ const c=byK[k]; return `<div class="sh-card"><div class="sh-x">${shoeIcon(k,'#FF9DB0')}</div><b>${c[1]}</b><em>✕ ${R.why[k]}</em></div>`; }).join('')}</div>`:''}
+    ${R.no.length?`<div class="cs-k" style="margin-top:18px">НЕ ВАШЕ · ДЕНЬГИ МИМО</div><div class="sh-grid no">${R.no.map(k=>{ const c=byK[k]; return `<div class="sh-card"><div class="sh-x">${shoeIcon(k,'#FF9DB0')}</div><b>${c[1]}</b><em>✕ ${R.whyNo[k]}</em></div>`; }).join('')}</div>`:''}
     <div class="tip" style="margin-top:14px">Цвет базы: беж или карамель в тон коже удлиняет ногу; чёрный «отрезает» стопу — берите его к чёрным брюкам или колготкам. Меряйте вечером: к вечеру стопа шире.</div>
     <div class="next-row"><span>дальше →</span><button onclick="goQuiz()">▤ Образы под эту обувь</button><button onclick="openWardrobe()">▣ Добавить в гардероб</button></div>
   </div></div>`;
@@ -5493,7 +5536,7 @@ window.renderLookCheck=()=>{ const box=document.getElementById('lcBox'); if(!box
     <div class="grp"><label class="t">Фото в полный рост</label><div class="to-row"><label class="btn primary" style="cursor:pointer">📷 Загрузить фото<input type="file" accept="image/*" style="display:none" onchange="lcFile(this.files[0])"></label><span class="tip" style="margin:0">Свет из окна, без фильтров, обувь в кадре</span></div><img id="lcPrev" class="lc-prev" style="display:none" alt=""></div>
     <div class="grp"><label class="t">Куда идёте</label><div class="chips">${['работа','свидание','встреча с подругами','семейное событие','прогулка','вечеринка','фотосессия'].map(v=>`<button class="chip ${LC.where===v?'on':''}" onclick="lcPick('where','${v}')">${v}</button>`).join('')}</div></div>
     <div class="grp"><label class="t">Чего хотите от образа</label><div class="chips">${['выглядеть дороже','стройнее','моложе','заметнее','спокойнее и собраннее','просто понять, что не так'].map(v=>`<button class="chip ${LC.want===v?'on':''}" onclick="lcPick('want','${v}')">${v}</button>`).join('')}</div></div>
-    <div class="to-row"><button class="btn primary" onclick="lookCheckGo()">Разобрать образ →</button></div>
+    <div class="to-row"><button class="btn primary" onclick="lookCheckGo()">Разобрать образ →</button></div><div class="ai-cost">${(window.srvQuota&&srvQuota()) ? '1 подбор · '+(window.quotaLine?quotaLine():'') : '1 подбор · первая попытка бесплатно после входа'}</div>
   </div></div><div id="lcOut"></div>`; };
 window.lookCheckGo=async ()=>{ if(!lcImg){ myToast('Сначала загрузите фото'); return; } const out=document.getElementById('lcOut'); out.innerHTML='<div class="tip">Смотрю образ…</div>';
   const prompt=`Ты — честный, но бережный стилист. Разбери образ на фото. ${ctx()} Куда идёт: ${LC.where||'-'}. Хочет: ${LC.want||'-'}. Ответь ТОЛЬКО JSON: {"score":"оценка 1-10 числом","verdict":"одна фраза — главное впечатление","works":["2-4 вещи, которые работают и почему"],"kills":["1-3 вещи, которые портят, и почему — про вещь, не про тело"],"one":{"what":"ОДНА замена, которая меняет всё","why":"почему","n":"что купить 2-4 слова","q":"поисковый запрос","price":"ориентир цены"},"fix_now":["3 приёма без покупок: заправить, подвернуть, сменить обувь, добавить/убрать деталь"],"expensive":"как этот же образ сделать «дороже» на вид одним ходом","items":[{"n":"вещь для этого образа","q":"запрос","why":"зачем","price":"цена"}]} Не обсуждай вес и тело — только вещи, посадку, цвет и пропорции.`;
@@ -5507,7 +5550,7 @@ window.lookCheckGo=async ()=>{ if(!lcImg){ myToast('Сначала загруз�
       ${(R.items||[]).length?`<div class="hp-sub" style="margin-top:14px">ДОКУПИТЬ К ЭТОМУ ОБРАЗУ</div>${R.items.map(item).join('')}`:''}
       <div class="next-row"><span>дальше →</span><button onclick="openRich()">💎 Дорого за копейки</button><button onclick="openWardrobe()">▣ В гардероб</button></div>
     </div></div>`; HUB.done(out);
-  }catch(e){ out.innerHTML='<div class="tip">Не получилось разобрать: '+errTxt(e)+'. Попробуйте фото при дневном свете.</div>'; } };
+  }catch(e){ out.innerHTML=aiErrBox(e,'lookCheckGo()','Если ошибка повторяется — попробуйте фото при дневном свете, в полный рост.'); } };
 window.openLookCheck=()=>{ openPage('lookCheckPage'); renderLookCheck(); };
 
 /* --- дорого за копейки --- */
@@ -5520,7 +5563,7 @@ window.renderRich=()=>{ const box=document.getElementById('rcBox'); if(!box) ret
     <div class="grp"><label class="t">Где покупаете <span class="to-opt">несколько</span></label><div class="chips">${ch('where',['WB / Ozon','Lamoda','Zara / Massimo Dutti','Lime / 12storeez','H&M / Uniqlo','секонд и винтаж'],true)}</div></div>
     <div class="grp"><label class="t">Что уже есть <span class="to-opt">несколько</span></label><div class="chips">${ch('own',['чёрный жакет','белая рубашка','прямые джинсы','тренч','лоферы','белые кроссовки','базовая сумка','золотые серьги'],true)}</div></div>
     <div class="grp"><label class="t">Что мешает выглядеть дорого</label><div class="chips">${ch('pain',['вещи мнутся и катышки','всё сидит «как-то не так»','много цветов','обувь дешевит','нет «изюминки»','не знаю, в чём дело'])}</div></div>
-    <div class="to-row"><button class="btn primary" onclick="richGo()">Собрать правила и вещи →</button></div>
+    <div class="to-row"><button class="btn primary" onclick="richGo()">Собрать правила и вещи →</button></div><div class="ai-cost">${(window.srvQuota&&srvQuota()) ? '1 подбор · '+(window.quotaLine?quotaLine():'') : '1 подбор · первая попытка бесплатно после входа'}</div>
   </div></div><div id="rcOut"></div>`; };
 window.richGo=async ()=>{ const out=document.getElementById('rcOut'); out.innerHTML='<div class="tip">Считаю, что делает дорого именно вас…</div>';
   const prompt=`Ты — стилист, который умеет делать масс-маркет «дорогим». ${ctx()} Бюджет на вещь: ${RC.budget||'-'}. Покупает: ${RC.where.join(', ')||'-'}. Уже есть: ${RC.own.join(', ')||'-'}. Мешает: ${RC.pain||'-'}. Ответь ТОЛЬКО JSON: {"rules":[{"t":"приём 3-6 слов","d":"как применить именно ей, 1-2 предложения"}],"never":["4 вещи, которые дешевят её образ"],"items":[{"n":"вещь до её бюджета 2-4 слова","q":"поисковый запрос для маркетплейса","why":"почему выглядит дорого","price":"цена"}],"look":"один готовый образ из её вещей + 1-2 новых, который выглядит дороже 30 000 ₽"} Правил — 10, вещей — 5. Никаких люксовых брендов — только доступные.`;
@@ -5533,7 +5576,7 @@ window.richGo=async ()=>{ const out=document.getElementById('rcOut'); out.innerH
       <div class="hp-sub" style="margin-top:14px">5 ВЕЩЕЙ ДО ${RC.budget||'БЮДЖЕТА'}</div>${(R.items||[]).map(item).join('')}
       <div class="next-row"><span>дальше →</span><button onclick="openLookCheck()">📷 Разобрать мой образ</button><button onclick="goQuiz()">▤ Три образа</button></div>
     </div></div>`; HUB.done(out);
-  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p></div>'; } };
+  }catch(e){ clearInterval(window.__buyT); out.innerHTML=aiErrBox(e,'richGo()'); } };
 window.openRich=()=>{ openPage('richPage'); renderRich(); };
 
 /* --- тело изменилось --- */
@@ -5546,7 +5589,7 @@ window.renderBodyShift=()=>{ const box=document.getElementById('bsBox'); if(!box
     <div class="grp"><label class="t">На каком этапе</label><div class="chips">${ch('stage',['только началось','в процессе','уже стабильно','вернусь к прежнему'])}</div></div>
     <div class="grp"><label class="t">Что сейчас особенно важно <span class="to-opt">несколько</span></label><div class="chips">${ch('mind',['удобство','скрыть живот','подчеркнуть талию','грудь изменилась','ничего не давит','быстро одеться','чувствовать себя красивой','доступ для кормления'],true)}</div></div>
     <div class="grp"><label class="t">Что из старого хочется спасти <span class="to-opt">несколько</span></label><div class="chips">${ch('keep',['джинсы','платья','жакеты','пальто','рубашки','юбки','ничего — начну заново'],true)}</div></div>
-    <div class="to-row"><button class="btn primary" onclick="bodyShiftGo()">Собрать гардероб на сейчас →</button></div>
+    <div class="to-row"><button class="btn primary" onclick="bodyShiftGo()">Собрать гардероб на сейчас →</button></div><div class="ai-cost">${(window.srvQuota&&srvQuota()) ? '1 подбор · '+(window.quotaLine?quotaLine():'') : '1 подбор · первая попытка бесплатно после входа'}</div>
   </div></div><div id="bsOut"></div>`; };
 window.bodyShiftGo=async ()=>{ const out=document.getElementById('bsOut'); out.innerHTML='<div class="tip">Собираю гардероб переходного периода…</div>';
   const prompt=`Ты — стилист, который специализируется на гардеробе в переходный период. Говори бережно, без оценок тела, без слов «скрыть недостатки» и «похудей». ${ctx()} Что изменилось: ${BS.what||'-'}, этап: ${BS.stage||'-'}. Важно: ${BS.mind.join(', ')||'-'}. Хочет спасти: ${BS.keep.join(', ')||'-'}. Ответь ТОЛЬКО JSON: {"mood":"2 предложения поддержки без сюсюканья — про то, что одежда должна служить ей сейчас","save":[{"t":"что из старого носить и как","d":"как адаптировать: ремень, навыпуск, слои"}],"buy_now":[{"n":"вещь на «сейчас» 2-4 слова","q":"поисковый запрос","why":"почему именно сейчас","price":"цена"}],"wait":["2-3 покупки, которые лучше отложить, и почему"],"formulas":[{"t":"формула образа","d":"верх + низ + обувь + деталь под её ситуацию"}],"tips":["3-4 приёма посадки и пропорций для этого периода"],"lingerie":"1-2 предложения про бельё для этого периода, если уместно"} buy_now — 5 вещей, formulas — 3.`;
@@ -5561,7 +5604,7 @@ window.bodyShiftGo=async ()=>{ const out=document.getElementById('bsOut'); out.i
       ${R.lingerie?`<div class="tip" style="margin-top:10px">${R.lingerie}</div>`:''}
       <div class="next-row"><span>дальше →</span><button onclick="openBra()">◠ Размер бра сейчас</button><button onclick="openWardrobe()">▣ В гардероб</button></div>
     </div></div>`; HUB.done(out);
-  }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p></div>'; } };
+  }catch(e){ clearInterval(window.__buyT); out.innerHTML=aiErrBox(e,'bodyShiftGo()'); } };
 window.openBodyShift=()=>{ openPage('bodyShiftPage'); renderBodyShift(); };
 })();
 window.renderSkinForm = ()=>{
@@ -5930,7 +5973,7 @@ window.evAiPlan = async ()=>{ const box=document.getElementById('evAi'); if(!box
       <div class="cs-k" style="margin-top:12px">ПРАКТИЧНО</div><ul class="lc-list">${(R.practical||[]).map(x=>`<li>${x}</li>`).join('')}</ul>
       <div class="cs-k" style="margin-top:12px">НЕ НАДЕВАТЬ СЮДА</div><ul class="lc-list no">${(R.dont||[]).map(x=>`<li>${x}</li>`).join('')}</ul>
       ${R.line?`<div class="lf-say" style="margin-top:12px;font-size:15px">${R.line}</div>`:''}</div>`;
-  }catch(e){ box.innerHTML='<div class="tip">Не получилось: '+errTxt(e)+'</div>'; } };
+  }catch(e){ box.innerHTML=aiErrBox(e); } };
 window.renderEvent = renderEvent;
 window.openEvent = ()=>{ openPage('eventPage'); renderEventForm(); };
 })();
@@ -6291,7 +6334,7 @@ async function renderWardrobe(){
       ${G.g.length? G.g.map((x,i)=>HUB.pop(`<div class="wd-gap"><p>${x.why}</p>${x.n?`<div class="item"><div class="nm">${x.n}</div>${x.gain?`<div class="pr">+${x.gain} ${plural(x.gain,'образ','образа','образов')}</div>`:''}${shopButtons({n:x.n,q:x.q})}</div>`:''}</div>`,i)).join('') : '<div class="tip">Дыр не видно: база полная, цвета в палитре. Дальше — только по желанию.</div>'}
       ${G.dead.length?`<div class="hp-sub" style="margin-top:14px">НЕ НОСИЛИ 90+ ДНЕЙ</div><div class="tip">${G.dead.slice(0,8).map(i=>i.name||i.cat).join(', ')}${G.dead.length>8?' и ещё '+(G.dead.length-8):''} — если вещь пережила сезон без выхода, её пора продать или отдать. Деньги, которые лежат в шкафу — у каждой вещи есть кнопка «₽»: объявление для Авито соберётся само, с честной ценой по носке.</div>`:''}
     </div></div>`}
-    <div class="look badv mk-wide"><div class="look-in"><span class="wd-eyebrow">цифровой гардероб · ${I.length} вещ${I.length===1?'ь':I.length<5?'и':'ей'}</span><h3>Ваш шкаф</h3>
+    <div class="look badv mk-wide"><div class="look-in"><span class="wd-eyebrow">цифровой гардероб · ${I.length} ${plural(I.length,'вещь','вещи','вещей')}</span><h3>Ваш шкаф</h3>
       ${I.length ? RAILS.map(r=>{
         const list = I.filter(x=>r.cats.includes(x.cat)).reverse();
         if(!list.length) return '';
@@ -6477,7 +6520,7 @@ function drawInbox(){
   const el = document.getElementById('wdInbox'); if(!el) return;
   if(!INBOX.length){ el.innerHTML = inbHint(`<div class="wd-inb-go"><button class="btn ghost" onclick="findsLinkTg()">Подключить Telegram</button><span>пока здесь пусто — пришлите боту первую ссылку</span></div>`); return; }
   el.innerHTML = `<div class="wd-inb live">
-    <div class="wd-inb-h"><div><span class="wd-inb-k">✈ пришло из telegram</span><h4>${INBOX.length} вещ${INBOX.length===1?'ь ждёт':INBOX.length<5?'и ждут':'ей ждут'} добавления</h4></div><button class="wd-more" onclick="wdInboxClear()">очистить всё</button></div>
+    <div class="wd-inb-h"><div><span class="wd-inb-k">✈ пришло из telegram</span><h4>${INBOX.length} ${plural(INBOX.length,'вещь ждёт','вещи ждут','вещей ждут')} добавления</h4></div><button class="wd-more" onclick="wdInboxClear()">очистить всё</button></div>
     ${INBOX.map((x,i)=>`<div class="wd-inb-i"><span class="wd-inb-n2">${i+1}</span><div class="wd-inb-b"><b>${x.brand?lkEsc(x.brand)+' · ':''}${lkEsc(x.name)}</b><span>${[x.price?(+x.price||0).toLocaleString('ru-RU')+' ₽':'', (x.colors&&x.colors[0])||'', x.shop||''].filter(Boolean).map(lkEsc).join(' · ')}</span></div><button class="btn ghost" onclick="wdInboxTake('${lkEsc(String(x.nm).replace(/[^\w-]/g,''))}')">Добавить →</button></div>`).join('')}
     <div class="wd-inb-n">Нажмите «добавить» — название, бренд и цена подставятся в форму ниже, останется выбрать цвет и размер.</div></div>`;
 }
@@ -7215,7 +7258,7 @@ window.renderLazy = async ()=>{
           <div class="lz-look">${LOOK.parts.map(pc).join('')}</div>
           <div class="lz-act"><button class="btn primary" onclick="lzWear()">✓ Надела</button><button class="btn ghost" onclick="lzAgain()">Не хочу это ↻</button><button class="btn ghost" onclick="lzSend('look')">✈ Себе в Telegram</button></div>
         </div>`
-      : `<div class="lz-res empty"><div class="lz-ic">◌</div><h3>Не из чего собрать</h3><p>В гардеробе ${I.length} вещ${I.length===1?'ь':I.length<5?'и':'ей'}. Нужны хотя бы верх, низ и обувь — это пять минут один раз в жизни.</p><div class="lz-act"><button class="btn primary" onclick="openWardrobe()">Добавить вещи →</button></div></div>`;
+      : `<div class="lz-res empty"><div class="lz-ic">◌</div><h3>Не из чего собрать</h3><p>В гардеробе ${I.length} ${plural(I.length,'вещь','вещи','вещей')}. Нужны хотя бы верх, низ и обувь — это пять минут один раз в жизни.</p><div class="lz-act"><button class="btn primary" onclick="openWardrobe()">Добавить вещи →</button></div></div>`;
   }
 
   if(L.tab==='cart'){
@@ -7223,7 +7266,7 @@ window.renderLazy = async ()=>{
     CART = (G.g||[]).filter(x=>x.n && x.q).slice(0,6).map(x=>({ n:x.n, q:x.q, why:x.why, gain:x.gain }));
     body = CART.length
       ? `<div class="lz-res">
-          <div class="lz-k">корзина собрана · ${CART.length} вещ${CART.length===1?'ь':CART.length<5?'и':'ей'}</div>
+          <div class="lz-k">корзина собрана · ${CART.length} ${plural(CART.length,'вещь','вещи','вещей')}</div>
           <h3>Это закроет дыры в вашем гардеробе</h3>
           <p class="lz-lead">Считается от ваших вещей и вашей палитры: каждая позиция добавляет готовые образы, а не просто «ещё одну кофту».</p>
           <div class="lz-items">${CART.map((c,i)=>`<div class="lz-it">
@@ -8506,7 +8549,7 @@ const GROUPS = [
     ['✦','Три образа за две минуты','ответили на анкету — получили готовые комплекты со ссылками', "goQuiz()", 'бесплатно'],
     ['⌘','Стиль-ДНК','35 эстетик, посадки, характер, «никогда» — чтобы ИИ знал ваш вкус', 'openDna()', 'бесплатно'],
     ['📷','Что не так с моим образом','фото в полный рост → что портит, одна замена, которая меняет всё', 'openLookCheck()', 'подбор'],
-    ['💎','Дорого за копейки','10 приёмов под вас и 5 вещей до 3 000 ₽, которые выглядят на 30 000', 'openRich()', 'подбор'],
+    ['💎','Дорого за копейки','10 приёмов под вас и 5 вещей в вашем бюджете, которые выглядят на 30 000', 'openRich()', 'подбор'],
     ['🤍','Тело изменилось — что носить','похудела, поправилась, после родов: гардероб на сейчас, без стыда', 'openBodyShift()', 'подбор'],
     ['◡','Обувь, которая ваша','лоферы, слингбэки, челси — что идёт росту и ногам, с картинками', 'openShoes()', 'бесплатно'],
     ['☼','Утро: что надеть сегодня','погода, ваш день и готовый образ из своих вещей — плюс напоминание в Telegram', 'openMorning()', 'бесплатно'],
@@ -8544,6 +8587,7 @@ const GROUPS = [
     ['✆','Спросить стилиста','кожа, волосы, макияж, гардероб — ответ по правилам профессионалов', "openPage('askPage')", 'бесплатно']
   ]}
 ];
+window.LK_GROUPS = GROUPS;   /* счётчики разделов в начале файла видят его только через window */
 const PROK = { 'openStudio()':'studio', 'openLookRef()':'lookref', 'openHairLab()':'hair', "openPage('passPage')":'pass', "openPage('colorPage')":'board' };
 const card = (h,i)=>{ const pro=h[4]==='PRO';
   const act = pro ? 'gate('+JSON.stringify(h[3]).replace(/"/g,'&quot;')+','+JSON.stringify(h[1]).replace(/"/g,'&quot;')+','+JSON.stringify(PROK[h[3]]||'').replace(/"/g,'&quot;')+')' : h[3];
@@ -8669,7 +8713,7 @@ window.openHub = ()=>openPage('hubPage');
   const sent = document.getElementById('ctSent');
   [tg, ml].forEach(a=>a.addEventListener('click', ()=>{ sent.classList.add('on'); setTimeout(()=>sent.classList.remove('on'), 12000); }));
   const opSt = document.getElementById('ctOpSt'), opT = document.getElementById('ctOpT');
-  const st = ()=>{ const msk = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Moscow'})); const hh = msk.getHours(); const on = hh>=6 && hh<23; opSt.classList.toggle('off', !on); opSt.lastChild.textContent = on ? 'на связи' : 'вернётся в 06:00 мск'; opT.textContent = on ? '~10–20 мин' : 'утром'; };
+  const st = ()=>{ const msk = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Moscow'})); const hh = msk.getHours(); const on = hh>=6 && hh<23; opSt.classList.toggle('off', !on); opSt.lastChild.textContent = on ? 'на связи' : 'вернётся в 06:00 мск'; opT.textContent = on ? '~2 часа' : 'утром'; };
   st(); setInterval(st, 60000);
   document.querySelectorAll('#ctTopics button').forEach(b=>b.addEventListener('click', ()=>{ document.querySelectorAll('#ctTopics button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); ta.value = b.dataset.t; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.dispatchEvent(new Event('input')); }));
   upd();
@@ -8681,7 +8725,7 @@ window.openHub = ()=>openPage('hubPage');
     const msk = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Moscow'}));
     const hh = msk.getHours(), on = hh>=6 && hh<23;
     el.classList.toggle('off', !on);
-    el.querySelector('span').textContent = on ? 'сейчас на связи · ' + String(hh).padStart(2,'0')+':'+String(msk.getMinutes()).padStart(2,'0')+' мск · отвечаем за 10–20 минут' : 'ответим с 06:00 мск · напишите — письмо не потеряется';
+    el.querySelector('span').textContent = on ? 'сейчас на связи · ' + String(hh).padStart(2,'0')+':'+String(msk.getMinutes()).padStart(2,'0')+' мск · обычно отвечаем за пару часов' : 'ответим с 06:00 мск · напишите — письмо не потеряется';
   };
   tick(); setInterval(tick, 60000);
 })();
@@ -8758,7 +8802,7 @@ window.stGen = async ()=>{
     }
     qUse(); ST.out.unshift({src:`data:${mime};base64,${img}`, mode:M.t, ts:Date.now()}); ST.out = ST.out.slice(0,8);
     ST.busy = false; renderStudio();
-  }catch(e){ ST.busy = false; renderStudio(); myToast('Не получилось: '+errPlain(e)); }
+  }catch(e){ ST.busy = false; renderStudio(); myToast(failTxt(e)); }
 };
 
 window.renderStudio = ()=>{
@@ -8782,7 +8826,7 @@ window.renderStudio = ()=>{
           <div class="to-refs">${ST.refs.map((r,i)=>`<div class="to-ref"><img src="${r}"><button onclick="stDelRef(${i})">✕</button></div>`).join('')}${ST.refs.length<4?'<label class="to-add">+ фото<input type="file" accept="image/*" multiple onchange="stAddRefs(this.files)"></label>':''}</div>
         </div>
       </div>
-      <div class="to-row"><button class="btn primary" id="stGo" ${(!ready||ST.busy)?'disabled':''} onclick="stGen()">${ST.busy?'Создаю… 20–40 секунд':'✦ Создать'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?(srvQuota()?quotaLine():'осталось в этом месяце: '+qLeft()):'включится вместе с примеркой — после подключения генерации'}</span></div>
+      <div class="to-row"><button class="btn primary" id="stGo" ${(!ready||ST.busy)?'disabled':''} onclick="stGen()">${ST.busy?'Создаю… 20–40 секунд':'✦ Создать'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?(srvQuota()?'1 картинка — 1 подбор · '+quotaLine():'1 картинка — 1 подбор · первая бесплатно после входа'):'включится вместе с примеркой — после подключения генерации'}</span></div>
       ${ST.busy?'<div class="st-load"><i></i><i></i><i></i></div>':''}
     </div></div>
     ${ST.out.length?`<div class="look badv mk-wide"><div class="look-in"><h3>Результаты</h3><div class="st-gal">${ST.out.map((o,i)=>`<figure class="pop" style="animation-delay:${(i*0.06).toFixed(2)}s"><img src="${o.src}" alt="${o.mode}"><figcaption>${o.mode}<a download="looka-studio.png" href="${o.src}">сохранить</a></figcaption></figure>`).join('')}</div><div class="b-priv">Картинки живут только на этой странице и в вашем телефоне после сохранения — на сервере ничего не остаётся.</div></div></div>`:''}`;
@@ -10983,7 +11027,7 @@ window.renderLookRef = ()=>{
         <div class="tip" style="margin-top:10px">${S.figure?'Профиль подключён: '+[S.figure,S.clothSize?('RU '+S.clothSize):null,window.currentSeason&&currentSeason()].filter(Boolean).join(' · '):'Пройдите анкету — образ адаптируется под фигуру, размер и палитру, а не скопируется вслепую.'}</div>
       </div>
     </div>
-    <div class="to-row" style="margin-top:14px"><button class="btn primary" ${(!L.img||L.busy)?'disabled':''} onclick="lrGo()">${L.busy?'Разбираю образ… ~20 секунд':'✦ Собрать такой же — под меня'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?('осталось в этом месяце: '+(LIM-q().n)):'включится вместе с ИИ-мостом'}</span></div>
+    <div class="to-row" style="margin-top:14px"><button class="btn primary" ${(!L.img||L.busy)?'disabled':''} onclick="lrGo()">${L.busy?'Разбираю образ… ~20 секунд':'✦ Собрать такой же — под меня'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?((window.srvQuota&&srvQuota())?'1 разбор — 1 подбор · '+quotaLine():'1 разбор — 1 подбор · первый бесплатно после входа'):'включится вместе с ИИ-мостом'}</span></div>
     ${L.busy?'<div class="st-load"><i></i><i></i><i></i></div>':''}
     <input type="file" id="lrInp" accept="image/*" style="display:none" onchange="lrPick(this.files[0])">
     <div class="b-priv">Фото уходит в ИИ только на время разбора. Каждая вещь придёт со ссылками на маркетплейсы вашего региона — и с вашими Instagram-бутиками ниже.</div>`;
@@ -11528,7 +11572,7 @@ window.renderGlow = ()=>{
     sec('Привычки — ваш личный список', P.LIFE) +
     `<div class="look badv mk-wide"><div class="look-in"><h3>Что купить под этот план</h3>
       ${P.KIT.map((k,i)=>HUB.pop(`<div class="item"><div class="nm">${k[0]}</div>${beautyButtons(k[1])}</div>`,i)).join('')}
-      <div class="tip" style="margin-top:10px">Бюджет ${G.budget}: берите по одному средству за раз и вводите с интервалом в две недели — так понятно, что именно сработало.</div>
+      <div class="tip" style="margin-top:10px">Бюджет ${G.budget}: берите по одному средству за раз и вводите с интервалом в три недели — так понятно, что именно сработало.</div>
     </div></div>` +
     `<div class="look badv mk-wide"><div class="look-in"><h3>Что работает — и что нет</h3>
       <div class="gl-pill">${PILLARS.map((p,i)=>HUB.pop(`<div class="gl-p gl-c${i%6}"><div class="gl-p-h"><i>${p[0]}</i><b>${p[1]}</b></div><span>${p[2]}</span>${p[3]?beautyButtons(p[3]):''}</div>`,i)).join('')}</div>
@@ -11657,7 +11701,7 @@ window.findsLinkTg = async ()=>{
   const t=tok(); if(!t){ openAuth('Подключить Telegram к находкам'); return; }
   try{ const r=await fetch(api('/tg/link'),{method:'POST',headers:{'Authorization':'Bearer '+t}}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
     window.open('https://t.me/'+j.bot+'?start='+j.code,'_blank'); myToast('Откройте бота и нажмите Start — код '+j.code+' подставится сам'); }
-  catch(e){ myToast('Не получилось: '+errPlain(e)); }
+  catch(e){ myToast(failTxt(e)); }
 };
 window.findsLoad = async ()=>{
   const box=document.getElementById('findsFeed'); if(!box) return;
@@ -11706,7 +11750,7 @@ window.netImport = async f=>{
     try{ const F=JSON.parse(localStorage.getItem('looka_finds')||'{}'); F.beauty=[...new Set((F.beauty||[]).concat(d.beauty||[]))]; localStorage.setItem('looka_finds',JSON.stringify(F)); }catch(e){}
     box.innerHTML = `<div class="tip">Нашла ${items.length} ${items.length===1?'покупку':items.length<5?'покупки':'покупок'}: ${items.map(x=>x.name).join(', ')}. Одежда добавлена в гардероб, ${(d.styles||[]).length?'стили '+d.styles.join(', ')+' учтены в подборах':''}.</div>`;
     if(window.authSync) authSync(true);
-  }catch(e){ box.innerHTML='<div class="tip">Не получилось: '+errTxt(e)+'. Попробуйте более чёткий скриншот списка заказов.</div>'; }
+  }catch(e){ box.innerHTML=aiErrBox(e,null,'Попробуйте более чёткий скриншот списка заказов.'); }
 };
 window.renderNet = ()=>{
   const box=document.getElementById('netBox'); if(!box) return;
@@ -11843,7 +11887,7 @@ window.renderGift=()=>{ const box=document.getElementById('giftBox'); if(!box) r
 window.giftShare=async()=>{ const sz=sizes(); const A=(()=>{ try{ return JSON.parse(localStorage.getItem('looka_acc')||'{}'); }catch(e){ return {}; } })();
   try{ const t=(JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token; const r=await fetch(api('/gift/save'),{method:'POST',headers:{'Content-Type':'application/json',...(t?{'Authorization':'Bearer '+t}:{})},body:JSON.stringify({id:G.id||undefined,name:(A.name||'').split(' ')[0],sizes:sz,colors:colors(),wish:G.wish,no:G.no,shops:G.shops,budget:G.budget||'',note:G.note})}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
     G.id=j.id; HUB.save('looka_gift',G); const link=siteUrl()+'#gift='+j.id; try{ await navigator.clipboard.writeText(link); }catch(e){} myToast('Ссылка скопирована — отправьте тем, кто дарит'); renderGift(); if(window.lifeHearts) lifeHearts(document.getElementById('giftBox')); }
-  catch(e){ myToast('Не получилось: '+errPlain(e)); } };
+  catch(e){ myToast(failTxt(e)); } };
 /* публичная карточка */
 /* Карточки подарка и голосования видят чужие люди по ссылке, а пишет их кто угодно —
    всё, что пришло с сервера, выводим только экранированным. */
@@ -11874,7 +11918,7 @@ window.pubClose=()=>{ const o=document.getElementById('pubOv'); if(o){ o.classLi
 window.voteCreate=async(items,q)=>{ try{ const r=await fetch(api('/vote/create'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,q})}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
     const link=siteUrl()+'#vote='+j.id; try{ await navigator.clipboard.writeText(link); }catch(e){} const V=HUB.ls('looka_votes',{list:[]}); V.list.unshift({id:j.id,q,items,ts:Date.now()}); V.list=V.list.slice(0,10); HUB.save('looka_votes',V);
     myToast('Ссылка скопирована — отправьте подруге'); if(window.shareSheet) shareSheet(link,'Оцени мой образ'); else if(navigator.share){ try{ await navigator.share({title:'Оцени мой образ',url:link}); }catch(e){} } return j.id; }
-  catch(e){ myToast('Не получилось: '+errPlain(e)); } };
+  catch(e){ myToast(failTxt(e)); } };
 window.voteNight=m=>{ try{ const N=JSON.parse(localStorage.getItem('looka_night')||'null'); const L=N&&N.looks[m]; if(!L) return; voteCreate(L.items.map(i=>i.name),'Как вам этот образ на сегодня?'); }catch(e){} };
 window.voteView=async id=>{ let ov=document.getElementById('pubOv'); if(!ov){ ov=document.createElement('div'); ov.id='pubOv'; ov.className='au-ov'; document.body.appendChild(ov); }
   ov.innerHTML=`<div class="au-box pub-box"><div class="au-aura"></div><div class="au-in"><div class="tip">Загружаю…</div></div></div>`; ov.classList.add('open'); document.body.style.overflow='hidden';
@@ -12297,6 +12341,7 @@ window.authApply = async (j, via)=>{
   if(window.closeAuth) closeAuth();
   if(j.isNew || !Object.keys(j.data||{}).length){ await authSync(true); if(window.renderAcc) renderAcc(); if(window.accGreet) accGreet(); if(window.navAccDraw) navAccDraw(); myToast('Добро пожаловать! Профиль привязан к '+via); }
   else await authPull();
+  if(window.__payResume){ window.__payResume = false; setTimeout(()=>{ if(window.openPay){ openPay(); if(window.payStep) payStep('pay'); } }, 500); }
 };
 let tgPoll=null;
 window.authTg = async ()=>{
@@ -12316,7 +12361,7 @@ window.authTg = async ()=>{
         if(q.status==='ok'){ clearInterval(tgPoll); await authApply(q, 'Telegram'); }
         if(q.status==='expired'){ clearInterval(tgPoll); if(box) box.innerHTML='<div class="tip">Код устарел — нажмите ещё раз.</div>'; }
       }catch(e){} }, 2000);
-  }catch(e){ myToast('Не получилось: '+errPlain(e)); }
+  }catch(e){ myToast(failTxt(e)); }
 };
 async function onCredential(resp){
   if(S2.busy) return; S2.busy = true;
@@ -12412,6 +12457,10 @@ window.accMenu = (ev)=>{
       <div class="ap-ava">${a.ava?`<img src="${a.ava}">`:(initials(a.name)||'✦')}</div>
       <div><b>${a.name||'Ваш профиль'}</b><span>${s.email||''}</span></div>
     </div>
+    ${(()=>{ const u = window.lkUnlimUntil ? lkUnlimUntil() : 0; let bal = null; try{ const ss = JSON.parse(localStorage.getItem('looka_session')||'{}'); if(typeof ss.bal==='number') bal = ss.bal; }catch(e){}
+      const big = u ? 'Безлимит до ' + new Date(u).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) : (bal!=null ? bal + ' ' + plural(bal,'подбор','подбора','подборов') : 'Подборов пока нет');
+      const sub = u ? 'до 10 примерок в день, без автопродления' : (bal ? 'на примерку, фотосессию и разборы по фото' : 'первая примерка — бесплатно');
+      return `<div class="ap-bal"><div><span>ваш доступ</span><b>${big}</b><em>${sub}</em></div><button type="button" onclick="closeAccPop();openPay()">${u?'Продлить':'Пополнить'}</button></div>`; })()}
     ${(()=>{ let W=0,C='',T=''; try{ W=(JSON.parse(localStorage.getItem('looka_wardrobe')||'{}').items||[]).length; }catch(e){} try{ C=(JSON.parse(localStorage.getItem('looka_cs')||'{}').season)||''; }catch(e){} try{ const D2=JSON.parse(localStorage.getItem('looka_dna')||'{}'); T=(D2.styles||[]).slice(0,2).join(' · '); }catch(e){}
       return `<div class="ap-stats"><div><b>${rit}</b><span>${(n=>{const a=Math.abs(n)%100,b=a%10;return (a>10&&a<20)||b===0||b>4?'дней':b===1?'день':'дня';})(rit)} ритуала</span></div><div><b>${W}</b><span>вещей в шкафу</span></div><div><b>${C||'—'}</b><span>цветотип</span></div></div>${T?`<div class="ap-tags">✦ ${T}</div>`:''}`; })()}
     </div><div class="ap-scroll">
@@ -12426,7 +12475,7 @@ window.accMenu = (ev)=>{
     <div class="ap-grp">Данные и доступ</div>
     <button class="ap-it" onclick="closeAccPop();authSync()"><i>↻</i><span>Сохранить в облако</span><em>синхронизировать сейчас</em></button>
     <button class="ap-it" onclick="closeAccPop();dataDownload()"><i>⤓</i><span>Скачать мои данные</span><em>стиль-паспорт в PDF — всё, что LOOKA о вас знает</em></button>
-    <button class="ap-it" onclick="closeAccPop();openPay()"><i>✦</i><span>Доступ и оплата</span><em>${(window.hasAccess&&hasAccess())?'премиум активен':'бесплатный доступ'}</em></button>
+    <button class="ap-it" onclick="closeAccPop();openPay()"><i>✦</i><span>Доступ и оплата</span><em>${(window.lkAccessLine&&lkAccessLine()) ? lkAccessLine().replace(' ✓','').toLowerCase() : 'пакеты от 149 ₽ · безлимит 990 ₽'}</em></button>
     <button class="ap-it" onclick="closeAccPop();lkDiag()"><i>◉</i><span>Проверка связи</span><em>что отвечает, а что нет — за 10 секунд</em></button>
     <button class="ap-it" onclick="closeAccPop();openPage('contactsPage')"><i>✉</i><span>Написать в поддержку</span><em>отвечаю лично, обычно за пару часов</em></button>
     <div class="ap-grp">Опасная зона</div>
@@ -13240,7 +13289,7 @@ window.PLANS = {
   max:   { t:'100 подборов', p:'1 790 ₽', n:'LOOKA · 100 ПОДБОРОВ', once:'100 подборов · остаются у вас навсегда · карта не сохраняется' },
   /* Безлимит — разовый пропуск, не подписка: 30 дней, потом просто заканчивается.
      Пределы (10 примерок в сутки, 150 за 30 дней) решает сервер — у картинок есть себестоимость. */
-  unlim: { t:'Безлимит 30 дней', p:'990 ₽', n:'LOOKA · БЕЗЛИМИТ 30 ДНЕЙ', once:'30 дней подборов и примерок без счёта · само не продлится · карта не сохраняется' }
+  unlim: { t:'Безлимит 30 дней', p:'990 ₽', n:'LOOKA · БЕЗЛИМИТ 30 ДНЕЙ', once:'30 дней: подборы без счёта, до 10 примерок в день и 150 за период · само не продлится · карта не сохраняется' }
 };
 /* Пакеты отличаются ТОЛЬКО числом подборов — возможности у всех одинаковые.
    Поэтому вместо выдуманных «уровней доступа» показываем, на что хватит по времени. */
@@ -13249,36 +13298,21 @@ window.PLAN_FOR = {
   start: ['месяц обычной жизни', 'Образ на каждое утро пару раз в неделю плюс пара выходов. Хватает, чтобы привыкнуть одеваться быстро.'],
   big:   ['сезон целиком', 'Осень или зима от начала до конца: будни, выходы, поездка, разбор гардероба и пересборки. Отсюда и берут чаще всего.'],
   max:   ['год с запасом', 'Все четыре сезона, отпуска, события и сколько угодно пересборок. Дешевле всего за подбор и дальше можно не думать о счёте.'],
-  unlim: ['месяц примерок без оглядки', 'Примерка вещей с WB и Lamoda по ссылке, ИИ-фотосессии, цвет волос и стрижки, Студия, доски разбора — до 10 картинок в день, подборы без счёта. Через 30 дней пропуск просто закончится: ничего не спишется, купленные подборы останутся.']
+  unlim: ['месяц примерок без оглядки', 'Примерка вещей с WB и Lamoda по ссылке, ИИ-фотосессии, цвет волос и стрижки, Студия, доски разбора — до 10 картинок в день и до 150 за 30 дней, подборы без счёта. Через 30 дней пропуск просто закончится: ничего не спишется, купленные подборы останутся.']
 };
-window.PLAN_HINT = { mini:'30 ₽ за подбор', start:'29 ₽ за подбор', big:'23 ₽ за подбор · берут чаще всего', max:'18 ₽ за подбор · лучшая цена', unlim:'примерки без счёта · до 10 в день' };
+window.PLAN_HINT = { mini:'30 ₽ за подбор', start:'29 ₽ за подбор', big:'23 ₽ за подбор · берут чаще всего', max:'18 ₽ за подбор · лучшая цена', unlim:'до 10 примерок в день, до 150 за 30 дней' };
 window.curPlan = (function(){ try{ const v=localStorage.getItem('looka_plan'); return (v && window.PLANS && PLANS[v]) ? v : 'big'; }catch(e){ return 'big'; } })();
 
 /* ================= ПЕЙВОЛ: выбор подписки перед платным разделом ================= */
+/* платный доступ решает только сервер: поля сессии paid / unlimUntil приходят от воркера.
+   Меток в браузере больше нет — их мог поставить кто угодно из консоли или по ссылке. */
 window.hasAccess = ()=>{ try{
-  return !!localStorage.getItem('looka_owner')      /* метка владелицы — её не трогает синхронизация */
-      || !!localStorage.getItem('looka_access')
-      || (JSON.parse(localStorage.getItem('looka_session')||'{}').paid===true);
+  const ss = JSON.parse(localStorage.getItem('looka_session')||'{}');
+  return ss.paid===true || (+ss.unlimUntil||0) > Date.now();
 }catch(e){ return false; } };
-/* ===== доступ владелицы на своём устройстве =====
-   ВАЖНО: это метка только в браузере, в котором открыли ссылку. Она не делает аккаунт платным
-   на сервере и её видно всем, кто откроет исходный код страницы. Перед продажами настоящую
-   проверку оплаты должен делать воркер — поле paid у сессии. Ключ ниже можно поменять на любой. */
-window.OWNER_PRO_KEY = 'anna-looka-2026';
-(function(){
-  let v = null;
-  try{ v = new URLSearchParams(location.search).get('pro'); }catch(e){}
-  if(!v) return;
-  try{
-    if(v === 'off'){ localStorage.removeItem('looka_access'); localStorage.removeItem('looka_owner'); }
-    else if(v === window.OWNER_PRO_KEY){ localStorage.setItem('looka_owner','1'); localStorage.setItem('looka_access','owner'); }
-    else return;
-  }catch(e){ return; }
-  try{ const u = new URL(location.href); u.searchParams.delete('pro'); history.replaceState(null,'',u.toString()); }catch(e){}
-  const say = ()=>{ if(window.myToast) myToast(v==='off' ? 'Премиум-доступ на этом устройстве выключен' : 'Премиум-доступ включён на этом устройстве');
-    if(window.pgDraw) pgDraw(); if(window.updFree) updFree(); };
-  if(document.readyState!=='loading') setTimeout(say,600); else document.addEventListener('DOMContentLoaded',()=>setTimeout(say,600));
-})();
+/* старые метки доступа в браузере (ключ ?pro= и коды) больше не действуют — стираем их */
+try{ localStorage.removeItem('looka_owner'); if(localStorage.getItem('looka_access')) localStorage.removeItem('looka_access'); }catch(e){}
+try{ const u = new URL(location.href); if(u.searchParams.has('pro')){ u.searchParams.delete('pro'); history.replaceState(null,'',u.toString()); } }catch(e){}
 const TRIES_MAX=1;   /* одна бесплатная «вау»-генерация: человек видит себя — и хочет ещё */
 window.triesLeft=()=>{ try{ return Math.max(0, TRIES_MAX - (+localStorage.getItem('looka_tries')||0)); }catch(e){ return TRIES_MAX; } };
 window.useTry=()=>{ try{ localStorage.setItem('looka_tries', String((+localStorage.getItem('looka_tries')||0)+1)); }catch(e){} };
@@ -13628,7 +13662,7 @@ window.demoDraw=()=>{
   let looks=[]; try{ looks=localGen(); }catch(e){ looks=[]; } Object.assign(S,saved);
   out.innerHTML=`<div class="demo-why">✦ Почему так: <b>${P.why}</b> · регион: ${REGIONS[REGION].n}</div>
     <div class="demo-grid">${looks.slice(0,3).map((l,li)=>HUB.pop(`<div class="demo-look"><div class="dl-h"><b>${l.t}</b><span>${l.v||''}</span></div><ul>${l.items.slice(0,4).map(it=>`<li><span>${it.n}</span><em>${it.p||''}</em></li>`).join('')}</ul>${l.items[0]?(()=>{ const d=document.createElement('div'); d.innerHTML=shopButtons(l.items[0]); const mp=d.querySelector('.mp'); if(!mp) return ''; [...mp.querySelectorAll('a')].slice(3).forEach(a=>a.remove()); mp.classList.add('mp-demo'); d.querySelectorAll('.ig-row,.igs').forEach(x=>x.remove()); return mp.outerHTML; })():''}</div>`,li)).join('')}</div>
-    <div class="to-row" style="justify-content:center;margin-top:16px"><button class="btn primary" onclick="goQuiz()">Хочу так же — про меня →</button><span class="to-q">2 минуты · 5 подборов бесплатно</span></div>`;
+    <div class="to-row" style="justify-content:center;margin-top:16px"><button class="btn primary" onclick="goQuiz()">Хочу так же — про меня →</button><span class="to-q">2 минуты · первые 5 подборов бесплатно</span></div>`;
 };
 if(document.readyState!=='loading') setTimeout(demoDraw,50); else document.addEventListener('DOMContentLoaded', ()=>setTimeout(demoDraw,50));
 const sr=window.setRegion; if(typeof sr==='function') window.setRegion=function(){ const r=sr.apply(null,arguments); setTimeout(demoDraw,40); return r; };
