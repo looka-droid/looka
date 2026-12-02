@@ -651,3 +651,10 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 
 /* один размер заголовков страниц на телефоне: раньше были 24 и 28 px вперемешку */
 @media (max-width:767px){ section.pageview h2.big{font-size:27px!important;line-height:1.18} }
+
+/* мелкие вылезания на узких телефонах (проверено на 320 px) */
+#methodPage code{white-space:normal!important;overflow-wrap:anywhere}
+.ct-tg{white-space:normal!important;line-height:1.25}
+.mpw > .mp{flex:0 1 auto;min-width:0;max-width:100%}
+.mpw .mp a{max-width:100%;white-space:normal;text-align:center}
+@media (max-width:400px){ .my-stat{grid-template-columns:repeat(2,1fr)!important;row-gap:10px} }
