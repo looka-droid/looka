@@ -72,10 +72,13 @@
     { g:'✦', t:'ИИ-фотосессия', s:'6 портретов из селфи', a:'openShoot()', c:'199,157,242' }
   ];
 
+  const START_RE = /(goQuiz|openCheck|openTryLink|openShoot)\(/;
+  const BUY_RE = /(openCart|openShops|openBra|openCare)\(/;
   function build(){
     SRC = [];
     const nav = document.querySelector('header .topnav');
-    let opened = 0; try{ opened = +(localStorage.getItem(KEY) || 0); }catch(e){}
+    /* по умолчанию все группы свёрнуты — сначала видно четыре главных действия */
+    let opened = -1; try{ const v = localStorage.getItem(KEY); if(v !== null) opened = +v; }catch(e){}
     let html = '<div class="nv2" role="dialog" aria-label="Разделы LOOKA"><div class="nv-grab"></div>' +
       '<div class="nv2-head"><b>LOO<em>KA</em></b><button type="button" class="nv2-x" onclick="navSheetClose()" aria-label="Закрыть">✕</button></div>' +
       '<button type="button" class="nv2-find" onclick="navSheetClose();setTimeout(function(){if(window.openFind)openFind()},80)">' +
@@ -85,20 +88,30 @@
       START.map(x => '<button type="button" class="nv2-s" style="--c:' + x.c + '" data-a="' + esc(x.a) + '"><i>' + x.g + '</i><b>' + x.t + '</b><em>' + x.s + '</em></button>').join('') +
       '</div>';
     let gi = 0; const loose = [];
+    const group = (title, items) => {
+      if(!items.length) return;
+      const c = COLORS[gi % COLORS.length];
+      const open = opened === gi;
+      html += '<section class="nv2-g' + (open ? ' open' : '') + '" style="--c:' + c + '" data-g="' + gi + '">' +
+        '<button type="button" class="nv2-gh" aria-expanded="' + open + '"><span class="nv2-dot"></span><b>' + esc(title) + '</b>' +
+        '<small>' + items.length + '</small><i><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></i></button>' +
+        '<div class="nv2-grid">' + items.map(it => tile(it)).join('') + '</div></section>';
+      gi++;
+    };
     if(nav){
       [...nav.children].forEach(node => {
         const dd = node.querySelector && node.querySelector('.dd');
         if(dd){
           const head = node.querySelector('a,button');
           const title = parts(head).txt.replace(/NEW$/,'').trim();
-          const items = [...dd.querySelectorAll('button,a')];
-          const c = COLORS[gi % COLORS.length];
-          const open = opened === gi;
-          html += '<section class="nv2-g' + (open ? ' open' : '') + '" style="--c:' + c + '" data-g="' + gi + '">' +
-            '<button type="button" class="nv2-gh" aria-expanded="' + open + '"><span class="nv2-dot"></span><b>' + esc(title) + '</b>' +
-            '<small>' + items.length + '</small><i><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></i></button>' +
-            '<div class="nv2-grid">' + items.map(it => tile(it)).join('') + '</div></section>';
-          gi++;
+          /* то, что уже стоит в «С чего начать», в группах не повторяем */
+          const items = [...dd.querySelectorAll('button,a')].filter(it => !START_RE.test(it.getAttribute('onclick') || ''));
+          if(title === 'Гардероб'){
+            /* 14 пунктов в одной группе — много: покупки выносим отдельно */
+            const buy = items.filter(it => BUY_RE.test(it.getAttribute('onclick') || ''));
+            group('Гардероб', items.filter(it => buy.indexOf(it) < 0));
+            group('Покупки', buy);
+          } else group(title, items);
         } else if(node.matches && !node.matches('.nav-find,.nav-acc')){
           /* «Мой LOOKA» и «Паспорт» видны только после входа — как и в шапке */
           if(node.classList.contains('only-in') && getComputedStyle(node).display === 'none') return;

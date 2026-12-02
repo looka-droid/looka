@@ -643,3 +643,8 @@ body:not(.subpage):not(.beauty-mode) #mpBand{display:none!important}
 .ap-start b{display:block;margin-top:6px;font-size:15px}
 .ap-start em{display:block;margin-top:3px;font-style:normal;font-size:12px;color:#C79DF2}
 .ap-start:hover{border-color:rgba(199,157,242,.6)}
+
+/* верхняя строка: без «SYSTEM ONLINE», часов и счётчиков — остаётся только выбор региона, на телефоне строки нет */
+.sysbar .sb-on,.sysbar .sb-clock,.sysbar .sb-rot,.sysbar .sb-scan{display:none!important}
+.sysbar{justify-content:flex-end!important;background:none!important;border:0!important;box-shadow:none!important;padding:4px 0!important;margin-top:0!important}
+@media (max-width:767px){ .sysbar{display:none!important} }
