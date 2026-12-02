@@ -16,6 +16,15 @@ const GEMINI_IMAGE = ['gemini-3.1-flash-image','gemini-nano-banana-2.1','gemini-
    через мост — Cloudflare Worker (файл looka-worker.js, ставится из браузера за 10 минут).
    Сюда — адрес моста вида https://looka-api.ИМЯ.workers.dev . Если он задан, GEMINI_KEY выше не нужен. */
 const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
+/* поле на экране? печатающиеся подсказки крутим только тогда — иначе они 20 раз в секунду
+   заставляли телефон пересчитывать всю страницу, даже когда поле далеко внизу */
+window.lkSeen = el=>{ if(!el) return false; if(el.__seenIO===undefined){ el.__seen = false; el.__seenIO = 1;
+  try{ new IntersectionObserver(es=>es.forEach(x=>{ el.__seen = x.isIntersecting; })).observe(el); }catch(e){ el.__seen = true; } }
+  return el.__seen && !document.hidden; };
+/* Запасной адрес того же сервера — свой прокси вне Cloudflare (в России Cloudflare часто замедляют).
+   Пока пусто — сайт ходит только на LOOKA_API. Когда прокси заработает, вписать сюда, например
+   'https://api.lookastyle.ru' — сайт сам переключится на него, если основной адрес не отвечает. */
+const LOOKA_API_ALT = '';
 
 /* ===================================================================
    ПОДПИСЫВАЕМ ЗАПРОСЫ К ИИ
@@ -31,7 +40,44 @@ const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
   const mine = u => { try{ const x = String(u && u.url ? u.url : u);
     return x.indexOf(base) === 0 && /\/(ai|tryon)(\?|$)/.test(x.slice(base.length)); }catch(e){ return false; } };
   const token = () => { try{ return (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token || ''; }catch(e){ return ''; } };
-  const orig = window.fetch.bind(window);
+  const orig0 = window.fetch.bind(window);
+  /* ===== надёжная связь с сервером =====
+     1) Рабочий адрес запоминаем: если основной не отвечал, а запасной ответил — дальше сразу запасной.
+     2) Обрыв связи (не ответ сервера, а именно сеть) — повторяем ещё до двух раз с паузой.
+        Для ИИ и примерки в адрес добавляем номер запроса ?rq=…: сервер узнает повтор
+        и отдаст готовый результат, а не спишет подбор второй раз.
+     3) Если всё равно не вышло — отмечаем в Метрике (net_err), чтобы видеть, как часто это бывает. */
+  const ALT = String((typeof LOOKA_API_ALT !== 'undefined' && LOOKA_API_ALT) || '').replace(/\/$/, '');
+  let route = ''; try{ route = localStorage.getItem('looka_api_route') || ''; }catch(e){}
+  const swap = (x, from, to) => to + x.slice(from.length);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const netErr = e => e && (e.name === 'TypeError' || /network|failed to fetch|load failed|networkerror/i.test(String(e.message || e)));
+  const orig = async (u, o) => {
+    let url = String(u && u.url ? u.url : u);
+    if(url.indexOf(base) !== 0 || (u && u.url)) return orig0(u, o);
+    const tail = url.slice(base.length);
+    const post = o && String(o.method || '').toUpperCase() === 'POST';
+    if(post && /^\/(ai|tryon)(\?|$)/.test(tail) && !/[?&]rq=/.test(tail)) url += (tail.indexOf('?') >= 0 ? '&' : '?') + 'rq=' + rid();
+    const bases = ALT ? (route === 'alt' ? [ALT, base] : [base, ALT]) : [base];
+    /* регистрацию и оплату не повторяем сами: там повтор может создать второй аккаунт или платёж */
+    const retryable = !post || /[?&]rq=/.test(url) || /^\/(auth\/(state|login|tg\/poll)|pay\/check|img|wx)/.test(tail);
+    let last;
+    for(let i = 0; i < (retryable ? 3 : 1); i++){
+      const b = bases[i % bases.length];
+      try{
+        const r = await orig0(b === base ? url : swap(url, base, b), o);
+        if(ALT){ const want = b === ALT ? 'alt' : 'main'; if(route !== want){ route = want; try{ localStorage.setItem('looka_api_route', want); }catch(e){} } }
+        return r;
+      }catch(e){
+        last = e;
+        if(!netErr(e) || (o && o.signal && o.signal.aborted)) break;
+        if(i < 2 && retryable) await sleep(i === 0 ? 1200 : 3500);
+      }
+    }
+    try{ if(window.lkGoal) lkGoal('net_err'); }catch(e){}
+    throw last;
+  };
   /* Ответ ИИ выводится в разметку во многих разделах, а модель читает чужие фото и страницы —
      её можно уговорить вернуть HTML. Знаки < и > в тексте ответа заменяем на похожие безопасные. */
   const isAi = u => { try{ const x = String(u && u.url ? u.url : u); return /\/ai(\?|$)/.test(x.slice(base.length)); }catch(e){ return false; } };
@@ -73,7 +119,8 @@ const LOOKA_API = 'https://looka-api.annabredihina25.workers.dev';
           MEMO.set(ck, t.replace(/"freeRid":"[A-Z0-9]+",?/, '')); if(MEMO.size > 12) MEMO.delete(MEMO.keys().next().value); } }catch(e){} }
         return r; });
     }
-    return orig(u, o);
+    try{ const x = String(u && u.url ? u.url : u); if(x.indexOf(base) === 0) return orig(u, o); }catch(e){}
+    return orig0(u, o);
   };
   const MEMO = new Map();
   function hashStr(s){ let h1 = 0x811c9dc5, h2 = 0; for(let i = 0; i < s.length; i++){ const c = s.charCodeAt(i);
@@ -3539,13 +3586,14 @@ window.saveProfile = ()=>{
   let offset = null, extra = '';
   const tick = ()=>{
     try{
-      if(zone){ c.textContent = label+' '+new Intl.DateTimeFormat('ru-RU',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date())+extra; }
-      else { const d = new Date(Date.now()+offset*1000); c.textContent = label+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+':'+String(d.getUTCSeconds()).padStart(2,'0')+extra; }
+      if(zone){ c.textContent = label+' '+new Intl.DateTimeFormat('ru-RU',{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(new Date())+extra; }
+      else { const d = new Date(Date.now()+offset*1000); c.textContent = label+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+extra; }
     }catch(e){ c.textContent = new Date().toLocaleTimeString('ru-RU'); }
   };
   window.setClock = (z, lbl, off, temp)=>{ zone = z||null; offset = off||0; label = (lbl||'').toUpperCase(); extra = (temp!==undefined && temp!==null) ? ' · '+(temp>0?'+':'')+Math.round(temp)+'°' : ''; c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); tick(); };
   try{ const sc = JSON.parse(localStorage.getItem('looka_city')||'null'); if(sc && sc.tz) setTimeout(()=>setClock(sc.tz, sc.n, 0, sc.temp), 0); }catch(e){}
-  tick(); setInterval(tick, 1000);
+  /* раньше часы тикали каждую секунду с секундами — и каждую секунду телефон пересчитывал всю главную */
+  tick(); setInterval(()=>{ if(!document.hidden) tick(); }, 20000);
   const F = [
     'ПОМОЩНИКОВ: '+(document.querySelectorAll('#toolGrid .tool:not(.soon)').length||15)+' · ВСЕ РАБОТАЮТ',
     'ГОРОДОВ В БАЗЕ: 1 340 · ПОГОДА В РЕАЛЬНОМ ВРЕМЕНИ',
@@ -8704,7 +8752,8 @@ window.openHub = ()=>openPage('hubPage');
   /* живой плейсхолдер: печатает примеры, пока поле пустое */
   const EX = ['Оплатила, а код доступа не пришёл — почта такая-то…','Образы получились строже, чем я хожу. Можно мягче?','Цветотип показал «мягкое лето» — сомневаюсь, вот фото…','Не открывается бьюти-скан на телефоне, скрин прикреплю в чате'];
   let ei = 0, ci = 0, del = false, tm = null;
-  const type = ()=>{ if(document.activeElement===ta || ta.value){ ta.placeholder = 'Опишите, что случилось, — можно коротко.'; tm = setTimeout(type, 1200); return; }
+  const type = ()=>{ if(!lkSeen(ta)){ tm = setTimeout(type, 1500); return; }
+    if(document.activeElement===ta || ta.value){ ta.placeholder = 'Опишите, что случилось, — можно коротко.'; tm = setTimeout(type, 1200); return; }
     const s = EX[ei]; ta.placeholder = s.slice(0, ci) + (ci<s.length && !del ? '▍' : '');
     if(!del){ ci++; if(ci>s.length){ del = true; tm = setTimeout(type, 1800); return; } tm = setTimeout(type, 28+Math.random()*40); }
     else { ci -= 3; if(ci<=0){ ci = 0; del = false; ei = (ei+1)%EX.length; } tm = setTimeout(type, 14); } };
@@ -13003,7 +13052,7 @@ window.styleFromPhotos = async ()=>{
   } };
 
 /* ================= ОБЩИЕ УТИЛИТЫ ДЛЯ ФОТО И ОТВЕТОВ ИИ ================= */
-window.shrinkImage = (file, max=1280, q=.86)=>new Promise(res=>{ const img=new Image(); const u=URL.createObjectURL(file);
+window.shrinkImage = (file, max=1280, q=.82)=>new Promise(res=>{ const img=new Image(); const u=URL.createObjectURL(file);
   img.onload=()=>{ const k=Math.min(1, max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); const d=c.toDataURL('image/jpeg',q); res({ data:d.split(',')[1], type:'image/jpeg', url:d }); };
   img.onerror=()=>{ const r=new FileReader(); r.onload=()=>res({ data:String(r.result).split(',')[1], type:file.type||'image/jpeg', url:String(r.result) }); r.readAsDataURL(file); }; img.src=u; });
 window.aiJSON = async res=>{ let j={}; try{ j=await res.json(); }catch(e){ throw new Error('сервер не ответил — попробуйте ещё раз'); }
@@ -13634,7 +13683,7 @@ window.heroMoodPick=m=>{ const rule=(MOODS.find(x=>x[1]===m)||[])[2]||''; try{ l
 window.heroAskGo=()=>{ const v=(document.getElementById('heroAsk')||{}).value||''; if(!v.trim()){ document.getElementById('heroAsk').focus(); return; } openPage('askPage'); setTimeout(()=>{ const t=document.getElementById('askInp'); if(t){ t.value=v; t.focus(); if(window.askGo) askGo(); } },400); };
 (function(){ const start=()=>{ const el=document.getElementById('heroAsk'); if(!el) return setTimeout(start,500); if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const Q=['что надеть на свидание, чтобы выглядеть дорого?','мне идёт оверсайз или полнит?','какая помада под мой цветотип?','что носить, когда вообще нет сил?','как собрать образ на собеседование?'];
-  let qi=0,ci=0,del=false; const tick=()=>{ if(document.activeElement===el||el.value){ setTimeout(tick,1500); return; }
+  let qi=0,ci=0,del=false; const tick=()=>{ if(!lkSeen(el)||document.activeElement===el||el.value){ setTimeout(tick,1500); return; }
     const q=Q[qi]; ci=del?ci-1:ci+1; el.placeholder=q.slice(0,Math.max(0,ci))+(ci<q.length&&!del?'|':'');
     if(!del&&ci>=q.length){ del=true; setTimeout(tick,2200); return; } if(del&&ci<=0){ del=false; qi=(qi+1)%Q.length; }
     setTimeout(tick, del?22:55); }; setTimeout(tick,900); };

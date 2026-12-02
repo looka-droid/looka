@@ -63,7 +63,8 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'
   window.addEventListener('scroll', ()=>{ if(window.innerWidth<=760) place(); }, {passive:true});
   /* если меню перерисовали — вернуть кнопки на место */
   try{ new MutationObserver(()=>{ if(window.innerWidth<=760) fit(); }).observe(nav, {childList:true}); }catch(e){}
-  setInterval(()=>{ if(window.innerWidth<=760) fit(); }, 2000);
+  /* раньше меню перемерялось каждые 2 секунды без причины — теперь только при повороте и смене размера */
+  window.addEventListener('resize', ()=>{ if(window.innerWidth<=760) fit(); });
 })();
 
 /* ---------- 1. страховка: через 3 с на открытой подстранице всё видно ---------- */

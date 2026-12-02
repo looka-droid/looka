@@ -358,3 +358,27 @@ body.ov-open #tabBar, body.ov-open #ckBar{display:none!important}
 .ai-err .to-row .btn{margin:0 8px 8px 0}
 .pw-why{margin:0 0 12px;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:700;color:#FFD9A8;background:rgba(255,184,76,.12);border:1px solid rgba(255,184,76,.35)}
 .sh-net{border-color:rgba(255,184,76,.4)!important}
+
+/* ---------- блики на кнопках без пересчёта страницы ----------
+   Раньше блик бегал через left — и браузер на каждом кадре пересчитывал раскладку всей страницы
+   (на среднем телефоне это съедало до половины каждой секунды). Теперь он движется через transform:
+   выглядит так же, а считается видеокартой. Проценты пересчитаны в ширину самого блика. */
+.btn.primary::after{left:0!important;animation-name:lkSheenBtn!important;will-change:transform}
+@keyframes lkSheenBtn{0%,60%{transform:translateX(-120%)}100%{transform:translateX(280%)}}
+.dl-go::after{left:0!important;animation-name:lkSheenDl!important;will-change:transform}
+@keyframes lkSheenDl{0%,60%{transform:translateX(-150%) skewX(-20deg)}100%{transform:translateX(350%) skewX(-20deg)}}
+.reg-flag::after{left:0!important;animation-name:lkSheenFlag!important;will-change:transform}
+@keyframes lkSheenFlag{0%,55%{transform:translateX(-140%)}80%,100%{transform:translateX(260%)}}
+.au-box .btn.au-tg::after{left:0!important;animation-name:lkSheenTg!important;will-change:transform}
+@keyframes lkSheenTg{0%,62%{transform:translateX(-150%) skewX(-18deg)}88%,100%{transform:translateX(300%) skewX(-18deg)}}
+.topnav > a.nav-tools::after{left:0!important;animation-name:lkSheenNav!important;will-change:transform}
+@keyframes lkSheenNav{0%{transform:translateX(-132%)}42%,100%{transform:translateX(316%)}}
+.ms-gl{left:0!important;animation-name:lkGlide!important;will-change:transform}
+@keyframes lkGlide{0%,72%{transform:translateX(-140%) skewX(-20deg)}100%{transform:translateX(407%) skewX(-20deg)}}
+.sb-scan{left:0!important;animation-name:lkScan!important;will-change:transform}
+@keyframes lkScan{from{transform:translateX(-140px)}to{transform:translateX(110vw)}}
+
+/* ---------- главная: блоки ниже экрана не рассчитываются, пока до них не доскроллили ---------- */
+@supports (content-visibility:auto){
+  body:not(.subpage) .wrap > section.sec:not(.pageview){content-visibility:auto;contain-intrinsic-size:auto 1000px}
+}

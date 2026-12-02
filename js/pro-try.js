@@ -81,7 +81,7 @@
   window.T_RES = i => T.res[i];
   window.tlFace = () => pickFile('image/*', async f => { try{ T.face = await shrink(f, 1100); tlRender(); }catch(e){ toast('Фото не принято: ' + plain(e)); } });
   window.tlShot = () => { if(T.items.length >= 3) return toast('Уже три вещи — уберите одну');
-    pickFile('image/*', async f => { try{ const b = await shrink(f, 1000); T.items.push({ b64:b, mime:'image/jpeg', name:'' }); T.err = ''; tlRender(); }catch(e){ toast('Не вышло: ' + plain(e)); } }); };
+    pickFile('image/*', async f => { try{ const b = await shrink(f, 900); T.items.push({ b64:b, mime:'image/jpeg', name:'' }); T.err = ''; tlRender(); }catch(e){ toast('Не вышло: ' + plain(e)); } }); };
   window.tlDel = i => { T.items.splice(i, 1); tlRender(); };
   window.tlBg = k => { T.bg = k; tlRender(); };
   window.tlAdd = async () => {

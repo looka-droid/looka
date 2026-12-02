@@ -47,48 +47,57 @@
     return max;
   }
 
+  /* Раньше проход снимал класс со всех карточек и в том же цикле вешал заново: каждая запись
+     между замерами заставляла браузер пересчитать раскладку всей страницы — и так сотни раз.
+     Теперь сначала только замеры, потом все изменения разом и только там, где решение поменялось. */
+  function scope(){
+    var act = document.querySelector('.pageview.active-page');
+    return (document.body.classList.contains('subpage') && act) ? act : document;
+  }
   function pass(){
-    var had = document.querySelectorAll('.' + FIT), n;
-    for(n = 0; n < had.length; n++) had[n].classList.remove(FIT);
-    if(window.innerWidth > MAXW) return;
-
-    var all = document.querySelectorAll('div,button,a,li,figure'), i, el, r, cs, inner, w;
-    for(i = 0; i < all.length; i++){
-      el = all[i];
-      if(!shaped(el)) continue;
-      r = el.getBoundingClientRect();
-      if(r.width < 300 || r.height < 44) continue;
-      cs = getComputedStyle(el);
-      if(cs.display === 'none' || cs.visibility === 'hidden') continue;
-      inner = r.width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      if(inner < 220) continue;
-      w = textWidth(el);
-      if(w < 0 || w > inner * 0.66) continue;
-      el.classList.add(FIT);
-    }
-
-    /* Внутри одной группы карточки должны выглядеть одинаково. Если хотя бы
-       одна развернулась в строку, а соседка осталась столбиком — получается
-       разнобой, который хуже исходной пустоты. Поэтому доводим группу
-       до конца: соседей той же формы раскладываем так же. */
-    var done = document.querySelectorAll('.' + FIT), seen = [], g, par, kids, m, c, rc;
-    for(g = 0; g < done.length; g++){
-      par = done[g].parentElement;
-      if(!par || seen.indexOf(par) >= 0) continue;
-      seen.push(par);
-      kids = par.children;
-      for(m = 0; m < kids.length; m++){
-        c = kids[m];
-        if(c.classList.contains(FIT) || !shaped(c)) continue;
-        rc = c.getBoundingClientRect();
-        if(rc.width < 300 || rc.height < 44) continue;
-        c.classList.add(FIT);
+    if(document.hidden) return;
+    var want = [], el, i, r, cs, inner, w;
+    if(window.innerWidth <= MAXW){
+      var all = scope().querySelectorAll('div,button,a,li,figure');
+      for(i = 0; i < all.length; i++){
+        el = all[i];
+        if(!shaped(el)) continue;
+        r = el.getBoundingClientRect();
+        if(r.width < 300 || r.height < 44) continue;
+        cs = getComputedStyle(el);
+        if(cs.display === 'none' || cs.visibility === 'hidden') continue;
+        inner = r.width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+        if(inner < 220) continue;
+        /* уже разложена в строку — текст в ней шире, проверка «влезает ли» не нужна */
+        if(!el.classList.contains(FIT)){ w = textWidth(el); if(w < 0 || w > inner * 0.66) continue; }
+        want.push(el);
+      }
+      /* группа выглядит одинаково: соседей той же формы раскладываем так же */
+      var seen = [], g, par, kids, m, c, rc;
+      for(g = 0; g < want.length; g++){
+        par = want[g].parentElement;
+        if(!par || seen.indexOf(par) >= 0) continue;
+        seen.push(par);
+        kids = par.children;
+        for(m = 0; m < kids.length; m++){
+          c = kids[m];
+          if(want.indexOf(c) >= 0 || !shaped(c)) continue;
+          rc = c.getBoundingClientRect();
+          if(rc.width < 300 || rc.height < 44) continue;
+          want.push(c);
+        }
       }
     }
+    /* записи — одним блоком после всех замеров */
+    var had = document.querySelectorAll('.' + FIT);
+    for(i = 0; i < had.length; i++) if(want.indexOf(had[i]) < 0 && (scope() === document || scope().contains(had[i]))) had[i].classList.remove(FIT);
+    for(i = 0; i < want.length; i++) if(!want[i].classList.contains(FIT)) want[i].classList.add(FIT);
   }
 
   var t = null;
-  function later(){ clearTimeout(t); t = setTimeout(pass, 180); }
+  function later(){ clearTimeout(t); t = setTimeout(pass, 300); }
+  /* добавленный узел стоит проверки, только если это блок с содержимым, а не искра анимации или текст */
+  function worth(n){ return n && n.nodeType === 1 && n.children && n.children.length > 0 && !/^(I|B|SPAN|EM|SVG)$/i.test(n.tagName); }
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later);
   else later();
@@ -98,7 +107,7 @@
   try{
     new MutationObserver(function(ms){
       for(var i = 0; i < ms.length; i++){
-        if(ms[i].addedNodes && ms[i].addedNodes.length){ later(); return; }
+        var an = ms[i].addedNodes; if(an && an.length){ for(var q = 0; q < an.length; q++){ if(worth(an[q])){ later(); return; } } }
       }
     }).observe(document.body, {childList:true, subtree:true});
   }catch(e){}

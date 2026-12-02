@@ -225,8 +225,11 @@
   var SEL = '.pay-ov.on, .au-ov.open, .lk-ov.open';
   var check = function(){
     var on = !!document.querySelector(SEL);
-    document.body.classList.toggle('ov-open', on);
-    if(on) document.documentElement.style.overflow = 'hidden'; else document.documentElement.style.overflow = '';
+    /* меняем, только если правда поменялось: любая запись класса — это событие для наблюдателя,
+       и без этой проверки он запускал сам себя на каждом кадре */
+    if(document.body.classList.contains('ov-open') === on) return;
+    if(on) document.body.classList.add('ov-open'); else document.body.classList.remove('ov-open');
+    document.documentElement.style.overflow = on ? 'hidden' : '';
   };
   var t = 0;
   var go = function(){ if(t) return; t = (window.requestAnimationFrame || setTimeout)(function(){ t = 0; check(); }); };
@@ -237,4 +240,43 @@
     var p = document.querySelector('#payOv.on'); if(p && window.closePay){ closePay(); return; }
     var f = document.querySelector('#profOv.on'); if(f && window.closeProfile){ closeProfile(); }
   });
+})();
+
+/* ===== бесконечные анимации — только на экране =====
+   На сайте одновременно крутилось ~140 декоративных анимаций (переливы, свечения, частицы),
+   большинство — далеко за краем экрана. Средний телефон тратил на них до половины каждой секунды.
+   Теперь каждая бесконечная анимация ставится на паузу, когда её элемент не виден, и продолжается,
+   когда он появляется. На экране всё выглядит как раньше. */
+(function(){
+  'use strict';
+  if(typeof document.getAnimations !== 'function' || typeof IntersectionObserver !== 'function') return;
+  var byEl = typeof WeakMap === 'function' ? new WeakMap() : null; if(!byEl) return;
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      var list = byEl.get(e.target) || [];
+      list.forEach(function(a){ try{ if(e.isIntersecting && !document.hidden){ if(a.playState === 'paused') a.play(); } else if(a.playState === 'running') a.pause(); }catch(x){} });
+    });
+  }, { rootMargin: '120px' });
+  var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+  var scan = function(){
+    var as; try{ as = document.getAnimations(); }catch(e){ return; }
+    as.forEach(function(a){
+      try{
+        if(!seen || seen.has(a)) return;
+        var t = a.effect && a.effect.getTiming ? a.effect.getTiming() : null;
+        if(!t || t.iterations !== Infinity) return;
+        var el = a.effect.target; if(!el || el.nodeType !== 1) return;
+        seen.add(a);
+        var list = byEl.get(el); if(!list){ list = []; byEl.set(el, list); io.observe(el); }
+        list.push(a);
+      }catch(e){}
+    });
+  };
+  var t = 0; var later = function(){ clearTimeout(t); t = setTimeout(scan, 700); };
+  if(document.readyState === 'complete') later(); else window.addEventListener('load', later);
+  /* новые разделы и карточки приносят новые анимации — пересматриваем после переходов */
+  ['openPage','goHome','closePage'].forEach(function(n){ setTimeout(function(){ var f = window[n]; if(typeof f !== 'function' || f.__anim) return;
+    var w = function(){ var r = f.apply(this, arguments); later(); return r; }; w.__anim = 1; w.__tb = f.__tb; window[n] = w; }, 1800); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) later(); });
+  setTimeout(later, 4000);
 })();
