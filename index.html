@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/main.css?v=77d997f3">
+<link rel="stylesheet" href="css/main.css?v=ac986709">
 <link rel="stylesheet" href="css/refresh.css?v=e9914e5e">
 <link rel="stylesheet" href="css/future.css?v=9f0b86e0">
 </head>
@@ -1503,7 +1503,7 @@ setInterval(pgDraw, 4000);
       <div class="eyebrow">для блогеров и стилистов</div>
       <h2 class="big">Рассказывайте о LOOKA — <span class="holo">зарабатывайте с каждой продажи</span></h2>
       <p class="lead">Личный код даёт вашим подписчицам скидку, а вам — процент с каждой оплаты. Без договоров на сорок страниц, без минимального охвата и без «согласования креативов».</p>
-      <div class="bg-cta"><a class="btn primary" href="https://t.me/looka_style_bot" target="_blank" rel="noopener">✈ Получить свой код</a><button class="btn ghost" onclick="document.getElementById('bgCalc').scrollIntoView({behavior:'smooth',block:'center'})">Посчитать доход ↓</button></div>
+      <div class="bg-cta"><button class="btn primary" onclick="bgToForm()">✦ Получить свой код</button><button class="btn ghost" onclick="document.getElementById('bgCalc').scrollIntoView({behavior:'smooth',block:'center'})">Посчитать доход ↓</button></div>
     </div>
     <div class="bg-hero-r">
       <div class="bg-big"><span class="bg-pc">20<i>%</i></span><em>с каждой оплаты по вашему коду</em><u>и со всех следующих покупок этой клиентки</u></div>
@@ -1541,7 +1541,7 @@ setInterval(pgDraw, 4000);
         <div><span>за год с повторными покупками</span><b id="bgOut12">—</b></div>
         <div><span>сэкономлено подписчицам</span><b id="bgSave">—</b></div>
       </div>
-      <a class="btn primary bg-res-cta" href="https://t.me/looka_style_bot" target="_blank" rel="noopener">✈ Получить код и начать</a>
+      <button class="btn primary bg-res-cta" onclick="bgToForm()">✦ Получить код и начать</button>
     </div>
   </div>
 
@@ -1556,7 +1556,7 @@ setInterval(pgDraw, 4000);
 
   <div class="hp-sub">КАК НАЧАТЬ</div>
   <div class="bg-steps">
-    <div class="bg-s"><span class="bg-n">01</span><b>Напишите «хочу код»</b><p>В Telegram <b>@looka_style_bot</b> или на <b>looka.style@mail.ru</b>. Укажите ник и площадку — больше ничего не нужно.</p></div>
+    <div class="bg-s"><span class="bg-n">01</span><b>Оставьте заявку</b><p>Форма внизу страницы — минута. Или напишите «хочу код» в Telegram <b>@looka_style_bot</b> либо на <b>looka.style@mail.ru</b>.</p></div>
     <div class="bg-s"><span class="bg-n">02</span><b>Получите свой код</b><p>Обычно это ваш ник. Вместе с ним — ссылка и несколько готовых идей для первого поста.</p></div>
     <div class="bg-s"><span class="bg-n">03</span><b>Делитесь и получайте</b><p>Ссылка работает сразу. Выплата — раз в месяц, отчёт приходит вместе с ней.</p></div>
   </div>
@@ -1567,11 +1567,30 @@ setInterval(pgDraw, 4000);
     <p class="tip">Сайт запомнит вашу гостью и покажет ей скидку, даже если она вернётся через неделю.</p>
   </div>
 
-  <div class="bg-final">
+  <div class="bg-final" id="bgApply">
     <div class="bg-final-in">
-      <h3>Код выдаётся за пару часов</h3>
-      <p>Без собеседований и требований к охвату. Если у вас есть хотя бы несколько сотен подписчиц, которые вам верят, — этого достаточно.</p>
-      <a class="btn primary" href="https://t.me/looka_style_bot" target="_blank" rel="noopener">✈ Написать и получить код</a>
+      <h3>Заявка на партнёрство</h3>
+      <p>Без собеседований и требований к охвату. Если у вас есть хотя бы несколько сотен подписчиц, которые вам верят, — этого достаточно. Отвечаем в течение дня.</p>
+      <form class="bg-form" id="bgForm" onsubmit="return bgApply(event)" novalidate>
+        <div class="bg-f2">
+          <label><span class="lk-lb">Как вас зовут *</span><input class="lk-in" name="name" maxlength="80" autocomplete="name" required></label>
+          <label><span class="lk-lb">Площадка *</span><select class="lk-in" name="platform" required>
+            <option value="">выберите</option><option>Instagram</option><option>Telegram</option><option>TikTok</option><option>YouTube</option><option>VK</option><option>Дзен</option><option>Pinterest</option><option>Другое</option></select></label>
+        </div>
+        <label><span class="lk-lb">Ник или ссылка на блог *</span><input class="lk-in" name="link" maxlength="200" placeholder="@masha_style или ссылка" required></label>
+        <div class="bg-f2">
+          <label><span class="lk-lb">Подписчиков, примерно</span><input class="lk-in" name="reach" type="number" min="0" inputmode="numeric" placeholder="5000"></label>
+          <label><span class="lk-lb">Как с вами связаться *</span><input class="lk-in" name="contact" maxlength="100" placeholder="@telegram или почта" required></label>
+        </div>
+        <label><span class="lk-lb">О чём ваш блог</span><input class="lk-in" name="topic" maxlength="200" placeholder="капсулы, уход, мода для мам"></label>
+        <label><span class="lk-lb">Комментарий — по желанию</span><textarea class="lk-in" name="note" maxlength="500" rows="2"></textarea></label>
+        <input class="bg-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label class="bg-ok"><input type="checkbox" name="consent"> <span>Согласна на обработку указанных данных для ответа на заявку — <a href="#docsPage" onclick="openPage('docsPage');setTimeout(()=>window.showDoc&&showDoc('consent'),80);return false">согласие</a> и <a href="#docsPage" onclick="openPage('docsPage');setTimeout(()=>window.showDoc&&showDoc('privacy'),80);return false">политика конфиденциальности</a></span></label>
+        <div class="lk-err" id="bgErr"></div>
+        <button class="btn primary" id="bgGo" type="submit">Отправить заявку</button>
+        <div class="bg-alt">Удобнее написать? <a href="https://t.me/looka_style_bot" target="_blank" rel="noopener">@looka_style_bot</a> в Telegram или <b>looka.style@mail.ru</b></div>
+      </form>
+      <div class="bg-sent" id="bgSent" hidden><div class="tick">✓</div><b>Заявка у Анны</b><p>Ответим в течение дня по контакту, который вы оставили. Обычно ваш код — это ваш ник; вместе с ним пришлём ссылку и личный кабинет со статистикой.</p></div>
     </div>
   </div>
 </section>
@@ -1748,6 +1767,7 @@ setInterval(pgDraw, 4000);
         <div class="doc-head"><h3>Согласие на обработку персональных данных</h3><span>предоставляется при отправке заявки и оплате</span></div>
         <div class="doc-tl"><b>Главное за 30 секунд</b><ul><li>Отправляя заявку, вы разрешаете использовать имя и контакт только для связи по этой заявке и активации доступа.</li><li>Согласие можно отозвать одним письмом.</li></ul></div>
         <p>Я, действуя свободно, своей волей и в своём интересе, даю согласие Бредихиной Анне Викторовне (ИНН 773178276864) на обработку моих персональных данных — имени и контактных данных (номера телефона или идентификатора мессенджера), — с целью связи по моей заявке на предоставление доступа к сервису LOOKA, направления ссылки на оплату, чека и кода активации, а также для учёта расчётов.</p>
+        <p>При заявке на партнёрскую программу для блогеров я даю согласие на обработку имени, ссылки на мой блог, сведений об аудитории и контактных данных — с целью рассмотрения заявки и связи по сотрудничеству. Отклонённые заявки удаляются в течение 90 дней.</p>
         <p>Согласие распространяется на следующие действия: сбор, запись, систематизацию, хранение, уточнение, использование, удаление. Обработка осуществляется без передачи третьим лицам, за исключением платёжного сервиса Robokassa для проведения оплаты и направления чека.</p>
         <p>Согласие действует до достижения целей обработки либо до его отзыва. Я вправе отозвать согласие, направив сообщение на электронную почту оператора; в этом случае данные уничтожаются в течение 10 дней, за исключением данных, хранение которых обязательно по закону о бухгалтерском и налоговом учёте.</p>
         <p>С Политикой конфиденциальности ознакомлен(а).</p>
@@ -1949,7 +1969,7 @@ setInterval(pgDraw, 4000);
 <script defer src="js/compat.js?v=32c38d51"></script>
 <script defer src="js/content-extra.js?v=005ece01"></script>
 <script defer src="js/courses-life.js?v=ae2c292d"></script>
-<script defer src="js/app-01.js?v=2245caf3"></script>
+<script defer src="js/app-01.js?v=e4aa66d1"></script>
 
 
 
@@ -3172,6 +3192,36 @@ footer .f-grid > div:first-child{padding-right:30px;border-right:1px solid rgba(
 .nt-t{display:block;font-size:11.5px;color:#6F7690;margin-top:3px}
 .acc-pub .pp-co{width:100%;margin-bottom:10px}
 .sf-tip{scroll-margin-top:96px}
+/* ---- заявка блогера ---- */
+#bgApply{scroll-margin-top:90px}
+.bg-form{max-width:620px;margin:0 auto;text-align:left}
+.bg-form label{display:block;margin-bottom:14px}
+.bg-form .lk-lb{margin-bottom:7px}
+.bg-form textarea.lk-in{resize:vertical;min-height:74px}
+.bg-form input[type=number]{-moz-appearance:textfield}
+.bg-form input[type=number]::-webkit-inner-spin-button,.bg-form input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.bg-form select.lk-in{appearance:auto;color:#EDEFF5}
+.bg-form select.lk-in option{background:#14151F;color:#EDEFF5}
+.bg-f2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:600px){
+  .bg-f2{grid-template-columns:1fr}
+  .bg-final#bgApply{padding:30px 18px 26px;border-radius:22px}
+  .bg-final#bgApply h3{font-size:24px}
+  .bg-final#bgApply p{font-size:14px;margin-bottom:18px}
+  .bg-form .lk-in{font-size:16px}
+  .bg-form label{margin-bottom:12px}
+}
+.bg-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.bg-ok{display:flex !important;gap:9px;align-items:flex-start;font-size:13px;line-height:1.5;color:#B9BECF;margin:4px 0 14px !important}
+.bg-ok input{margin-top:2px;flex:none;width:18px;height:18px;accent-color:#19C6F7;color-scheme:dark;cursor:pointer}
+.bg-form .lk-err.on{margin:-4px 0 12px;font-size:13.5px;line-height:1.5}
+.bg-ok a{color:#19C6F7}
+.bg-form .btn{width:100%;justify-content:center}
+.bg-alt{font-size:12.5px;line-height:1.7;color:#8E95AB;text-align:center;margin-top:12px}.bg-alt a{color:#19C6F7}.bg-alt a,.bg-alt b{white-space:nowrap}
+.bg-sent{max-width:520px;margin:0 auto;padding:6px 0}
+#bgApply.sent .bg-final-in>h3,#bgApply.sent .bg-final-in>p{display:none}
+.bg-sent .tick{width:54px;height:54px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:26px;color:#0B0C12;background:linear-gradient(135deg,#7CF0B2,#19C6F7)}
+.bg-sent b{display:block;font-size:20px;margin-bottom:6px}
 /* ---- публичный профиль в кабинете ---- */
 .acc-pub h3{margin:0 0 10px}
 .acc-pub .pp-bio{width:100%;min-height:58px;resize:vertical;box-sizing:border-box}

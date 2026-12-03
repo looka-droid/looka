@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>LOOKA · Админка</title>
 <style>
-:root{--bg:#0A0B12;--card:#13141F;--line:#262839;--tx:#ECE8FF;--mut:#9C98B8;--ac:#C79DF2;--ok:#7ED9A8;--bad:#F28B9B;--warn:#FFB86B;--in:#0E0F18}
+:root{color-scheme:dark;--bg:#0A0B12;--card:#13141F;--line:#262839;--tx:#ECE8FF;--mut:#9C98B8;--ac:#C79DF2;--ok:#7ED9A8;--bad:#F28B9B;--warn:#FFB86B;--in:#0E0F18}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:1040px;margin:0 auto;padding:24px 16px 60px}
@@ -52,6 +52,20 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;margin-top:10px}
 .it .tx{white-space:pre-wrap;word-break:break-word;margin:6px 0 10px}
 .it .why{color:var(--warn);font-size:13px}
 .empty{color:var(--mut);font-size:14px;padding:6px 0}
+.tag.ok{color:var(--ok);border-color:rgba(126,217,168,.4)}
+.ap{padding:14px 16px}
+.ap-h{display:flex;justify-content:space-between;align-items:flex-start;gap:6px 12px;flex-wrap:wrap}
+.ap-who{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.ap-nm{font-size:16px}
+.ap-t{white-space:nowrap}
+.ap-d{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 0;font-size:14px}
+.ap-d dt{color:var(--mut);font-size:13px;line-height:21px}
+.ap-d dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.ap-d .link{font-size:14px}
+.ap-n{background:rgba(255,255,255,.03);border-left:2px solid var(--line);border-radius:0 8px 8px 0;padding:8px 10px;margin:10px 0 0;font-size:14px}
+.ap-b{margin-top:12px;gap:8px}
+.ap-old{opacity:.85}
+@media(max-width:640px){.card{padding:16px 14px}.ap{padding:12px 13px}.ap-b{flex-wrap:nowrap}.ap-b button{flex:1 1 auto;white-space:nowrap}.ap-b .ap-del{flex:0 0 40px;padding:6px 0}.ap-del span{display:none}.ap-del::before{content:'✕';font-size:14px}}
 </style>
 </head>
 <body>
@@ -68,12 +82,18 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;margin-top:10px}
 
   <div id="app" class="hid">
     <div class="row" style="justify-content:space-between">
-      <div class="tabs"><button id="tbB" class="on" onclick="tab('b')">Блогеры</button><button id="tbM" onclick="tab('m')">Модерация<b id="mCnt" class="hid"></b></button></div>
+      <div class="tabs"><button id="tbB" class="on" onclick="tab('b')">Блогеры<b id="bCnt" class="hid"></b></button><button id="tbM" onclick="tab('m')">Модерация<b id="mCnt" class="hid"></b></button></div>
       <div class="row" style="margin-top:18px"><button class="gh sm" onclick="reload()">Обновить</button><button class="gh sm" onclick="logout()">Выйти</button></div>
     </div>
 
     <!-- ===== БЛОГЕРЫ ===== -->
     <div id="paneB">
+    <div class="card" id="appsCard">
+      <h2>Заявки <span class="mut" id="nApps"></span></h2>
+      <div id="apps"><div class="empty">Загружаю…</div></div>
+      <details id="appsOld" class="hid"><summary id="appsOldS">Обработанные</summary><div id="appsDone"></div></details>
+    </div>
+
     <div class="card">
       <h2>Итоги</h2>
       <div class="tot">
@@ -108,7 +128,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;margin-top:10px}
       <label for="fAbout">Пара слов от блогера (на её странице)</label>
       <textarea id="fAbout" maxlength="400"></textarea>
       <details><summary>Что советует блогер (до 3 карточек на её странице)</summary><div id="picks"></div></details>
-      <label class="row" style="color:var(--tx);margin-top:14px"><input id="fOff" type="checkbox" style="width:auto"> Выключить код (ссылка перестанет давать скидку и учитываться)</label>
+      <label class="row" style="color:var(--tx);margin-top:14px;flex-wrap:nowrap;align-items:flex-start;gap:10px;cursor:pointer"><input id="fOff" type="checkbox" style="width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:var(--ac)"><span>Выключить код (ссылка перестанет давать скидку и учитываться)</span></label>
       <div class="row" style="margin-top:14px"><button id="saveBtn" onclick="save()">Сохранить</button><button class="gh" onclick="closeEd()">Отмена</button></div>
       <div class="msg" id="edMsg"></div>
       <div id="links" class="hid" style="margin-top:12px">
@@ -168,7 +188,7 @@ var PLAN = { mini:'5 подборов', start:'10 подборов', big:'30 п�
 var ROOM = { makeup:'Макияж', hair:'Волосы', cloth:'Одежда', shops:'Магазины', care:'Уход' };
 var key = '';
 try { key = sessionStorage.getItem('lk_admin') || ''; } catch (e) {}
-var blogs = [], cur = null, curToPay = 0, MD = null, curTab = 'b';
+var blogs = [], cur = null, curToPay = 0, MD = null, curTab = 'b', APPS = [], pendingApp = null;
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function rub(n){ return (Math.round((+n || 0) * 100) / 100).toLocaleString('ru-RU') + ' ₽'; }
@@ -195,7 +215,7 @@ function enter(){
   say('loginMsg', 'Проверяю…', true);
   api('/b/list').then(function(j){
     try { sessionStorage.setItem('lk_admin', key); } catch (e) {}
-    $('key').value = ''; say('loginMsg', ''); hide('login'); show('app'); render(j.blogs || []); loadMod();
+    $('key').value = ''; say('loginMsg', ''); hide('login'); show('app'); render(j.blogs || []); loadMod(); loadApps();
   }).catch(function(e){ say('loginMsg', e.message); });
 }
 function logout(){ key = ''; try { sessionStorage.removeItem('lk_admin'); } catch (e) {} hide('app'); show('login'); }
@@ -204,7 +224,7 @@ function tab(t){
   $('tbB').className = t === 'b' ? 'on' : ''; $('tbM').className = t === 'm' ? 'on' : '';
   if (t === 'b') { show('paneB'); hide('paneM'); } else { hide('paneB'); show('paneM'); }
 }
-function reload(){ load(); loadMod(); }
+function reload(){ load(); loadMod(); loadApps(); }
 
 /* ---------- блогеры ---------- */
 function load(){ api('/b/list').then(function(j){ render(j.blogs || []); }).catch(function(e){ $('list').innerHTML = '<tr><td colspan="8" class="mut">' + esc(e.message) + '</td></tr>'; }); }
@@ -253,7 +273,7 @@ function edit(i){
   }
   $('ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function closeEd(){ hide('ed'); }
+function closeEd(){ hide('ed'); pendingApp = null; }
 function links(code){
   $('l1').textContent = SITE + '/?ref=' + code + '  — короткая ссылка';
   $('l2').textContent = SITE + '/?b=' + code + '  — сразу на её страницу';
@@ -271,6 +291,7 @@ function save(){
   $('saveBtn').disabled = true; say('edMsg', 'Сохраняю…', true);
   api('/b/save', body).then(function(){
     say('edMsg', 'Сохранено. Отправьте блогеру ссылки ниже, а для отчётов — «Кабинет».', true); $('fCode').disabled = true; links(code); load();
+    if (pendingApp) { var ap = pendingApp; pendingApp = null; api('/b/apps/act', { id: ap, act: 'done', code: code }).then(loadApps).catch(function(){}); }
   }).catch(function(e){ say('edMsg', e.message); }).then(function(){ $('saveBtn').disabled = false; });
 }
 function pays(i){
@@ -321,6 +342,73 @@ function cabRevoke(){
   api('/b/token', { code: cur.code, off: true }).then(function(){
     hide('cabOut'); cur.cabinet = false; $('cabOff').classList.add('hid'); $('cabNew').textContent = 'Выдать ссылку'; say('cabMsg', 'Ссылка отозвана', true); load();
   }).catch(function(e){ say('cabMsg', e.message); });
+}
+
+/* ---------- заявки блогеров ---------- */
+var PLATS = { Instagram:1, Telegram:1, TikTok:1, YouTube:1, VK:1, 'Дзен':1, Pinterest:1 };
+function loadApps(){
+  api('/b/apps').then(function(j){ APPS = j.apps || []; drawApps(); }).catch(function(e){
+    $('apps').innerHTML = '<div class="empty">' + esc(/404|не найден/i.test(e.message) ? 'Нужен воркер v12.' : e.message) + '</div>';
+  });
+}
+var APP_URL = { Instagram:'https://instagram.com/', Telegram:'https://t.me/', TikTok:'https://www.tiktok.com/@', YouTube:'https://www.youtube.com/@', VK:'https://vk.com/', Pinterest:'https://www.pinterest.com/' };
+function aOut(href, text){ return '<a class="link" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(text) + '</a>'; }
+/* ник латиницей превращаем в ссылку на профиль, чтобы открыть блог одним нажатием */
+function appLink(a){
+  var l = (a.link || '').trim();
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(l)) return aOut(l, l.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''));
+  var nick = l.replace(/^@/, '');
+  if (APP_URL[a.platform] && /^[A-Za-z0-9_.]{2,40}$/.test(nick)) return aOut(APP_URL[a.platform] + nick, '@' + nick);
+  return '<b>' + esc(l) + '</b>';
+}
+function appContact(c){
+  c = (c || '').trim();
+  if (/^@[A-Za-z0-9_]{4,32}$/.test(c)) return aOut('https://t.me/' + c.slice(1), c);
+  if (/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(c)) return '<a class="link" href="mailto:' + esc(c) + '">' + esc(c) + '</a>';
+  return '<b>' + esc(c) + '</b>';
+}
+function appCard(a){
+  var st = a.st === 'done' ? '<span class="tag ok">стала блогером' + (a.code ? ': ' + esc(a.code) : '') + '</span>' : a.st === 'no' ? '<span class="tag bad">отказ</span>' : '';
+  var btns = a.st === 'new'
+    ? '<button class="sm" onclick="appTake(\'' + esc(a.id) + '\')">Сделать блогером</button><button class="gh sm" onclick="appAct(\'' + esc(a.id) + '\',\'no\')">Отказать</button>'
+    : '<button class="gh sm" onclick="appAct(\'' + esc(a.id) + '\',\'new\')">Вернуть в новые</button>';
+  return '<div class="it ap' + (a.st === 'new' ? '' : ' ap-old') + '">'
+    + '<div class="ap-h"><div class="ap-who"><b class="ap-nm">' + esc(a.name) + '</b><span class="tag">' + esc(a.platform) + '</span>' + (a.reach ? '<span class="mut">' + num(a.reach) + ' подписч.</span>' : '') + st + '</div><span class="mut ap-t">' + esc(when(a.at)) + '</span></div>'
+    + '<dl class="ap-d"><dt>Блог</dt><dd>' + appLink(a) + '</dd>'
+    + '<dt>Связь</dt><dd>' + appContact(a.contact) + '</dd>'
+    + (a.topic ? '<dt>О чём</dt><dd>' + esc(a.topic) + '</dd>' : '') + '</dl>'
+    + (a.note ? '<div class="tx ap-n">' + esc(a.note) + '</div>' : '')
+    + '<div class="row ap-b">' + btns + '<button class="bad sm ap-del" title="Удалить заявку" aria-label="Удалить заявку" onclick="appAct(\'' + esc(a.id) + '\',\'del\',\'Удалить заявку вместе с контактами?\')"><span>Удалить</span></button></div></div>';
+}
+function drawApps(){
+  var fresh = APPS.filter(function(a){ return a.st === 'new'; }), old = APPS.filter(function(a){ return a.st !== 'new'; });
+  $('nApps').textContent = fresh.length ? '· ' + fresh.length + (fresh.length % 10 === 1 && fresh.length % 100 !== 11 ? ' новая' : ' новых') : '';
+  $('bCnt').textContent = fresh.length; $('bCnt').classList.toggle('hid', !fresh.length);
+  $('apps').innerHTML = fresh.length ? fresh.map(appCard).join('') : '<div class="empty">Новых заявок нет. Форма — внизу страницы «Для блогеров».</div>';
+  $('appsOld').classList.toggle('hid', !old.length); $('appsOldS').textContent = 'Обработанные · ' + old.length;
+  $('appsDone').innerHTML = old.map(appCard).join('');
+}
+function appAct(id, act, ask){
+  if (ask && !confirm(ask)) return;
+  api('/b/apps/act', { id: id, act: act }).then(loadApps).catch(function(e){ alert(e.message); });
+}
+/* код предлагаем из ника: латиница, цифры, _ и - ; кириллический ник придётся ввести самой */
+function codeFrom(link){
+  var s = String(link || '').trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  s = s.split('/').pop().replace(/^@/, '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  return s.length >= 2 ? s.slice(0, 32) : '';
+}
+function appTake(id){
+  var a = APPS.filter(function(x){ return x.id === id; })[0]; if (!a) return;
+  edit(); pendingApp = id;
+  var c = codeFrom(a.link);
+  if (c && blogs.some(function(b){ return b.code === c; })) c = '';
+  $('fCode').value = c; $('fName').value = a.name || '';
+  var tg = /^@[\w]{3,}$/.test(a.contact || '') ? a.contact : (a.platform === 'Telegram' && /^@?[\w]{3,}$/.test(a.link || '') ? '@' + a.link.replace(/^@/, '') : '');
+  $('fTg').value = tg; $('fAbout').value = '';
+  $('edH').textContent = 'Новый блогер из заявки: ' + (a.name || '');
+  say('edMsg', c ? 'Проверьте код и проценты, затем «Сохранить» — заявка отметится сама.' : 'Придумайте код латиницей (ник с кириллицей или занятый не подходит) и нажмите «Сохранить».', true);
+  $('fCode').focus();
 }
 
 /* ---------- модерация ---------- */
@@ -375,7 +463,7 @@ function modAct(body, ask, closeRep){
 }
 
 $('key').addEventListener('keydown', function(e){ if (e.key === 'Enter') enter(); });
-if (key) { hide('login'); show('app'); load(); loadMod(); }
+if (key) { hide('login'); show('app'); load(); loadMod(); loadApps(); }
 </script>
 </body>
 </html>

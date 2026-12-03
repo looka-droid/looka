@@ -2719,7 +2719,7 @@ header{position:relative;z-index:500}
 .bg-s p b{display:inline;font-size:inherit;color:#C7A6F0}
 /* ссылка */
 .bg-link{padding:22px 26px;border-radius:20px;border:1px dashed rgba(199,157,240,.4);background:rgba(199,157,240,.05);margin-bottom:30px}
-.bg-url{margin:10px 0 8px;overflow-x:auto}
+.bg-url{margin:10px 0 8px;overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
 .bg-url code{font-family:'JetBrains Mono',ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-size:16px;color:#8B92AA;white-space:nowrap}
 .bg-url code b{color:#19C6F7;background:rgba(25,198,247,.14);padding:2px 7px;border-radius:7px}
 .bg-link .tip{margin:0}

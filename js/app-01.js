@@ -9557,6 +9557,36 @@ function num(id, val, suffix){
 function fillTrack(el){ if(!el) return; const min=+el.min, max=+el.max, v=+el.value;
   el.style.setProperty('--fill', ((v-min)/(max-min)*100).toFixed(1)+'%'); }
 window.bgPlan = i=>{ const el=document.getElementById('bgPl'); if(el) el.value=i; bgCalc(); };
+/* ---- заявка блогера: форма внизу страницы «Для блогеров» ---- */
+window.bgToForm = ()=>{
+  const f = document.getElementById('bgApply'); if(!f) return;
+  f.scrollIntoView({ behavior:'smooth', block:'start' });
+  setTimeout(()=>{ const i = document.querySelector('#bgForm [name=name]'); if(i) i.focus({ preventScroll:true }); }, 500);
+};
+window.bgApply = async e=>{
+  if(e) e.preventDefault();
+  const f = document.getElementById('bgForm'), err = document.getElementById('bgErr'), go = document.getElementById('bgGo');
+  const v = n => (f.elements[n] && f.elements[n].value || '').trim();
+  const say = m => { err.textContent = m; err.classList.add('on'); };
+  err.classList.remove('on');
+  if(v('name').length < 2) return say('Как вас зовут?'), false;
+  if(!v('platform')) return say('Выберите площадку'), false;
+  if(v('link').length < 3) return say('Укажите ник или ссылку на блог'), false;
+  if(v('contact').length < 3) return say('Оставьте Telegram или почту — по нему ответим'), false;
+  if(!f.elements.consent.checked) return say('Отметьте согласие на обработку данных — без него мы не сможем ответить'), false;
+  go.disabled = true; go.textContent = 'Отправляю…';
+  try{
+    const r = await fetch(LOOKA_API + '/b/apply', { method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ name:v('name'), platform:v('platform'), link:v('link'), reach:v('reach'), contact:v('contact'), topic:v('topic'), note:v('note'), website:v('website'), consent:true }) });
+    let j = {}; try{ j = await r.json(); }catch(x){}
+    if(!r.ok) throw new Error(j.error || 'не отправилось — попробуйте ещё раз или напишите в Telegram');
+    f.hidden = true; document.getElementById('bgSent').hidden = false;
+    const box = document.getElementById('bgApply'); box.classList.add('sent'); box.scrollIntoView({ behavior:'smooth', block:'center' });
+    if(window.lkGoal) lkGoal('blogger_apply');
+  }catch(ex){ say(ex.message === 'Failed to fetch' ? 'Нет связи — проверьте интернет или напишите нам в Telegram' : ex.message); }
+  go.disabled = false; go.textContent = 'Отправить заявку';
+  return false;
+};
 window.bgCalc = ()=>{
   const g=id=>document.getElementById(id);
   if(!g('bgSub')) return;
