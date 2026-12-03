@@ -2,5 +2,6 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /partner/
 
 Sitemap: https://lookastyle.ru/sitemap.xml

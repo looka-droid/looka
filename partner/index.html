@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>LOOKA · Кабинет партнёра</title>
+<style>
+:root{--bg:#0A0B12;--card:#13141F;--line:#262839;--tx:#ECE8FF;--mut:#9C98B8;--ac:#C79DF2;--ac2:#19C6F7;--ok:#7ED9A8;--bad:#F28B9B;--in:#0E0F18}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+.logo{font-weight:800;letter-spacing:.5px;font-size:18px}.logo span{background:linear-gradient(90deg,var(--ac2),var(--ac));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:26px;margin:18px 0 4px;line-height:1.2}h2{font-size:17px;margin:0 0 12px}
+.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:600px){.tot{grid-template-columns:1fr 1fr}}
+.tot div{background:var(--in);border:1px solid var(--line);border-radius:12px;padding:12px}
+.tot b{display:block;font-size:22px;margin-top:2px}
+.tot .hi{border-color:rgba(199,157,242,.5);background:linear-gradient(135deg,rgba(25,198,247,.08),rgba(199,157,242,.12))}
+.lk{display:flex;gap:8px;align-items:center;background:var(--in);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.lk code{flex:1;min-width:0;word-break:break-all;font-size:13px;color:var(--ac)}
+button{font:inherit;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;background:var(--ac);color:#1A1030;font-weight:600;font-size:13px;flex:none}
+.tbl{width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap}
+@media(max-width:600px){table{min-width:0}th,td{padding:8px 5px;font-size:13px}}
+ul{margin:0;padding-left:18px}li{margin:4px 0}
+.empty{color:var(--mut);font-size:14px}
+.err{color:var(--bad)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid rgba(242,139,155,.4);color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">LOO<span>KA</span> · партнёрам</div>
+  <div id="out"><div class="card empty">Загружаю…</div></div>
+</div>
+<script>
+var API = 'https://looka-api.annabredihina25.workers.dev';
+var PLAN = { mini:'5 подборов', start:'10 подборов', big:'30 подборов', max:'100 подборов', unlim:'безлимит 30 дней' };
+var MON = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function rub(n){ return (Math.round((+n || 0) * 100) / 100).toLocaleString('ru-RU') + ' ₽'; }
+function num(n){ return (+n || 0).toLocaleString('ru-RU'); }
+function day(s){ var p = String(s).split('-'); return p.length === 3 ? (+p[2]) + '.' + p[1] + '.' + p[0] : s; }
+function mon(s){ var p = String(s).split('-'); return p.length === 2 ? MON[+p[1] - 1] + ' ' + p[0] : s; }
+function copy(t, b){ var done = function(){ var o = b.textContent; b.textContent = '✓'; setTimeout(function(){ b.textContent = o; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, function(){ prompt('Скопируйте', t); }); } catch (e) { prompt('Скопируйте', t); } }
+function fail(m){ $('out').innerHTML = '<div class="card"><h2>Кабинет не открылся</h2><p class="err">' + esc(m) + '</p><p class="mut">Проверьте, что ссылка скопирована целиком. Если не помогает — напишите в LOOKA, пришлём новую.</p></div>'; }
+var m = /[#&]t=([A-Za-z0-9]{20,64})/.exec(location.hash || '');
+if (!m) fail('В ссылке нет ключа кабинета.');
+else fetch(API + '/b/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: m[1] }) })
+  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.error || ('ошибка ' + r.status)); return j; }); })
+  .then(draw).catch(function(e){ fail(e.message === 'Failed to fetch' ? 'Нет связи с сервером — попробуйте обновить страницу.' : e.message); });
+
+function draw(j){
+  var h = '<h1>' + esc(j.name || j.code) + ', здравствуйте!</h1>'
+    + '<div class="mut">Цифры обновляются сразу после каждой оплаты. Страницу можно добавить в закладки — ссылка личная, не публикуйте её.</div>'
+    + (j.off ? '<div class="card"><span class="tag">код сейчас выключен</span> <span class="mut">— ссылки временно не дают скидку и не учитываются. Напишите в LOOKA, если это ошибка.</span></div>' : '')
+    + '<div class="card"><div class="tot">'
+    + '<div class="hi"><span class="mut">К выплате</span><b>' + rub(j.toPay) + '</b></div>'
+    + '<div><span class="mut">Заработано всего</span><b>' + rub(j.earned) + '</b></div>'
+    + '<div><span class="mut">Уже выплачено</span><b>' + rub(j.paid) + '</b></div>'
+    + '<div><span class="mut">Оплаты по коду</span><b>' + num(j.pays) + '</b></div>'
+    + '<div><span class="mut">Клиентки</span><b>' + num(j.buyers) + '</b></div>'
+    + '<div><span class="mut">Открытия вашей страницы</span><b>' + num(j.views) + '</b></div>'
+    + '</div></div>'
+    + '<div class="card"><h2>Ваши ссылки</h2>'
+    + '<div class="lk"><code>' + esc(j.links.ref) + '</code><button onclick="copy(\'' + esc(j.links.ref) + '\',this)">Копировать</button></div>'
+    + '<div class="mut" style="margin:4px 2px 0">короткая — для сторис и описания профиля</div>'
+    + '<div class="lk"><code>' + esc(j.links.page) + '</code><button onclick="copy(\'' + esc(j.links.page) + '\',this)">Копировать</button></div>'
+    + '<div class="mut" style="margin:4px 2px 0">ведёт на вашу страницу с советами и промокодом</div>'
+    + '<div class="lk"><code>' + esc(j.promo) + '</code><button onclick="copy(\'' + esc(j.promo) + '\',this)">Копировать</button></div>'
+    + '<div class="mut" style="margin:4px 2px 0">промокод — назвать вслух в видео</div></div>'
+    + '<div class="card"><h2>Условия</h2><ul>'
+    + '<li>Подписчицы получают <b>−' + esc(j.pct) + ' %</b> на первую покупку — скидка применяется сама.</li>'
+    + '<li>Вы получаете <b>' + esc(j.comm) + ' %</b> с каждой оплаты по вашему коду.</li>'
+    + '<li>После первой покупки клиентка закреплена за вами насовсем: процент идёт и со всех её следующих покупок, даже без ссылки.</li>'
+    + '<li>Код запоминается на 60 дней после перехода по ссылке.</li></ul></div>';
+  var ms = j.months || [];
+  h += '<div class="card"><h2>По месяцам</h2>' + (ms.length ? '<div class="tbl"><table><thead><tr><th>Месяц</th><th class="n">Оплаты</th><th class="n">Сумма оплат</th><th class="n">Ваш доход</th></tr></thead><tbody>'
+    + ms.map(function(x){ return '<tr><td>' + esc(mon(x.m)) + '</td><td class="n">' + num(x.pays) + '</td><td class="n">' + rub(x.sum) + '</td><td class="n"><b>' + rub(x.comm) + '</b></td></tr>'; }).join('')
+    + '</tbody></table></div>' : '<div class="empty">Оплат пока нет. Обычно первые приходят в течение недели после публикации.</div>') + '</div>';
+  var rc = j.recent || [];
+  if (rc.length) h += '<div class="card"><h2>Последние оплаты</h2><div class="mut" style="margin-bottom:6px">Без имён — только дата, пакет и сумма.</div><div class="tbl"><table><thead><tr><th>Дата</th><th>Пакет</th><th class="n">Оплачено</th><th class="n">Вам</th></tr></thead><tbody>'
+    + rc.map(function(x){ return '<tr><td>' + esc(day(x.at)) + '</td><td>' + esc(PLAN[x.plan] || x.plan) + (x.disc ? ' <span class="mut">· −' + esc(x.disc) + ' %</span>' : '') + '</td><td class="n">' + rub(x.sum) + '</td><td class="n">' + rub(x.comm) + '</td></tr>'; }).join('')
+    + '</tbody></table></div></div>';
+  var po = j.payouts || [];
+  h += '<div class="card"><h2>Выплаты</h2>' + (po.length ? '<div class="tbl"><table><thead><tr><th>Дата</th><th>Комментарий</th><th class="n">Сумма</th></tr></thead><tbody>'
+    + po.map(function(x){ return '<tr><td>' + esc(day(x.at)) + '</td><td>' + esc(x.note || '—') + '</td><td class="n"><b>' + rub(x.sum) + '</b></td></tr>'; }).join('')
+    + '</tbody></table></div>' : '<div class="empty">Выплат пока не было.</div>') + '</div>'
+    + '<div class="mut" style="margin-top:18px">Вопросы по выплатам и цифрам — пишите в LOOKA в Telegram.</div>';
+  $('out').innerHTML = h;
+}
+</script>
+</body>
+</html>
