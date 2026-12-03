@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>LOOKA · Партнёры</title>
+<style>
+:root{--bg:#0A0B12;--card:#13141F;--line:#262839;--tx:#ECE8FF;--mut:#9C98B8;--ac:#C79DF2;--ok:#7ED9A8;--bad:#F28B9B;--in:#0E0F18}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}
+.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+input,textarea{width:100%;background:var(--in);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+textarea{min-height:70px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--ac);color:#1A1030;font-weight:600}
+button.gh{background:transparent;color:var(--tx);border:1px solid var(--line);font-weight:500}
+button.sm{padding:6px 10px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:0 14px}
+@media(max-width:640px){.g2,.g4{grid-template-columns:1fr}}
+.tot{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:640px){.tot{grid-template-columns:1fr 1fr}}
+.tot div{background:var(--in);border:1px solid var(--line);border-radius:12px;padding:12px}
+.tot b{display:block;font-size:22px}
+.tbl{width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:500}
+td.n{text-align:right;white-space:nowrap}th.n{text-align:right}
+.off td{opacity:.5}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.msg{margin-top:10px;font-size:14px;min-height:20px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.pk{border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:8px}
+.link{word-break:break-all;font-size:13px;color:var(--ac)}
+.hid{display:none}
+details summary{cursor:pointer;color:var(--mut);font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Партнёры LOOKA</h1>
+  <div class="mut">Служебная страница. Ключ администратора хранится только в этой вкладке и стирается при её закрытии.</div>
+
+  <div class="card" id="login">
+    <h2>Вход</h2>
+    <label for="key">Ключ администратора (ADMIN_KEY из настроек воркера)</label>
+    <div class="row"><input id="key" type="password" autocomplete="off" style="flex:1;min-width:220px"><button onclick="enter()">Войти</button></div>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div id="app" class="hid">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Итоги</h2>
+        <div class="row"><button class="gh sm" onclick="load()">Обновить</button><button class="gh sm" onclick="logout()">Выйти</button></div></div>
+      <div class="tot" style="margin-top:12px">
+        <div><span class="mut">Переходы</span><b id="tViews">—</b></div>
+        <div><span class="mut">Оплаты</span><b id="tPays">—</b></div>
+        <div><span class="mut">Выручка по кодам</span><b id="tSum">—</b></div>
+        <div><span class="mut">Начислено блогерам</span><b id="tComm">—</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Блогеры</h2><button class="sm" onclick="edit()">+ Добавить блогера</button></div>
+      <div class="tbl" style="margin-top:10px"><table>
+        <thead><tr><th>Блогер</th><th class="n">Скидка / процент</th><th class="n">Переходы</th><th class="n">Оплаты</th><th class="n">Клиентки</th><th class="n">Выручка</th><th class="n">Начислено</th><th></th></tr></thead>
+        <tbody id="list"><tr><td colspan="8" class="mut">Загружаю…</td></tr></tbody>
+      </table></div>
+      <div class="mut" style="margin-top:8px">«Начислено» — сумма за всё время. Что уже выплатили, отмечайте у себя: воркер выплаты не ведёт.</div>
+    </div>
+
+    <div class="card hid" id="ed">
+      <h2 id="edH">Новый блогер</h2>
+      <div class="g2">
+        <div><label for="fCode">Код (латиница, цифры, _ и -) — он же ник в ссылке</label><input id="fCode" maxlength="32" placeholder="masha_style"></div>
+        <div><label for="fName">Имя, как увидят подписчицы</label><input id="fName" maxlength="80" placeholder="Маша"></div>
+      </div>
+      <div class="g4">
+        <div><label for="fPct">Скидка подписчицам, %</label><input id="fPct" type="number" min="0" max="50" value="10"></div>
+        <div><label for="fComm">Процент блогеру, %</label><input id="fComm" type="number" min="0" max="50" value="20"></div>
+        <div><label for="fPromo">Промокод на странице</label><input id="fPromo" maxlength="24" placeholder="MASHA"></div>
+        <div><label for="fTg">Telegram-канал</label><input id="fTg" maxlength="64" placeholder="@masha_style"></div>
+      </div>
+      <label for="fAbout">Пара слов от блогера (на её странице)</label>
+      <textarea id="fAbout" maxlength="400"></textarea>
+      <details><summary>Что советует блогер (до 3 карточек на её странице)</summary><div id="picks"></div></details>
+      <label class="row" style="color:var(--tx);margin-top:14px"><input id="fOff" type="checkbox" style="width:auto"> Выключить код (ссылка перестанет давать скидку и учитываться)</label>
+      <div class="row" style="margin-top:14px"><button id="saveBtn" onclick="save()">Сохранить</button><button class="gh" onclick="closeEd()">Отмена</button></div>
+      <div class="msg" id="edMsg"></div>
+      <div id="links" class="hid" style="margin-top:12px">
+        <div class="mut">Ссылки для блогера:</div>
+        <div class="link" id="l1"></div><div class="link" id="l2"></div>
+      </div>
+    </div>
+
+    <div class="card hid" id="pays">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="paysH">Оплаты</h2><button class="gh sm" onclick="hide('pays')">Закрыть</button></div>
+      <div class="tbl" style="margin-top:10px"><table style="min-width:480px">
+        <thead><tr><th>Дата</th><th>Пакет</th><th class="n">Оплачено</th><th class="n">Скидка</th><th class="n">Блогеру</th></tr></thead>
+        <tbody id="paysList"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+<script>
+var API = 'https://looka-api.annabredihina25.workers.dev';
+var SITE = 'https://lookastyle.ru';
+var PLAN = { mini:'5 подборов', start:'10 подборов', big:'30 подборов', max:'100 подборов', unlim:'безлимит 30 дней' };
+var key = '';
+try { key = sessionStorage.getItem('lk_admin') || ''; } catch (e) {}
+var blogs = [];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function rub(n){ return (Math.round((+n || 0) * 100) / 100).toLocaleString('ru-RU') + ' ₽'; }
+function num(n){ return (+n || 0).toLocaleString('ru-RU'); }
+function hide(id){ $(id).classList.add('hid'); }
+function show(id){ $(id).classList.remove('hid'); }
+function say(id, t, ok){ var e = $(id); e.textContent = t || ''; e.className = 'msg' + (t ? (ok ? ' ok' : ' bad') : ''); }
+function api(path, body){
+  var o = { method: body ? 'POST' : 'GET', headers: { 'x-admin-key': key } };
+  if (body) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(body); }
+  return fetch(API + path, o).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      if (r.status === 403) { logout(); throw new Error('Ключ не подошёл'); }
+      if (!r.ok) throw new Error(j.error || ('ошибка ' + r.status));
+      return j;
+    });
+  });
+}
+function enter(){
+  key = $('key').value.trim();
+  if (!key) return say('loginMsg', 'Введите ключ');
+  say('loginMsg', 'Проверяю…', true);
+  api('/b/list').then(function(j){
+    try { sessionStorage.setItem('lk_admin', key); } catch (e) {}
+    $('key').value = ''; say('loginMsg', ''); hide('login'); show('app'); render(j.blogs || []);
+  }).catch(function(e){ say('loginMsg', e.message); });
+}
+function logout(){ key = ''; try { sessionStorage.removeItem('lk_admin'); } catch (e) {} hide('app'); show('login'); }
+function load(){ api('/b/list').then(function(j){ render(j.blogs || []); }).catch(function(e){ $('list').innerHTML = '<tr><td colspan="8" class="mut">' + esc(e.message) + '</td></tr>'; }); }
+function render(list){
+  blogs = list.sort(function(a, b){ return (b.toPay || 0) - (a.toPay || 0) || (b.views || 0) - (a.views || 0); });
+  var t = { v:0, p:0, s:0, c:0 };
+  blogs.forEach(function(b){ t.v += b.views || 0; t.p += b.pays || 0; t.s += b.sum || 0; t.c += b.toPay || 0; });
+  $('tViews').textContent = num(t.v); $('tPays').textContent = num(t.p); $('tSum').textContent = rub(t.s); $('tComm').textContent = rub(t.c);
+  if (!blogs.length) { $('list').innerHTML = '<tr><td colspan="8" class="mut">Пока нет ни одного блогера. Нажмите «Добавить блогера».</td></tr>'; return; }
+  $('list').innerHTML = blogs.map(function(b, i){
+    return '<tr class="' + (b.off ? 'off' : '') + '"><td><b>' + esc(b.name || b.code) + '</b><div class="mut">' + esc(b.code) + (b.off ? ' · <span class="tag">выключен</span>' : '') + '</div></td>'
+      + '<td class="n">−' + esc(b.pct == null ? 10 : b.pct) + ' % / ' + esc(b.comm == null ? 20 : b.comm) + ' %</td>'
+      + '<td class="n">' + num(b.views) + '</td><td class="n">' + num(b.pays) + '</td><td class="n">' + num(b.buyers) + '</td>'
+      + '<td class="n">' + rub(b.sum) + '</td><td class="n"><b>' + rub(b.toPay) + '</b></td>'
+      + '<td class="n"><button class="gh sm" onclick="edit(' + i + ')">Изменить</button> <button class="gh sm" onclick="pays(' + i + ')">Оплаты</button></td></tr>';
+  }).join('');
+}
+function pickRows(p){
+  p = p || [];
+  var h = '';
+  for (var i = 0; i < 3; i++) {
+    var x = p[i] || {};
+    h += '<div class="pk"><label>Карточка ' + (i + 1) + ': заголовок</label><input class="pkT" maxlength="60" value="' + esc(x.t) + '">'
+      + '<label>Пояснение</label><input class="pkD" maxlength="200" value="' + esc(x.d) + '">'
+      + '<input class="pkG" type="hidden" value="' + esc(x.go) + '"></div>';
+  }
+  $('picks').innerHTML = h;
+}
+function fill(b){
+  $('fCode').value = b.code || ''; $('fName').value = b.name || ''; $('fAbout').value = b.about || '';
+  $('fPct').value = b.pct == null ? 10 : b.pct; $('fComm').value = b.comm == null ? 20 : b.comm;
+  $('fPromo').value = b.promo || ''; $('fTg').value = b.tg || ''; $('fOff').checked = !!b.off;
+  pickRows(b.picks);
+}
+function edit(i){
+  say('edMsg', ''); hide('links'); show('ed');
+  if (i == null) { $('edH').textContent = 'Новый блогер'; $('fCode').disabled = false; fill({}); }
+  else {
+    var b = blogs[i]; $('edH').textContent = 'Блогер: ' + (b.name || b.code); $('fCode').disabled = true; fill(b);
+    links(b.code);
+    /* старый воркер (до v9) не отдаёт описание в списке — предупреждаем, чтобы не стереть его при сохранении */
+    if (!('about' in b)) say('edMsg', 'Описание и карточки не загрузились (нужен воркер v9) — при сохранении введите их заново.', false);
+  }
+  $('ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function closeEd(){ hide('ed'); }
+function links(code){
+  $('l1').textContent = SITE + '/?ref=' + code + '  — короткая ссылка';
+  $('l2').textContent = SITE + '/?b=' + code + '  — сразу на её страницу';
+  show('links');
+}
+function save(){
+  var code = $('fCode').value.trim().toLowerCase().replace(/^@/, '');
+  if (!/^[a-z0-9_-]{2,32}$/.test(code)) return say('edMsg', 'Код: от 2 до 32 символов — латиница, цифры, _ и -');
+  if (!$('fName').value.trim()) return say('edMsg', 'Укажите имя');
+  if (!$('fCode').disabled && blogs.some(function(b){ return b.code === code; })) return say('edMsg', 'Такой код уже есть — откройте его через «Изменить»');
+  var picks = [], T = document.querySelectorAll('.pkT'), D = document.querySelectorAll('.pkD'), G = document.querySelectorAll('.pkG');
+  for (var i = 0; i < T.length; i++) if (T[i].value.trim()) picks.push({ t: T[i].value.trim(), d: D[i].value.trim(), go: G[i].value });
+  var body = { code: code, name: $('fName').value.trim(), about: $('fAbout').value.trim(), pct: +$('fPct').value, comm: +$('fComm').value,
+    promo: $('fPromo').value.trim() || code.toUpperCase(), tg: $('fTg').value.trim(), picks: picks, off: $('fOff').checked };
+  $('saveBtn').disabled = true; say('edMsg', 'Сохраняю…', true);
+  api('/b/save', body).then(function(){
+    say('edMsg', 'Сохранено. Отправьте блогеру ссылку ниже.', true); $('fCode').disabled = true; links(code); load();
+  }).catch(function(e){ say('edMsg', e.message); }).then(function(){ $('saveBtn').disabled = false; });
+}
+function pays(i){
+  var b = blogs[i]; $('paysH').textContent = 'Оплаты: ' + (b.name || b.code); show('pays');
+  $('paysList').innerHTML = '<tr><td colspan="5" class="mut">Загружаю…</td></tr>';
+  api('/b/pays?code=' + encodeURIComponent(b.code)).then(function(j){
+    var p = (j.pays || []).sort(function(a, c){ return a.at < c.at ? 1 : -1; });
+    $('paysList').innerHTML = p.length ? p.map(function(x){
+      return '<tr><td>' + esc(x.at) + '</td><td>' + esc(PLAN[x.plan] || x.plan) + '</td><td class="n">' + rub(x.sum) + '</td><td class="n">' + (x.disc ? '−' + esc(x.disc) + ' %' : '—') + '</td><td class="n">' + rub(x.comm) + '</td></tr>';
+    }).join('') + '<tr><td colspan="4"><b>Итого начислено</b></td><td class="n"><b>' + rub(j.toPay) + '</b></td></tr>'
+      : '<tr><td colspan="5" class="mut">Оплат по этому коду пока нет.</td></tr>';
+    $('pays').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }).catch(function(e){ $('paysList').innerHTML = '<tr><td colspan="5" class="mut">' + esc(e.message) + '</td></tr>'; });
+}
+$('key').addEventListener('keydown', function(e){ if (e.key === 'Enter') enter(); });
+if (key) { hide('login'); show('app'); load(); }
+</script>
+</body>
+</html>

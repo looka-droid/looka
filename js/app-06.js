@@ -238,7 +238,7 @@ window.msgOpen = async (uid)=>{
   if(main) main.innerHTML = `<div class="ms-bg"></div><div class="ms-empty"><div class="ic">◌</div><b>Открываю…</b><p></p></div>`;
   try{
     const j = await api('/soc/thread?uid=' + encodeURIComponent(uid));
-    M.items = j.items||[]; M.card = j.card||{};
+    M.items = j.items||[]; M.card = j.card||{}; M.v = j.v||0;
     /* тема, сохранённая на сервере, принадлежит этой переписке, а не всем сразу */
     if(j.theme && THEMES[j.theme] && !lsMap(TBKEY)[uid]){ const t = lsMap(TBKEY); t[uid] = j.theme; lsMapSave(TBKEY, t); }
     drawThread();
@@ -246,10 +246,13 @@ window.msgOpen = async (uid)=>{
     clearInterval(M.poll);
     M.poll = setInterval(async ()=>{
       if(document.hidden || !M.open) return;
-      try{ const q = await api('/soc/thread?uid=' + encodeURIComponent(M.open));
-        if((q.items||[]).length !== M.items.length){
-          const grew = (q.items||[]).length > M.items.length;
-          M.items = q.items||[]; drawThread(true);
+      try{ const was = M.open, q = await api('/soc/thread?uid=' + encodeURIComponent(was));
+        if(M.open !== was) return;               /* пока ждали ответ, открыли другой диалог */
+        /* сравниваем и число, и версию: правку или удаление собеседницы раньше не было видно до перезахода */
+        const n = (q.items||[]).length, v = q.v||0;
+        if(n !== M.items.length || v !== M.v){
+          const grew = n > M.items.length;
+          M.items = q.items||[]; M.v = v; drawThread(true);
           if(grew) msPulse(false);                 /* пришло новое — фон откликается */
         } }catch(e){}
     }, 8000);
@@ -622,7 +625,7 @@ window.socCard = async (uid)=>{
   const c = j.card || {};
   const o = document.getElementById('lkOv') || (()=>{ const d=document.createElement('div'); d.className='lk-ov'; d.id='lkOv';
       d.addEventListener('click', e=>{ if(e.target===d) lkClose(); }); document.body.appendChild(d); return d; })();
-  const btn = c.me ? `<div class="lk-foot">Это вы. Так вас видят другие: только имя, ник и страна — ни почты, ни анкеты, ни фотографий.</div>`
+  const btn = c.me ? `<div class="lk-foot">Это вы. Так вас видят другие: имя, ник${c.bio?', описание':''}${c.ava?' и фото':''} — ни почты, ни анкеты, ни города. Настроить — в «Личном кабинете», блок «Публичный профиль».</div>`
     : !tok() ? `<button class="btn primary" onclick="lkClose();lkAuth('reg','Войдите, чтобы подписываться и писать')">Войти, чтобы подписаться</button>`
     : `<div class="pf-act">
         ${c.following ? `<button class="btn ghost" onclick="socFollow('${esc(uid)}',1)">✓ Вы подписаны</button>`
@@ -645,6 +648,13 @@ window.socCard = async (uid)=>{
     ${c.bio?`<div class="pf-bio">${esc(c.bio)}</div>`:''}
     ${btn}</div>`;
   o.classList.add('open'); document.body.style.overflow='hidden';
+  /* фото — только если человек сам разрешил его показывать */
+  if(c.ava && tok()){
+    try{ const a = await api('/soc/ava?uid='+encodeURIComponent(c.uid||uid));
+      const av = o.querySelector('.pf-av');
+      if(av && a.d && /^data:image\/(jpeg|png|webp);base64,/.test(a.d)){ av.innerHTML = ''; const im = new Image(); im.alt = ''; im.src = a.d; av.appendChild(im); av.classList.add('ph'); }
+    }catch(e){}
+  }
 };
 window.socFollow = async (uid, off)=>{
   try{
@@ -652,6 +662,66 @@ window.socFollow = async (uid, off)=>{
     else { const j = await api('/soc/follow', { uid }); toast(j.following ? 'Вы подписаны' : 'Заявка отправлена — она решит, принять ли'); }
     lkClose();
   }catch(e){ toast(e.message); }
+};
+
+/* ---------- публичный профиль: что видят другие ---------- */
+const PUB = { set:null, me:null, blocked:[], busy:false };
+window.accPubDraw = async (reload)=>{
+  const box = document.getElementById('accPub'); if(!box) return;
+  if(!tok() || !API()){ box.style.display = 'none'; return; }
+  box.style.display = '';
+  if(reload !== false || !PUB.set){
+    box.innerHTML = '<div class="look-in"><h3>Публичный профиль</h3><div class="tip">Загружаю…</div></div>';
+    try{ const j = await api('/soc/me'); PUB.set = j.set || null; PUB.me = j.me || {}; }
+    catch(e){ box.innerHTML = `<div class="look-in"><h3>Публичный профиль</h3><div class="tip">${esc(e.message)}</div></div>`; return; }
+    try{ PUB.blocked = (await api('/soc/blocked')).items || []; }catch(e){ PUB.blocked = []; }
+  }
+  const s = PUB.set, me = PUB.me || {};
+  if(!s){ box.innerHTML = '<div class="look-in"><h3>Публичный профиль</h3><div class="tip">Настройки появятся после обновления сервера.</div></div>'; return; }
+  const tg = s.tg ? '' : `<div class="pp-off">Telegram пока не подключён — без него уведомления не придут.
+    ${window.findsLinkTg ? '<button class="btn ghost pp-tg" onclick="findsLinkTg()">Подключить Telegram</button>' : ''}</div>`;
+  box.innerHTML = `<div class="look-in">
+    <h3>Публичный профиль</h3>
+    <div class="tip">Так вас видят в «Секретиках» и в сообщениях: имя, ник ${me.handle?'<b>@'+esc(me.handle)+'</b>':''}, описание и — если разрешите — фото. Почта, город, дата рождения и анкеты не видны никому.</div>
+    <label class="t" for="ppBio">О себе · до 160 знаков</label>
+    <textarea class="acc-in pp-bio" id="ppBio" maxlength="160" rows="2" placeholder="Например: собираю капсулу из 30 вещей, люблю тёплые оттенки">${esc(s.bio||'')}</textarea>
+    <div class="pp-n" id="ppN">${(s.bio||'').length}/160</div>
+    <label class="acc-toggle"><input type="checkbox" id="ppAva" ${s.avaPub?'checked':''} onchange="accPubSet('avaPub',this.checked)"><span>Показывать моё фото в профиле${s.hasAva?'':' <em class="pp-off">— сначала добавьте фото выше и включите синхронизацию</em>'}</span></label>
+    <label class="acc-toggle"><input type="checkbox" ${s.dmTg?'checked':''} onchange="accPubSet('dmTg',this.checked)"><span>Сообщать в Telegram о новых сообщениях и принятых заявках (без текста письма)</span></label>
+    <label class="acc-toggle"><input type="checkbox" ${s.cmtTg?'checked':''} onchange="accPubSet('cmtTg',this.checked)"><span>Сообщать в Telegram, когда отвечают на мой комментарий</span></label>
+    ${tg}
+    <div class="act-row">
+      <button class="btn primary" id="ppSave" onclick="accPubSave()">✓ Сохранить описание</button>
+      <button class="btn ghost" onclick="socCard('${esc(me.uid||'')}')">👁 Как меня видят</button>
+    </div>
+    <div class="pp-bl">
+      <div class="act-dk">Заблокированные · ${PUB.blocked.length}</div>
+      ${PUB.blocked.length ? PUB.blocked.map(b=>`<div class="pp-row"><b>${esc(b.name||'Гостья')}</b>${b.handle?`<span>@${esc(b.handle)}</span>`:''}
+        <button class="btn ghost" onclick="accPubUnblock('${esc(b.uid)}')">Разблокировать</button></div>`).join('')
+        : '<p>Никого. Заблокировать можно из переписки или кнопкой «в спам» в запросах.</p>'}
+    </div>
+  </div>`;
+  const ta = document.getElementById('ppBio');
+  if(ta) ta.addEventListener('input', ()=>{ const n = document.getElementById('ppN'); if(n) n.textContent = ta.value.length + '/160'; });
+};
+window.accPubSet = async (k, v)=>{
+  try{ const b = {}; b[k] = !!v; await api('/soc/profile', b); if(PUB.set) PUB.set[k] = !!v;
+    toast(k==='avaPub' ? (v?'Фото видно в профиле':'Фото скрыто') : (v?'Уведомления включены':'Уведомления выключены')); }
+  catch(e){ toast(e.message); accPubDraw(); }
+};
+window.accPubSave = async ()=>{
+  if(PUB.busy) return;
+  const ta = document.getElementById('ppBio'), g = document.getElementById('ppSave');
+  PUB.busy = true; if(g) g.disabled = true;
+  try{ const j = await api('/soc/profile', { bio: (ta && ta.value) || '' });
+    if(PUB.set) PUB.set.bio = (j.me && j.me.bio) || ''; if(ta) ta.value = PUB.set ? PUB.set.bio : ta.value;
+    toast('Описание сохранено'); }
+  catch(e){ toast(e.message); }
+  PUB.busy = false; if(g) g.disabled = false;
+};
+window.accPubUnblock = async uid=>{
+  try{ await api('/soc/block', { uid, off:true }); PUB.blocked = PUB.blocked.filter(b=>b.uid !== uid); toast('Разблокирована'); accPubDraw(false); }
+  catch(e){ toast(e.message); }
 };
 
 /* ---------- счётчик в шапке ---------- */

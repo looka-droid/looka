@@ -12338,6 +12338,7 @@ window.renderDash = ()=>{
 window.renderAcc = ()=>{
   const box = document.getElementById('accBox'); if(!box) return;
   setTimeout(()=>{ if(window.authMount) authMount(); }, 30);
+  setTimeout(()=>{ if(window.accPubDraw) accPubDraw(); }, 80);
   /* подсказки городов в профиле — тот же справочник, что и в поездках */
   setTimeout(()=>{
     const i=document.getElementById('accCity'), g=document.getElementById('accCitySug');
@@ -12373,6 +12374,8 @@ window.renderAcc = ()=>{
     <div class="acc-stats">${stats().map((s,i)=>`<div class="pop" style="animation-delay:${(i*0.05).toFixed(2)}s"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>
     <input type="file" id="accAvaInp" accept="image/*" style="display:none" onchange="accAva(this.files[0])">
   </div></div>
+
+  <div class="look badv mk-wide acc-pub" id="accPub" style="display:none"></div>
 
   <div class="look badv mk-wide acc-auth"><div class="look-in">
     ${(()=>{ const A2 = window.authState ? authState() : {in:false};

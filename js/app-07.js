@@ -19,7 +19,8 @@ const PAGE_ALIAS = window.PAGE_ALIAS = {
   check:'lookCheckPage', tools:'toolsPage', terms:'termsPage', docs:'docsPage',
   contacts:'contactsPage', method:'methodPage', care:'carePage', studio:'studioPage',
   shops:'shopsPage', shoes:'shoesPage', glow:'glowPage', skin:'skinPage',
-  hair:'hairPage', makeup:'makeupPage', color:'colorPage', dna:'dnaPage'
+  hair:'hairPage', makeup:'makeupPage', color:'colorPage', dna:'dnaPage',
+  msg:'msgPage'
 };
 const pageOf = id => {
   if(!id) return '';

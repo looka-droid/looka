@@ -128,7 +128,8 @@ const cmtPost = async (p, body)=>{
 };
 const cmtToken = ()=>{ try{ return (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token || ''; }catch(e){ return ''; } };
 const cmtSay = m => { try{ if(window.myToast) return myToast(m); }catch(e){} try{ toast(m); }catch(e){} };
-const myUid = ()=>{ try{ return (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).uid || ''; }catch(e){ return ''; } };
+/* свой публичный номер присылает сервер вместе с комментариями: внутренний номер аккаунта наружу больше не уходит */
+const myUid = ()=> (cmtToken() && CL.me) || '';
 const cmtWhen = t=>{
   const d = Math.floor((Date.now() - t)/1000);
   if(d < 90) return 'только что';
@@ -169,8 +170,9 @@ function clubThread(id){
     <div class="sf-cm-row${nested?' kid':''}">
       <div class="sf-cm-av">${esc((c.name||'Г')[0].toUpperCase())}</div>
       <div class="sf-cm-b">
-        <div class="sf-cm-h"><b>${esc(c.name||'Гостья')}</b><span>${esc(cmtWhen(c.at))}</span>
-          ${me && c.uid === me ? `<button class="sf-cm-del" title="удалить" onclick="clubCmtDel('${esc(id)}','${esc(c.id)}')">✕</button>` : ''}</div>
+        <div class="sf-cm-h">${c.uid ? `<b class="sf-cm-nm" title="открыть профиль" onclick="clubWho('${esc(c.uid)}')">${esc(c.name||'Гостья')}</b>` : `<b>${esc(c.name||'Гостья')}</b>`}<span>${esc(cmtWhen(c.at))}</span>
+          ${me && c.uid === me ? `<button class="sf-cm-del" title="удалить" onclick="clubCmtDel('${esc(id)}','${esc(c.id)}')">✕</button>`
+            : (me && c.uid) ? `<button class="sf-cm-del sf-cm-rp" title="пожаловаться" onclick="clubCmtReport('${esc(id)}','${esc(c.id)}')">⚑</button>` : ''}</div>
         ${c.toName ? `<div class="sf-cm-to">↪ ${esc(c.toName)}</div>` : ''}
         <p>${esc(c.text)}</p>
         ${cmtReacts(id, c, me)}
@@ -246,6 +248,14 @@ window.clubCmtDel = async (id, cid)=>{
   }catch(e){ cmtSay(e.message || 'не удалилось'); }
 };
 
+window.clubWho = uid =>{ if(uid && window.socCard) socCard(uid); };
+window.clubCmtReport = async (id, cid)=>{
+  const why = prompt('Что не так с этим комментарием? Можно коротко — например, «реклама» или «грубость».', '');
+  if(why === null) return;
+  try{ await cmtPost('/club/cmt/report', { room: CL.room, country: CL.country, id, cid, why }); cmtSay('Спасибо — жалоба ушла Анне на проверку'); }
+  catch(e){ cmtSay(e.message || 'жалоба не отправилась'); }
+};
+
 window.clubRoom = k => { CL.room = k; clubDraw(); clubLoad(); };
 window.clubCountry = k => { CL.country = k; try{ localStorage.setItem('looka_club_c', k); }catch(e){} clubDraw(); clubLoad(); };
 
@@ -259,9 +269,11 @@ async function clubLoad(){
   }catch(e){ CL.items = []; }
   /* обсуждения приходят одним запросом на всю комнату — и счётчики, и тексты */
   try{
-    const rc = await fetch(API()+'/club/cmt?room='+CL.room+'&country='+CL.country);
+    const tk = cmtToken();
+    const rc = await fetch(API()+'/club/cmt?room='+CL.room+'&country='+CL.country, tk ? { headers:{ Authorization:'Bearer '+tk } } : undefined);
     const jc = await rc.json();
     CL.cmt = jc.t || {};
+    CL.me = jc.me || '';
   }catch(e){ CL.cmt = {}; }
   CL.loading = false; clubDraw();
 }

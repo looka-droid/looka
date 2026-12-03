@@ -1,5 +1,6 @@
 # Поисковикам можно всё — сайт публичный и ему нужны посетители
 User-agent: *
 Allow: /
+Disallow: /admin/
 
 Sitemap: https://lookastyle.ru/sitemap.xml
