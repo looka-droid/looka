@@ -8052,8 +8052,9 @@ const SPLIT = {
          pro:['Бровист','Консультация и противопоказания, разметка, архитектура, сложные брови и расчёт цены услуги.'] }
 };
 /* маникюр (js/courses-nails.js): тот же формат «для себя» + «профессия», но в своём файле */
-(window.CRS_NAILS||[]).forEach(c=>{ if(c && !CRS.some(x=>x.k===c.k)){ CRS.push(c); SPLIT[c.k] = c.split; } });
+(window.CRS_NAILS||[]).concat(window.CRS_LASH||[]).forEach(c=>{ if(c && !CRS.some(x=>x.k===c.k)){ CRS.push(c); SPLIT[c.k] = c.split; } });
 if(window.CRS_NAILS_QZ && window.CR_QZ) Object.assign(window.CR_QZ, window.CRS_NAILS_QZ);
+if(window.CRS_LASH_QZ && window.CR_QZ) Object.assign(window.CR_QZ, window.CRS_LASH_QZ);
 /* курсы на каждый день (js/courses-life.js): шопинг, фото, работа, уход за одеждой */
 (window.CRS_LIFE||[]).forEach(c=>{ if(c && !CRS.some(x=>x.k===c.k)){ CRS.push(c); SPLIT[c.k] = c.split; } });
 if(window.CRS_LIFE_QZ && window.CR_QZ) Object.assign(window.CR_QZ, window.CRS_LIFE_QZ);
@@ -8246,7 +8247,7 @@ window.renderCourses = ()=>{
     box.innerHTML = `
       <section class="cr-sec">
         <div class="cr-sec-h free"><div><span class="cr-sec-k">бесплатно · для себя</span><h3>Научиться делать себе</h3></div>
-          <p>Четыре курса — для своего лица, волос и рук. Открыты целиком, без карты и без регистрации — прогресс хранится в вашем телефоне.</p></div>
+          <p>Пять курсов — для своего лица, ресниц, волос и рук. Открыты целиком, без карты и без регистрации — прогресс хранится в вашем телефоне.</p></div>
         <div class="cr-grid">${free.map(card).join('')}</div>
       </section>
       ${life.length?`<section class="cr-sec">
@@ -8338,7 +8339,8 @@ window.crQzStart = (ck,mi)=>{
   if(C && C.lvl==='pro' && window.hasAccess && !hasAccess())
     return gate(`crQzStart('${ck}',${mi})`, 'Проверка знаний', 'course');
   if(!qzOf(ck,mi)) return;
-  QZ = { ck, mi, i:0, ans:[] };
+  /* варианты перемешиваются при каждом запуске: в данных верный ответ почти всегда второй */
+  QZ = { ck, mi, i:0, ans:[], ord: qzOf(ck,mi).map(q=>{ const o=q.a.map((_,i)=>i); for(let j=o.length-1;j>0;j--){ const r=Math.floor(Math.random()*(j+1)); const t=o[j]; o[j]=o[r]; o[r]=t; } return o; }) };
   qzDraw();
 };
 window.crQzClose = ()=>{ const o=document.getElementById('qzOv'); if(o){ o.classList.remove('on'); document.body.style.overflow=''; } QZ=null; renderCourses(); };
@@ -8364,8 +8366,8 @@ function qzDraw(){
     <div class="qz-top"><span>Вопрос ${QZ.i+1} из ${qs.length}</span>
       <div class="qz-dots">${qs.map((_,i)=>`<i class="${i<QZ.i?(QZ.ans[i]===qs[i].c?'ok':'no'):(i===QZ.i?'now':'')}"></i>`).join('')}</div></div>
     <h3 class="qz-q">${qesc(q.q)}</h3>
-    <div class="qz-as">${q.a.map((a,i)=>{
-      let cls='';
+    <div class="qz-as">${(QZ.ord && QZ.ord[QZ.i] || q.a.map((_,i)=>i)).map(i=>{
+      const a = q.a[i]; let cls='';
       if(given!==undefined) cls = (i===q.c) ? 'ok' : (i===given ? 'no' : 'dim');
       return `<button class="qz-a ${cls}" ${given!==undefined?'disabled':''} onclick="crQzPick(${i})">${qesc(a)}</button>`;
     }).join('')}</div>
@@ -8618,7 +8620,7 @@ const GROUPS = [
     ['❊','Спасти любимую вещь','значки на ярлыке, ткани и SOS по пятнам за 10 минут', 'openCare()', 'бесплатно'],
     ['⚙','Помощники на каждый день','погода, чемодан, размеры, дресс-код, SOS и ещё', "openPage('toolsPage')", 'бесплатно'],
     ['✎','Лайфхаки от профессионалов','<b class="pro-n">118</b> приёмов визажистов, колористов и стилистов — включая раздел «Красная дорожка», с мини-схемой у каждого', 'openPro()', 'бесплатно'],
-    ['▦','Курсы: бровист, визажист, стилист по волосам, маникюр',(n=>n+' '+((n%10===1&&n%100!==11)?'урок':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'урока':'уроков'))(window.CR_LESSONS||54)+' со схемами — базовые модули открыты всем, профессиональные в пакете', 'openCourses()', 'частично бесплатно']
+    ['▦','Курсы: бровист, визажист, стилист по волосам, маникюр, ресницы',(n=>n+' '+((n%10===1&&n%100!==11)?'урок':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'урока':'уроков'))(window.CR_LESSONS||54)+' со схемами — базовые модули открыты всем, профессиональные в пакете', 'openCourses()', 'частично бесплатно']
   ]},
   { t:'Всё о вас', d:'итог, которым делятся — и живые ответы экспертов', items:[
     ['▤','Ваш стиль-паспорт','всё о вас на одной странице: PDF и карточка в сторис', "openPage('passPage')", 'PRO'],
@@ -9228,6 +9230,7 @@ PS.altdays = PS.altDays;
 const DEF = `<defs><marker id="psA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#19C6F7"/></marker></defs>`;
 window.prScene = (k)=>{ const f = PS[k]; if(!f) return ''; return `<svg class="ps-svg" viewBox="0 0 120 84" preserveAspectRatio="xMidYMid meet">${DEF}${f()}</svg>`; };
 if(window.NAIL_SCENES) Object.assign(PS, window.NAIL_SCENES);
+if(window.LASH_SCENES) Object.assign(PS, window.LASH_SCENES);
 window.PR_SCENES = PS;
 })();
 /* ================= ЛАЙФХАКИ ОТ ПРОФЕССИОНАЛОВ ================= */
@@ -11418,7 +11421,7 @@ const IDX = [
  ['Возврат без нервов','возврат брак вернуть деньги озон wildberries','openTool(\'return\')','помощник'],
  ['Парные образы','пара вдвоём фотосессия семья','openTool(\'pair\')','помощник'],
  ['Кто делает LOOKA','о нас автор анна контакты доверие','openPage(\'aboutPage\')','страница'],
- ['Курсы: бровист, визажист, стилист по волосам, маникюр','курс обучение бровист визажист парикмахер стилист по волосам маникюр педикюр мастер маникюра ногти гель-лак уроки профессия','openCourses()','страница'],
+ ['Курсы: бровист, визажист, стилист по волосам, маникюр, ресницы','курс обучение бровист визажист парикмахер стилист по волосам маникюр педикюр мастер маникюра ногти гель-лак ресницы лэшмейкер наращивание ламинирование ресниц тушь накладные ресницы уроки профессия','openCourses()','страница'],
  ['Утро: что надеть сегодня','утро погода образ дня гардероб стирка напоминание telegram','openMorning()','страница'],
  ['Лень-режим','лень не хочу думать решить за меня корзина покупки собраться событие','openLazy()','страница'],
  ['Статьи-разборы','статьи нюдовая помада подтон ресницы наращивание изгиб укладка форма лица салонный уход бондер','openArts()','страница'],

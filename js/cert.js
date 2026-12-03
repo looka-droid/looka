@@ -393,7 +393,7 @@
           <p class="pf-mut">Публикуйте только свои работы. Если на фото другой человек — спросите, согласна ли она.</p>
         </div></div>` : ''}
       <div class="pf-grid">
-        ${n < max && !PF.add ? `<button class="pf-add" onclick="pfPick()"><i>+</i><b>Добавить работу</b><span>макияж, брови, укладка, маникюр — лучше при дневном свете</span></button>` : ''}
+        ${n < max && !PF.add ? `<button class="pf-add" onclick="pfPick()"><i>+</i><b>Добавить работу</b><span>макияж, брови, укладка, маникюр, ресницы — лучше при дневном свете</span></button>` : ''}
         ${items.map(it => ownFig(it)).join('')}
       </div>
       ${n ? '' : `<p class="pt-tip pf-tip">Совет: снимайте работу при дневном свете у окна, без фильтров. Хорошо работает пара «до / после» в одном кадре.</p>`}
@@ -511,13 +511,13 @@
     if(d.err){
       b.innerHTML = hero('портфолио', d.err === 'closed' ? 'Портфолио закрыто' : 'Не получилось открыть', '')
         + `<div class="pt-card pf-empty"><b>${d.err === 'closed' ? 'Автор закрыл портфолио или ссылка неверная' : esc(d.err)}</b>
-           <p>Попросите прислать ссылку ещё раз. А пока — загляните в курсы LOOKA: там учат делать макияж, брови, укладку и маникюр себе и другим.</p>
+           <p>Попросите прислать ссылку ещё раз. А пока — загляните в курсы LOOKA: там учат делать макияж, брови, укладку, маникюр и ресницы себе и другим.</p>
            <div class="ct-acts center"><button class="btn primary" onclick="openCourses()">Смотреть курсы</button></div></div>`;
       return;
     }
     const items = d.items || [], certs = d.certs || [];
     const lead = items.length + ' ' + plu(items.length, 'работа', 'работы', 'работ') + (certs.length ? ' · ' + certs.length + ' ' + plu(certs.length, 'сертификат', 'сертификата', 'сертификатов') + ' LOOKA' : '');
-    const WHO = { brow: 'бровист', mk: 'визажист', hair: 'стилист по волосам', nail: 'мастер маникюра' };
+    const WHO = { brow: 'бровист', mk: 'визажист', hair: 'стилист по волосам', nail: 'мастер маникюра', lash: 'лэшмейкер' };
     const who = d.cat ? (d.cat.sv || []).map(k => WHO[k]).filter(Boolean).join(', ') : '';
     const lead2 = d.cat ? (who ? who[0].toUpperCase() + who.slice(1) + ' · ' : '') + d.cat.city + ' · ' + lead : lead;
     b.innerHTML = hero(d.cat ? 'мастер · LOOKA' : 'портфолио · LOOKA', esc(d.name || 'Портфолио'), esc(lead2))
@@ -530,7 +530,7 @@
           <button class="pf-im" onclick="pfView('${esc(it.id)}','${esc(pid)}')" aria-label="Открыть"><img loading="lazy" src="${API()}/pf/img/${esc(it.id)}" alt="${esc(it.t || 'Работа')}"></button>
           ${it.t || it.ck ? `<figcaption><b>${esc(it.t || '')}</b>${courseName(it.ck) ? `<span>курс «${esc(courseName(it.ck))}»</span>` : ''}</figcaption>` : ''}</figure>`).join('')}</div>`
         : `<div class="pf-empty in"><b>Работ пока нет</b><p>Здесь появятся фото работ, когда автор их добавит.</p></div>`) + `</section>`
-      + `<button class="gl-cta pf-cta" onclick="openCourses()"><i>▤</i><span><b>Хотите так же?</b>Курсы LOOKA: макияж, брови, укладка и маникюр — для себя бесплатно, для работы с клиентками — профессиональные программы.</span><em>Смотреть курсы →</em></button>`;
+      + `<button class="gl-cta pf-cta" onclick="openCourses()"><i>▤</i><span><b>Хотите так же?</b>Курсы LOOKA: макияж, брови, укладка, маникюр и ресницы — для себя бесплатно, для работы с клиентками — профессиональные программы.</span><em>Смотреть курсы →</em></button>`;
   }
 
   /* ---------- просмотр работы крупно ---------- */
@@ -609,7 +609,7 @@
      В каталог попадают выпускницы профкурсов с открытым портфолио. Услуги берутся из
      профессиональных сертификатов (их выдают только после оплаты), поэтому вписать себе
      «визажист» без курса нельзя. Контакты — только ники в Telegram и Instagram. */
-  const SV = { brow: 'Брови', mk: 'Макияж', hair: 'Укладка', nail: 'Маникюр' };
+  const SV = { brow: 'Брови', mk: 'Макияж', hair: 'Укладка', nail: 'Маникюр', lash: 'Ресницы' };
   const PIN = '<svg class="mst-pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-4.6 5-8.6A5 5 0 0 0 3 6.4C3 10.4 8 15 8 15z"/><circle cx="8" cy="6.4" r="1.8"/></svg>';
   const TG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.3 2.9 11.5c-1 .4-1 1.6.1 1.9l4.6 1.4 1.8 5.6c.3.8 1.3 1 1.9.4l2.6-2.4 4.7 3.5c.7.5 1.7.1 1.9-.8l3-14.9c.2-1-.8-1.8-1.9-1.4zM9.9 14.3l-.5 4-1.6-5 9.6-6.1-7.5 7.1z"/></svg>';
   const IG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3"/></svg>';
@@ -680,7 +680,7 @@
     }
     const top = `<div class="mk-hero mst-hero"><i class="pg-spark a">✦</i><i class="pg-spark b">✧</i>
       <div class="eyebrow">найти мастера</div><h2 class="big">Мастер <span class="holo nw">рядом с&nbsp;вами</span></h2>
-      <p class="lead">Бровисты, визажисты, стилисты по волосам и мастера маникюра, которые прошли профессиональные курсы LOOKA. Смотрите реальные работы и пишите мастеру напрямую — без посредников и процентов.</p>
+      <p class="lead">Бровисты, визажисты, стилисты по волосам, мастера маникюра и лэшмейкеры, которые прошли профессиональные курсы LOOKA. Смотрите реальные работы и пишите мастеру напрямую — без посредников и процентов.</p>
       <div class="mst-trust"><span><i>✓</i>только выпускницы профкурсов</span><span><i>✓</i>работы в открытом портфолио</span><span><i>✓</i>сертификат с номером для проверки</span></div></div>`;
     const form = `<form class="pt-card mst-f" onsubmit="msFind();return false" autocomplete="off"><div class="pt-n">✧</div><h3>Где и что ищем</h3>
       <div class="mst-row">
@@ -702,7 +702,7 @@
     else if(d.err === 'soon') res = `<div class="pt-card pf-empty"><i>❖</i><b>Каталог вот-вот откроется</b><p>Мы как раз запускаем раздел. Загляните чуть позже — или посмотрите курсы, если хотите сами стать мастером.</p></div>`;
     else if(d.err) res = `<div class="pt-card pf-empty"><b>Не получилось загрузить каталог</b><p>${esc(d.err)}</p><div class="ct-acts center"><button class="btn primary" onclick="__MS.res={};msRender()">Попробовать ещё раз</button></div></div>`;
     else if(!d.items.length){
-      const whoTxt = { hair: 'стилистов по волосам', brow: 'бровистов', mk: 'визажистов', nail: 'мастеров маникюра' }[MS.sv] || 'мастеров';
+      const whoTxt = { hair: 'стилистов по волосам', brow: 'бровистов', mk: 'визажистов', nail: 'мастеров маникюра', lash: 'лэшмейкеров' }[MS.sv] || 'мастеров';
       res = `<div class="pt-card pf-empty"><i>❖</i><b>${MS.city ? `В городе «${esc(MS.city)}» пока нет ${whoTxt}` : `Пока нет ${whoTxt}`} LOOKA</b>
         <p>${MS.city || MS.sv ? 'Попробуйте убрать фильтр — возможно, мастер есть в соседнем городе или с другой услугой.' : 'Каталог только открылся — первые мастера появятся здесь совсем скоро.'}</p>
         ${MS.city || MS.sv ? `<div class="ct-acts center"><button class="btn primary" onclick="MS_reset()">Показать всех мастеров</button></div>` : ''}</div>`;
@@ -728,7 +728,7 @@
     if(!c){ loadCat(); return ''; }
     if(c.err) return '';
     const head = `<section class="pt-card pf-sec mst-own${c.listed ? ' on' : ''}" id="msOwn"><div class="pt-n">◎</div><h3>Каталог мастеров</h3>`;
-    if(!c.sv.length) return head + `<p class="mst-own-p">Клиентки ищут бровистов, визажистов, стилистов и мастеров маникюра своего города в разделе «Найти мастера». Попасть туда могут выпускницы <b>профессиональных курсов</b> LOOKA: «Бровист», «Визажист», «Стилист по волосам» или «Мастер маникюра» — с сертификатом и открытым портфолио.</p>
+    if(!c.sv.length) return head + `<p class="mst-own-p">Клиентки ищут бровистов, визажистов, стилистов, мастеров маникюра и лэшмейкеров своего города в разделе «Найти мастера». Попасть туда могут выпускницы <b>профессиональных курсов</b> LOOKA: «Бровист», «Визажист», «Стилист по волосам» или «Мастер маникюра» — с сертификатом и открытым портфолио.</p>
       <div class="ct-acts"><button class="btn primary" onclick="openCourses()">Профессиональные курсы</button><button class="btn ghost" onclick="openMasters()">Посмотреть каталог</button></div></section>`;
     const cc = c.cat || {};
     if(cc.off) return head + `<p class="mst-own-p">Карточку сняла модерация после жалобы. Если это ошибка — напишите нам, разберёмся.</p><div class="ct-acts"><button class="btn ghost" onclick="openPage('contactsPage')">Написать в LOOKA</button></div></section>`;

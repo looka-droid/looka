@@ -1100,8 +1100,21 @@ svg.ct-dl{flex:none;width:15px;height:15px;margin:0 8px 0 0;fill:none;stroke:cur
   .mst-f .mst-chips button{height:50px;padding:0 18px;border-radius:14px}
 }
 .mst-tag.nail{color:#C9B6FF;background:rgba(199,157,242,.12);border-color:rgba(199,157,242,.36)}
-@media (max-width:520px){ .mst-chips button:first-child{grid-column:1/-1} }
+.mst-tag.lash{color:#B9C6FF;background:rgba(143,168,255,.12);border-color:rgba(143,168,255,.36)}
+@media (max-width:520px){ .mst-chips button:first-child:nth-last-child(odd){grid-column:1/-1} }
 .gl-after .gl-mst{border-color:rgba(242,166,198,.45)}
 /* разделы курсов ровно из четырёх карточек: без одинокой карточки в последнем ряду */
 @media (min-width:700px){ .cr-grid:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (min-width:1180px){ .cr-grid:has(> :nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr));gap:14px} }
+/* пять карточек: неполный последний ряд — по центру (2+2+1 на планшете, 3+2 на компьютере) */
+@media (min-width:700px) and (max-width:1179px){
+  .cr-grid:has(> :nth-child(5):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cr-grid:has(> :nth-child(5):last-child) > *{grid-column:span 2}
+  .cr-grid:has(> :nth-child(5):last-child) > :nth-child(5){grid-column:2 / 4}
+}
+@media (min-width:1180px){
+  .cr-grid:has(> :nth-child(5):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
+  .cr-grid:has(> :nth-child(5):last-child) > *{grid-column:span 2}
+  .cr-grid:has(> :nth-child(5):last-child) > :nth-child(4){grid-column:2 / 4}
+  .cr-grid:has(> :nth-child(5):last-child) > :nth-child(5){grid-column:4 / 6}
+}
