@@ -703,7 +703,7 @@
     else if(!d.items.length){
       const whoTxt = { hair: 'стилистов по волосам', brow: 'бровистов', mk: 'визажистов' }[MS.sv] || 'мастеров';
       res = `<div class="pt-card pf-empty"><i>❖</i><b>${MS.city ? `В городе «${esc(MS.city)}» пока нет ${whoTxt}` : `Пока нет ${whoTxt}`} LOOKA</b>
-        <p>Каталог только растёт: каждую неделю курсы заканчивают новые мастера.${MS.city || MS.sv ? ' Попробуйте убрать фильтр — возможно, рядом кто-то есть.' : ''}</p>
+        <p>${MS.city || MS.sv ? 'Попробуйте убрать фильтр — возможно, мастер есть в соседнем городе или с другой услугой.' : 'Каталог только открылся — первые мастера появятся здесь совсем скоро.'}</p>
         ${MS.city || MS.sv ? `<div class="ct-acts center"><button class="btn primary" onclick="MS_reset()">Показать всех мастеров</button></div>` : ''}</div>`;
     } else {
       res = `<div class="mst-rh"><h3>${MS.city || MS.sv ? 'Нашлось' : 'В каталоге'} <span class="holo">${d.total} ${plu(d.total, 'мастер', 'мастера', 'мастеров')}</span>${MS.city ? `<em>${PIN}${esc(MS.city)}</em>` : ''}</h3>${MS.city || MS.sv ? `<button class="mst-lnk" onclick="MS_reset()">Сбросить фильтр ✕</button>` : ''}</div>
