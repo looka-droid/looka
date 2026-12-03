@@ -21,7 +21,8 @@ const PAGE_ALIAS = window.PAGE_ALIAS = {
   shops:'shopsPage', shoes:'shoesPage', glow:'glowPage', skin:'skinPage',
   hair:'hairPage', makeup:'makeupPage', color:'colorPage', dna:'dnaPage',
   msg:'msgPage', glam:'glamPage', nails:'glamPage', manicure:'glamPage',
-  pf:'pfPage', cert:'pfPage', portfolio:'pfPage'
+  pf:'pfPage', cert:'pfPage', portfolio:'pfPage',
+  masters:'mastersPage', mastera:'mastersPage'
 };
 const pageOf = id => {
   if(!id) return '';

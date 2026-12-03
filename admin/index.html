@@ -435,11 +435,13 @@ function drawMod(){
     var head = r.kind === 'cmt'
       ? '<span class="tag warn">комментарий</span> ' + where(r) + ' · автор <b>' + esc(r.name) + '</b>'
       : r.kind === 'pf' ? '<span class="tag warn">работа в портфолио</span> <b>' + esc(r.name) + '</b>' + (r.handle ? ' @' + esc(r.handle) : '')
+      : r.kind === 'cat' ? '<span class="tag warn">мастер в каталоге</span> <b>' + esc(r.name) + '</b> · <a href="https://lookastyle.ru/#pf/' + esc(r.uid) + '" target="_blank" rel="noopener">портфолио</a>'
       : '<span class="tag warn">личные сообщения</span> на <b>' + esc(r.name) + '</b>' + (r.handle ? ' @' + esc(r.handle) : '');
     return '<div class="it"><div>' + head + '</div><div class="mut">' + esc(when(r.at)) + ' · пожаловалась ' + esc(r.fromName || '—') + (r.fromHandle ? ' @' + esc(r.fromHandle) : '') + '</div>'
       + '<div class="why">Причина: ' + esc(r.why || 'не указана') + '</div><div class="tx">' + esc(r.text) + '</div>'
       + (r.kind === 'pf' && r.pfid ? '<img class="pfi" alt="" loading="lazy" src="' + API + '/pf/img/' + esc(r.pfid) + '">' : '') + '<div class="row">'
       + (r.kind === 'pf' && r.pfid ? '<button class="bad sm" onclick="modAct({act:\'pf-off\',uid:\'' + esc(r.uid) + '\',id:\'' + esc(r.pfid) + '\'},\'Скрыть эту работу из портфолио?\',\'' + esc(r.id) + '\')">Скрыть работу</button>' : '')
+      + (r.kind === 'cat' ? '<button class="bad sm" onclick="modAct({act:\'cat-off\',uid:\'' + esc(r.uid) + '\'},\'Убрать мастера из каталога? Сама вернуться она не сможет.\',\'' + esc(r.id) + '\')">Убрать из каталога</button>' : '')
       + (r.kind === 'cmt' ? '<button class="bad sm" onclick="modAct(' + cmtDel(r) + ',\'Удалить комментарий?\',\'' + esc(r.id) + '\')">Удалить комментарий</button>' : '')
       + banBtn(r.uid, r.banned)
       + '<button class="gh sm" onclick="modAct({act:\'rep-close\',id:\'' + esc(r.id) + '\'})">Всё в порядке — закрыть</button></div></div>';

@@ -403,9 +403,10 @@
         ${certs.map(c => certCard(c, true)).join('')}
         ${waiting.map(C => `<button class="pf-cert wait" style="--a:${C.col[0]};--b:${C.col[1]}" onclick="crCert('${C.k}')"><i>✦</i><span><b>${esc(C.t)}</b>курс пройден — сертификат ждёт вас</span><em>Получить</em></button>`).join('')}
         ${certs.length || waiting.length ? '' : `<div class="pf-empty in"><b>Пока нет сертификатов</b><p>Пройдите любой курс до конца — все уроки и проверки — и сертификат с номером появится здесь.</p><div class="ct-acts center"><button class="btn primary" onclick="openCourses()">Выбрать курс</button></div></div>`}
-      </div></section>`;
+      </div></section>` + catPanel();
     if(PF.add){ const s = document.getElementById('pfCk'); if(s) s.value = PF.add.ck || ''; }
     loadImgs(b);
+    catBind();
   }
   const ownFig = it => {
     const ed = PF.edit === it.id, cn = courseName(it.ck);
@@ -444,7 +445,7 @@
     });
   }
 
-  window.pfReload = () => { PF.me = null; PF.err = ''; render(); };
+  window.pfReload = () => { PF.me = null; PF.cat = null; PF.err = ''; render(); };
   window.pfPick = () => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
     i.onchange = async () => {
@@ -473,7 +474,7 @@
     try{
       const j = await call('/pf/add', { img: PF.add.url, t: clean(PF.add.t).slice(0, 80), ck: PF.add.ck || '' });
       PF.imgs[j.item.id] = PF.add.url;
-      PF.me.items.unshift(j.item); PF.add = null;
+      PF.me.items.unshift(j.item); PF.add = null; PF.cat = null;
       goal('pf_add'); toast('Работа добавлена');
     }catch(e){ toast(errTxt(e)); }
     PF.busy = false; render();
@@ -486,11 +487,11 @@
   };
   window.pfDel = async id => {
     if(!confirm('Удалить эту работу из портфолио?')) return;
-    try{ await call('/pf/del', { id }); PF.me.items = PF.me.items.filter(x => x.id !== id); render(); toast('Работа удалена'); }
+    try{ await call('/pf/del', { id }); PF.me.items = PF.me.items.filter(x => x.id !== id); PF.cat = null; render(); toast('Работа удалена'); }
     catch(e){ toast(errTxt(e)); }
   };
   window.pfPub = async on => {
-    try{ const j = await call('/pf/pub', { on: !!on }); PF.me.pub = j.pub; PF.me.pid = j.pid || PF.me.pid; PF.pub = {}; render();
+    try{ const j = await call('/pf/pub', { on: !!on }); PF.me.pub = j.pub; PF.me.pid = j.pid || PF.me.pid; PF.pub = {}; PF.cat = null; MS.res = {}; render();
       if(on){ goal('pf_pub'); copy(pfUrl(PF.me.pid), 'Портфолио открыто — ссылка скопирована'); } else toast('Портфолио снова видно только вам'); }
     catch(e){ toast(errTxt(e)); }
   };
@@ -516,9 +517,13 @@
     }
     const items = d.items || [], certs = d.certs || [];
     const lead = items.length + ' ' + plu(items.length, 'работа', 'работы', 'работ') + (certs.length ? ' · ' + certs.length + ' ' + plu(certs.length, 'сертификат', 'сертификата', 'сертификатов') + ' LOOKA' : '');
-    b.innerHTML = hero('портфолио · LOOKA', esc(d.name || 'Портфолио'), esc(lead))
+    const WHO = { brow: 'бровист', mk: 'визажист', hair: 'стилист по волосам' };
+    const who = d.cat ? (d.cat.sv || []).map(k => WHO[k]).filter(Boolean).join(', ') : '';
+    const lead2 = d.cat ? (who ? who[0].toUpperCase() + who.slice(1) + ' · ' : '') + d.cat.city + ' · ' + lead : lead;
+    b.innerHTML = hero(d.cat ? 'мастер · LOOKA' : 'портфолио · LOOKA', esc(d.name || 'Портфолио'), esc(lead2))
       + (d.me ? `<div class="pf-bar pt-card on me"><div class="pf-st"><i></i><span><b>${d.pub ? 'Так ваше портфолио видят другие' : 'Портфолио закрыто — его видите только вы'}</b>${d.pub ? 'Жалоб и чужих глаз не бойтесь: почта и аккаунт здесь не показываются' : 'Откройте его, чтобы ссылка заработала'}</span></div>
           <div class="pf-bar-b"><button class="btn primary" onclick="openPf()">← К редактированию</button></div></div>` : '')
+      + catPub(d, pid)
       + (certs.length ? `<section class="pt-card pf-sec"><div class="pt-n">✦</div><h3>Сертификаты LOOKA <span class="pf-cnt">${certs.length}</span></h3><div class="pf-certs">${certs.map(c => certCard(c, false)).join('')}</div></section>` : '')
       + `<section class="pt-card pf-sec"><div class="pt-n">❖</div><h3>Работы <span class="pf-cnt">${items.length}</span></h3>`
       + (items.length ? `<div class="pf-grid pub">${items.map(it => `<figure class="pf-it">
@@ -600,11 +605,198 @@
     pfGo('cert/' + n);
   };
 
+  /* ======================= КАТАЛОГ МАСТЕРОВ =======================
+     В каталог попадают выпускницы профкурсов с открытым портфолио. Услуги берутся из
+     профессиональных сертификатов (их выдают только после оплаты), поэтому вписать себе
+     «визажист» без курса нельзя. Контакты — только ники в Telegram и Instagram. */
+  const SV = { brow: 'Брови', mk: 'Макияж', hair: 'Укладка' };
+  const PIN = '<svg class="mst-pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-4.6 5-8.6A5 5 0 0 0 3 6.4C3 10.4 8 15 8 15z"/><circle cx="8" cy="6.4" r="1.8"/></svg>';
+  const TG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.3 2.9 11.5c-1 .4-1 1.6.1 1.9l4.6 1.4 1.8 5.6c.3.8 1.3 1 1.9.4l2.6-2.4 4.7 3.5c.7.5 1.7.1 1.9-.8l3-14.9c.2-1-.8-1.8-1.9-1.4zM9.9 14.3l-.5 4-1.6-5 9.6-6.1-7.5 7.1z"/></svg>';
+  const IG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3"/></svg>';
+  const META_NOTE = 'Instagram принадлежит компании Meta, деятельность которой запрещена в России как экстремистская.';
+  const nick = s => String(s || '').replace(/[^A-Za-z0-9_.]/g, '');
+  const contacts = (tg, ig, cls) => (tg ? `<a class="mst-ct tg ${cls || ''}" href="https://t.me/${nick(tg)}" target="_blank" rel="noopener nofollow" onclick="lkGoal&&lkGoal('ms_tg')">${TG_I}<span>Telegram</span></a>` : '')
+    + (ig ? `<a class="mst-ct ig ${cls || ''}" href="https://instagram.com/${nick(ig)}" target="_blank" rel="noopener nofollow" onclick="lkGoal&&lkGoal('ms_ig')">${IG_I}<span>Instagram*</span></a>` : '');
+  const svTags = sv => (sv || []).filter(k => SV[k]).map(k => `<span class="mst-tag ${k}">${SV[k]}</span>`).join('');
+
+  const MS = { city: '', sv: '', res: {}, busy: false };
+  window.__MS = MS;
+  const msBox = () => document.getElementById('msBox');
+  const msKey = () => MS.city.toLowerCase() + '|' + MS.sv;
+  window.openMasters = () => {
+    if(window.openPage) openPage('mastersPage');
+    msRender(); window.scrollTo(0, 0); goal('ms_open');
+  };
+  async function msLoad(more){
+    const k = msKey(), have = MS.res[k];
+    if(MS.busy) return; MS.busy = true;
+    if(!more) MS.res[k] = { loading: true };
+    try{
+      const q = '?city=' + encodeURIComponent(MS.city) + '&sv=' + encodeURIComponent(MS.sv) + (more && have ? '&from=' + have.items.length : '');
+      const j = await call('/cat/list' + q);
+      MS.res[k] = more && have ? Object.assign(j, { items: have.items.concat(j.items) }) : j;
+      if(j.cities) MS.cities = j.cities;
+    }catch(e){ MS.res[k] = { err: e.status === 404 ? 'soon' : errTxt(e) }; }
+    MS.busy = false;
+    if(msKey() === k) msRender();
+  }
+  window.msMore = () => msLoad(true);
+  window.msSv = k => { MS.sv = MS.sv === k ? '' : k; msRender(); };
+  window.msCity = v => { MS.city = clean(v).slice(0, 40); const i = document.getElementById('msCity'); if(i) i.value = MS.city; msRender(); };
+  window.msFind = () => { const i = document.getElementById('msCity'); msCity(i ? i.value : ''); };
+
+  const cover = it => {
+    const ids = (it.cover || []).slice(0, 3);
+    if(!ids.length) return `<div class="mst-cov n0"><i>❖</i></div>`;
+    return `<button class="mst-cov n${ids.length}" onclick="pfGo('pf/${esc(it.pid)}')" aria-label="Портфолио: ${esc(it.name)}">${ids.map(id => `<img loading="lazy" src="${API()}/pf/img/${esc(id)}" alt="">`).join('')}</button>`;
+  };
+  const msCard = it => `<article class="mst-card">
+    <div class="mst-cw">${cover(it)}<span class="mst-pro"><i>✓</i>сертификат LOOKA</span><span class="mst-n">${it.n} ${plu(it.n, 'работа', 'работы', 'работ')}</span></div>
+    <div class="mst-b">
+      <b class="mst-nm">${esc(it.name)}</b>
+      <div class="mst-sub"><span class="mst-city">${PIN}${esc(it.city)}</span>${svTags(it.sv)}</div>
+      ${it.about ? `<p class="mst-ab">${esc(it.about)}</p>` : ''}
+      <div class="mst-acts"><button class="btn primary" onclick="pfGo('pf/${esc(it.pid)}')">Портфолио</button>${contacts(it.tg, it.ig)}</div>
+    </div></article>`;
+
+  const chipsHtml = () => `<button type="button" class="${MS.sv ? '' : 'on'}" onclick="msSv('')">Все услуги</button>`
+    + Object.keys(SV).map(s => `<button type="button" class="${MS.sv === s ? 'on' : ''}" onclick="msSv('${s}')">${SV[s]}</button>`).join('');
+  const citiesHtml = cities => cities.length > 1 || (cities.length && !MS.city)
+    ? `<div class="mst-cities"><span>Уже есть мастера:</span>${cities.slice(0, 10).map(c => `<button type="button" class="${MS.city.toLowerCase() === c.city.toLowerCase() ? 'on' : ''}" onclick="msCity('${esc(c.city).replace(/'/g, '')}')">${esc(c.city)}<em>${c.n}</em></button>`).join('')}</div>` : '';
+  /* форма рисуется один раз — иначе догрузка списка стирала бы то, что человек уже вводит в поле города */
+  function msRender(){
+    const b = msBox(); if(!b) return;
+    const k = msKey(), d = MS.res[k];
+    if(!d) msLoad();
+    const cities = MS.cities || [];
+    const shell = b.querySelector('.mst-f');
+    if(shell){
+      const ch = document.getElementById('mstChips'); if(ch) ch.innerHTML = chipsHtml();
+      const ct = document.getElementById('mstCities'); if(ct) ct.innerHTML = citiesHtml(cities);
+      const inp = document.getElementById('msCity'); if(inp && document.activeElement !== inp) inp.value = MS.city;
+      const r = document.getElementById('mstRes'); if(r) r.innerHTML = resHtml(d);
+      return;
+    }
+    const top = `<div class="mk-hero mst-hero"><i class="pg-spark a">✦</i><i class="pg-spark b">✧</i>
+      <div class="eyebrow">найти мастера</div><h2 class="big">Мастер <span class="holo nw">рядом с&nbsp;вами</span></h2>
+      <p class="lead">Бровисты, визажисты и стилисты по волосам, которые прошли профессиональные курсы LOOKA. Смотрите реальные работы и пишите мастеру напрямую — без посредников и процентов.</p>
+      <div class="mst-trust"><span><i>✓</i>только выпускницы профкурсов</span><span><i>✓</i>работы в открытом портфолио</span><span><i>✓</i>сертификат с номером для проверки</span></div></div>`;
+    const form = `<form class="pt-card mst-f" onsubmit="msFind();return false" autocomplete="off"><div class="pt-n">✧</div><h3>Где и что ищем</h3>
+      <div class="mst-row">
+        <label class="ct-lb mst-cl"><span>Город</span><span class="ac-wrap"><input id="msCity" value="${esc(MS.city)}" placeholder="Например, Казань" maxlength="40"><div class="wm-sug ac-sug" id="msCitySug"></div></span></label>
+        <button class="btn primary mst-go">Найти</button>
+      </div>
+      <div class="mst-chips" role="group" aria-label="Услуга" id="mstChips">${chipsHtml()}</div>
+      <div id="mstCities">${citiesHtml(cities)}</div>
+    </form>`;
+    b.innerHTML = top + form + `<div id="mstRes">${resHtml(d)}</div>`
+      + `<button class="gl-cta pf-cta mst-cta" onclick="openPf()"><i>✦</i><span><b>Вы мастер?</b>Пройдите профессиональный курс LOOKA, получите сертификат и откройте портфолио — и клиентки из вашего города найдут вас здесь.</span><em>Попасть в каталог →</em></button>`
+      + `<p class="pf-mut pv-note">LOOKA не берёт процент и не участвует в записи: вы договариваетесь с мастером напрямую. Сертификат подтверждает обучение на LOOKA, а не медицинскую лицензию — про процедуры с иглой и химией спрашивайте документы у мастера.</p>`;
+    const inp = document.getElementById('msCity'), sug = document.getElementById('msCitySug');
+    if(inp && sug && window.cityAC) cityAC(inp, sug, c => msCity(c[0]));
+  }
+  function resHtml(d){
+    let res = '';
+    if(!d || d.loading) res = `<div class="pf-load"><i></i>Ищу мастеров…</div>`;
+    else if(d.err === 'soon') res = `<div class="pt-card pf-empty"><i>❖</i><b>Каталог вот-вот откроется</b><p>Мы как раз запускаем раздел. Загляните чуть позже — или посмотрите курсы, если хотите сами стать мастером.</p></div>`;
+    else if(d.err) res = `<div class="pt-card pf-empty"><b>Не получилось загрузить каталог</b><p>${esc(d.err)}</p><div class="ct-acts center"><button class="btn primary" onclick="__MS.res={};msRender()">Попробовать ещё раз</button></div></div>`;
+    else if(!d.items.length){
+      const whoTxt = { hair: 'стилистов по волосам', brow: 'бровистов', mk: 'визажистов' }[MS.sv] || 'мастеров';
+      res = `<div class="pt-card pf-empty"><i>❖</i><b>${MS.city ? `В городе «${esc(MS.city)}» пока нет ${whoTxt}` : `Пока нет ${whoTxt}`} LOOKA</b>
+        <p>Каталог только растёт: каждую неделю курсы заканчивают новые мастера.${MS.city || MS.sv ? ' Попробуйте убрать фильтр — возможно, рядом кто-то есть.' : ''}</p>
+        ${MS.city || MS.sv ? `<div class="ct-acts center"><button class="btn primary" onclick="MS_reset()">Показать всех мастеров</button></div>` : ''}</div>`;
+    } else {
+      res = `<div class="mst-rh"><h3>${MS.city || MS.sv ? 'Нашлось' : 'В каталоге'} <span class="holo">${d.total} ${plu(d.total, 'мастер', 'мастера', 'мастеров')}</span>${MS.city ? `<em>${PIN}${esc(MS.city)}</em>` : ''}</h3>${MS.city || MS.sv ? `<button class="mst-lnk" onclick="MS_reset()">Сбросить фильтр ✕</button>` : ''}</div>
+        <div class="mst-grid">${d.items.map(msCard).join('')}</div>
+        ${d.total > d.items.length ? `<div class="ct-acts center"><button class="btn ghost" onclick="msMore()">Показать ещё</button></div>` : ''}
+        ${d.items.some(x => x.ig) ? `<p class="pf-mut mst-note">* ${META_NOTE}</p>` : ''}`;
+    }
+    return res;
+  }
+  window.msRender = msRender;
+  window.MS_reset = () => { MS.city = ''; MS.sv = ''; msRender(); };
+
+  /* ---------- своя карточка в каталоге: в разделе «Портфолио» ---------- */
+  async function loadCat(){
+    if(PF.catLoading) return; PF.catLoading = true;
+    try{ PF.cat = await call('/cat/me'); }catch(e){ PF.cat = { err: e.status === 404 ? 'soon' : errTxt(e) }; }
+    PF.catLoading = false; if(route().k === 'own') render();
+  }
+  const catPanel = () => {
+    const c = PF.cat;
+    if(!c){ loadCat(); return ''; }
+    if(c.err) return '';
+    const head = `<section class="pt-card pf-sec mst-own${c.listed ? ' on' : ''}" id="msOwn"><div class="pt-n">◎</div><h3>Каталог мастеров</h3>`;
+    if(!c.sv.length) return head + `<p class="mst-own-p">Клиентки ищут бровистов, визажистов и стилистов по волосам своего города в разделе «Найти мастера». Попасть туда могут выпускницы <b>профессиональных курсов</b> LOOKA: «Бровист», «Визажист» или «Стилист по волосам» — с сертификатом и открытым портфолио.</p>
+      <div class="ct-acts"><button class="btn primary" onclick="openCourses()">Профессиональные курсы</button><button class="btn ghost" onclick="openMasters()">Посмотреть каталог</button></div></section>`;
+    const cc = c.cat || {};
+    if(cc.off) return head + `<p class="mst-own-p">Карточку сняла модерация после жалобы. Если это ошибка — напишите нам, разберёмся.</p><div class="ct-acts"><button class="btn ghost" onclick="openPage('contactsPage')">Написать в LOOKA</button></div></section>`;
+    const miss = [];
+    if(!c.works) miss.push('добавьте хотя бы одну работу');
+    if(!c.pub) miss.push('откройте портфолио по ссылке');
+    const st = c.listed ? `<div class="mst-st ok"><i></i><span><b>Вас видят клиентки</b>Карточка в каталоге — с городом, услугами и тремя последними работами.</span><button class="btn ghost" onclick="openMasters()">Открыть каталог</button></div>`
+      : cc.on && miss.length ? `<div class="mst-st wait"><i></i><span><b>Почти готово</b>Чтобы карточка появилась: ${miss.join(' и ')}.</span></div>` : '';
+    return head + st + `
+      <div class="mst-svc"><span>Ваши услуги</span>${svTags(c.sv)}<em>по сертификатам</em></div>
+      <div class="mst-ff">
+        <label class="ct-lb"><span>Город</span><span class="ac-wrap"><input id="msoCity" maxlength="40" value="${esc(cc.city)}" placeholder="Где вы принимаете"><div class="wm-sug ac-sug" id="msoCitySug"></div></span></label>
+        <label class="ct-lb"><span>Telegram</span><input id="msoTg" maxlength="60" value="${cc.tg ? '@' + esc(cc.tg) : ''}" placeholder="@ваш_ник" autocapitalize="off" spellcheck="false"></label>
+        <label class="ct-lb"><span>Instagram*</span><input id="msoIg" maxlength="80" value="${cc.ig ? '@' + esc(cc.ig) : ''}" placeholder="@ваш.ник" autocapitalize="off" spellcheck="false"></label>
+        <label class="ct-lb mst-abl"><span>Пара слов о себе <em id="msoN">${(cc.about || '').length}/160</em></span><textarea id="msoAb" maxlength="160" rows="2" placeholder="Например: ламинирование и окрашивание бровей, принимаю в центре" oninput="document.getElementById('msoN').textContent=this.value.length+'/160'">${esc(cc.about || '')}</textarea></label>
+      </div>
+      <p class="pf-mut">Нужен хотя бы один контакт — по нему клиентки и запишутся. Телефон и ссылки в описании не публикуем. * ${META_NOTE}</p>
+      <div class="ct-acts">${cc.on
+        ? `<button class="btn primary" ${PF.busy ? 'disabled' : ''} onclick="msoSave(true)">Сохранить</button><button class="btn ghost" onclick="msoSave(false)">Убрать из каталога</button>`
+        : `<button class="btn primary" ${PF.busy ? 'disabled' : ''} onclick="msoSave(true)">Показать меня в каталоге</button>`}</div>
+    </section>`;
+  };
+  window.msoSave = async on => {
+    if(PF.busy) return;
+    const v = id => { const i = document.getElementById(id); return i ? i.value : ''; };
+    const body = { on: !!on, city: clean(v('msoCity')), tg: clean(v('msoTg')), ig: clean(v('msoIg')), about: clean(v('msoAb')).slice(0, 160) };
+    PF.busy = true;
+    try{
+      const j = await call('/cat/save', body);
+      PF.cat.cat = j.cat; PF.cat.listed = j.listed; MS.res = {};
+      if(on && j.listed){ goal('ms_join'); toast('Готово — вы в каталоге мастеров'); }
+      else if(on) toast('Сохранено. Карточка появится, когда портфолио будет открыто');
+      else toast('Вы убраны из каталога');
+    }catch(e){ toast(errTxt(e)); }
+    PF.busy = false; render();
+  };
+  /* после рисования своего портфолио — подсказки городов в поле карточки */
+  const catBind = () => { const i = document.getElementById('msoCity'), s = document.getElementById('msoCitySug'); if(i && s && window.cityAC && !i._ac){ i._ac = 1; cityAC(i, s); } };
+
+  /* ---------- карточка мастера в публичном портфолио ---------- */
+  const catPub = (d, pid) => {
+    const c = d.cat; if(!c) return '';
+    return `<section class="pt-card pf-sec mst-pub"><div class="pt-n">◎</div><h3>Записаться к мастеру</h3><div class="mst-pub-h"><span class="mst-city">${PIN}${esc(c.city)}</span><div class="mst-tags">${svTags(c.sv)}</div></div>
+      ${c.about ? `<p class="mst-ab">${esc(c.about)}</p>` : ''}
+      <div class="mst-acts">${contacts(c.tg, c.ig, 'big')}</div>
+      <div class="mst-pub-f"><button class="mst-lnk" onclick="openMasters()">← Все мастера</button>${d.me ? '' : `<button class="mst-lnk rep" onclick="msRep('${esc(pid)}')">Пожаловаться на мастера</button>`}</div>
+      <div id="msRep"></div>
+      ${c.ig ? `<p class="pf-mut mst-note">* ${META_NOTE}</p>` : ''}</section>`;
+  };
+  const MWHY = ['Не та услуга или город', 'Чужие работы', 'Обман или грубость', 'Другое'];
+  window.msRep = (pid, i) => {
+    const el = document.getElementById('msRep'); if(!el) return;
+    if(i === undefined){ el.innerHTML = `<div class="pf-rp"><b>Что случилось?</b><div class="pf-rp-w">${MWHY.map((w, n) => `<button onclick="msRep('${esc(pid)}',${n})">${w}</button>`).join('')}</div></div>`; return; }
+    el.innerHTML = `<div class="pf-rp"><b>${MWHY[i]}</b><input id="msRpT" maxlength="250" placeholder="Пара слов, если хотите (необязательно)">
+      <div class="ct-acts"><button class="btn primary" onclick="msRepSend('${esc(pid)}',${i})">Отправить жалобу</button><button class="btn ghost" onclick="msRep('${esc(pid)}')">Назад</button></div></div>`;
+  };
+  window.msRepSend = async (pid, i) => {
+    const t = document.getElementById('msRpT');
+    const why = MWHY[i] + (t && clean(t.value) ? ': ' + clean(t.value) : '');
+    try{ await call('/cat/report', { pid, why: why.slice(0, 300) }); const el = document.getElementById('msRep'); if(el) el.innerHTML = ''; toast('Спасибо — посмотрим в течение дня'); }
+    catch(e){ toast(errTxt(e)); }
+  };
+
   /* страницу открывают прямой ссылкой (#pf/…, #cert/…, #pfPage) или из меню — рисуем, как только она видна */
-  const boot = () => { if(document.querySelector('#pfPage.active-page')) render(); };
-  setInterval(() => { const b = box(); if(b && !b.firstChild && document.querySelector('#pfPage.active-page')) render(); }, 700);
+  const boot = () => { if(document.querySelector('#pfPage.active-page')) render(); if(document.querySelector('#mastersPage.active-page')) msRender(); };
+  setInterval(() => { const b = box(); if(b && !b.firstChild && document.querySelector('#pfPage.active-page')) render();
+    const m = msBox(); if(m && !m.firstChild && document.querySelector('#mastersPage.active-page')) msRender(); }, 700);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 450)); else setTimeout(boot, 450);
   addEventListener('hashchange', () => { if(/^#(pf|cert)\//.test(location.hash) && !document.querySelector('#pfPage.active-page') && window.openPage){ const h = location.hash.slice(1); pfGo(h); } else boot(); });
   addEventListener('popstate', () => setTimeout(boot, 30));
-  setInterval(() => { const s = !!tok(); if(s !== window.__pfSigned){ window.__pfSigned = s; PF.me = null; boot(); } }, 1500);
+  setInterval(() => { const s = !!tok(); if(s !== window.__pfSigned){ window.__pfSigned = s; PF.me = null; PF.cat = null; boot(); } }, 1500);
 })();

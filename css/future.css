@@ -962,3 +962,140 @@ svg.ct-dl{flex:none;width:15px;height:15px;margin:0 8px 0 0;fill:none;stroke:cur
 .ct-card .ct-acts .btn svg.ct-dl{display:block;width:15px!important;height:15px!important;min-width:0;padding:0!important;margin:0 8px 0 0!important;border:0;background:none;box-shadow:none;fill:none!important;stroke:currentColor!important;stroke-width:2.2}
 @media (max-width:520px){ .ct-card .ct-acts .btn{padding-left:10px;padding-right:10px;letter-spacing:.08em;font-size:12px;white-space:nowrap} .ct-card .ct-acts .btn svg.ct-dl{margin-right:6px!important} }
 .ct-nm{max-width:100%;text-wrap:balance;line-height:1.25}
+
+/* ===== Каталог мастеров ===== */
+.mst-hero .lead{max-width:720px}
+.mst-f{margin:0 0 18px;padding:18px 20px 18px}
+.mst-row{display:flex;align-items:flex-end;gap:10px}
+.mst-cl{flex:1;min-width:0;margin:0}
+.mst-go{flex:none;margin:0;min-height:48px;padding-left:26px;padding-right:26px}
+.mst-chips,.mst-cities{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mst-chips button,.mst-cities button{padding:9px 15px;border-radius:99px;cursor:pointer;font:inherit;font-size:13.5px;font-weight:600;color:#D6DAE6;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);transition:border-color .2s,background .2s}
+.mst-chips button:hover,.mst-cities button:hover{border-color:rgba(199,157,242,.6);color:#fff}
+.mst-chips button.on,.mst-cities button.on{color:#0B0C12;background:linear-gradient(120deg,#19C6F7,#C79DF2,#F2A6C6);border-color:transparent}
+.mst-cities{align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.mst-cities>span{font-size:12px;color:#8E96AC;margin-right:2px}
+.mst-cities button{padding:6px 12px;font-size:12.5px;font-weight:500}
+.mst-cities button em{margin-left:6px;font-style:normal;font-family:'JetBrains Mono',monospace;font-size:11px;opacity:.7}
+.mst-cnt{margin:4px 2px 12px;font-size:13.5px;color:#AEB4C8}
+.mst-cnt b{color:#fff}
+.mst-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:640px){ .mst-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px} }
+@media (min-width:1100px){ .mst-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.mst-card{display:flex;flex-direction:column;min-width:0;border-radius:22px;overflow:hidden;background:#10121C;border:1px solid rgba(199,157,242,.26);box-shadow:0 22px 50px -34px rgba(123,44,255,.8)}
+.mst-cov{display:grid;gap:3px;width:100%;aspect-ratio:16/10;padding:0;border:0;cursor:pointer;background:#0B0D15;overflow:hidden}
+.mst-cov img{display:block;width:100%;height:100%;object-fit:cover;min-height:0;transition:transform .4s}
+.mst-cov:hover img{transform:scale(1.03)}
+.mst-cov.n2{grid-template-columns:1fr 1fr}
+.mst-cov.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.mst-cov.n3 img:first-child{grid-row:1/3}
+.mst-cov.n0{place-items:center}
+.mst-cov.n0 i{font-style:normal;font-size:34px;color:#C79DF2;opacity:.5}
+.mst-b{display:flex;flex-direction:column;flex:1;padding:16px 18px 18px}
+.mst-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.mst-h b{font-family:Unbounded,sans-serif;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.mst-city{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#AEB4C8}
+.mst-pin{width:14px;height:14px;flex:none;fill:none;stroke:#19C6F7;stroke-width:1.6}
+.mst-pin circle{fill:#19C6F7;stroke:none}
+.mst-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mst-tag{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;color:#F2A6C6;background:rgba(242,166,198,.1);border:1px solid rgba(242,166,198,.3)}
+.mst-tag.mk{color:#FFB98A;background:rgba(255,185,138,.1);border-color:rgba(255,185,138,.32)}
+.mst-tag.hair{color:#7FDDFB;background:rgba(25,198,247,.1);border-color:rgba(25,198,247,.32)}
+.mst-ab{margin:12px 0 0;font-size:14px;line-height:1.55;color:#D6DAE6;overflow-wrap:anywhere}
+.mst-meta{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#8E96AC}
+.mst-meta i{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;font-style:normal;font-size:10px;font-weight:800;color:#0B0C12;background:#8FE352}
+.mst-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:16px}
+.mst-acts .btn{margin:0;grid-column:1/-1;min-height:46px;padding-left:16px;padding-right:16px}
+.mst-acts .mst-ct:last-child:nth-child(2),.mst-acts .mst-ct:only-child{grid-column:1/-1}
+.mst-ct{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border-radius:14px;font-size:13.5px;font-weight:600;color:#fff;text-decoration:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);transition:border-color .2s,background .2s}
+.mst-ct svg{width:18px;height:18px;flex:none;fill:currentColor}
+.mst-ct.tg{color:#7FDDFB}
+.mst-ct.tg:hover{border-color:rgba(25,198,247,.6);background:rgba(25,198,247,.1)}
+.mst-ct.ig{color:#F2A6C6}
+.mst-ct.ig:hover{border-color:rgba(242,166,198,.6);background:rgba(242,166,198,.1)}
+.mst-ct.big{min-height:48px;padding:0 20px;font-size:14.5px}
+.mst-note{margin:14px 2px 0;font-size:11.5px}
+.mst-cta{margin-top:22px}
+/* своя карточка в портфолио */
+.mst-own.on{border-color:rgba(143,227,82,.42)}
+.mst-own-p{margin:0;font-size:14.5px;line-height:1.6;color:#D6DAE6}
+.mst-own .ct-acts{margin-top:16px}
+.mst-own .ct-acts .btn{margin:0}
+.mst-st{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 16px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12)}
+.mst-st>i{width:10px;height:10px;flex:none;align-self:flex-start;margin-top:6px;border-radius:50%;background:#FFB84C;box-shadow:0 0 0 4px rgba(255,184,76,.18)}
+.mst-st.ok{background:rgba(143,227,82,.07);border-color:rgba(143,227,82,.3)}
+.mst-st.ok>i{background:#8FE352;box-shadow:0 0 0 4px rgba(143,227,82,.18)}
+.mst-st>span{flex:1 1 calc(100% - 30px);min-width:0;font-size:13px;line-height:1.5;color:#AEB4C8}
+.mst-st>span b{display:block;font-size:14.5px;color:#fff}
+.mst-st .btn{margin:0;min-height:40px;padding:0 16px}
+.mst-svc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 14px}
+.mst-svc>span:first-child{margin-right:4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA1B8}
+.mst-svc .mst-tag{margin:0}
+.mst-svc em{font-style:normal;font-size:12px;color:#8E96AC}
+.mst-ff{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+@media (min-width:700px){ .mst-ff{grid-template-columns:repeat(3,minmax(0,1fr))} .mst-ff .mst-abl{grid-column:1/-1} }
+.mst-ff .ct-lb{margin:0;min-width:0}
+.mst-abl>span{display:flex!important;justify-content:space-between}
+.mst-abl em{font-style:normal;font-family:'JetBrains Mono',monospace;letter-spacing:0;font-weight:400}
+.mst-ff textarea{width:100%;padding:12px 14px;border-radius:14px;font:inherit;font-size:15px;line-height:1.5;color:#fff;resize:vertical;min-height:72px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18)}
+.mst-ff textarea:focus{outline:none;border-color:#19C6F7;box-shadow:0 0 0 3px rgba(25,198,247,.18)}
+@media (max-width:767px){ .mst-ff textarea{font-size:16px} }
+@media (max-width:600px){ .mst-own .ct-acts .btn{flex:1 1 100%} .mst-st .btn{flex:1 1 100%} }
+/* карточка мастера в публичном портфолио */
+.mst-pub{margin:0 0 16px;padding:18px 20px}
+.mst-pub-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.mst-pub-h .mst-city{font-size:15px;color:#fff}
+.mst-pub-h .mst-tags{margin:0}
+.mst-pub .mst-acts{padding-top:14px;display:flex;flex-wrap:wrap}
+.mst-pub .mst-ct{flex:0 1 auto}
+@media (max-width:520px){ .mst-pub .mst-ct{flex:1 1 calc(50% - 4px)} }
+.mst-pub .mst-ab{font-size:15px}
+.mst-pub-f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.mst-lnk{padding:4px 0;cursor:pointer;font:inherit;font-size:13px;color:#AEB4C8;background:none;border:0}
+.mst-lnk:hover{color:#fff}
+.mst-lnk.rep{color:#8E96AC}
+.mst-lnk.rep:hover{color:#FF9DB0}
+.mst-pub #msRep .pf-rp{margin:12px 0 0}
+@media (max-width:520px){ .mst-f{padding:16px} .mst-row{flex-wrap:wrap} .mst-go{flex:1 1 100%} .mst-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px} .mst-chips button{padding:10px 8px} }
+
+/* --- каталог мастеров: полировка в едином стиле --- */
+.mst-trust{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.mst-trust span{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:99px;font-size:12.5px;font-weight:600;color:#D6DAE6;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.mst-trust i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:10px;font-weight:800;color:#0B0C12;background:linear-gradient(140deg,#19C6F7,#C79DF2,#F2A6C6)}
+.mst-f{padding:22px 20px 20px}
+.mst-f h3{margin-bottom:16px}
+.mst-rh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:28px 2px 16px}
+.mst-rh h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;font-size:clamp(18px,2.2vw,22px);line-height:1.3}
+.mst-rh h3 em{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-family:Manrope,sans-serif;font-size:14px;font-weight:600;color:#AEB4C8}
+.mst-card{position:relative;transition:transform .25s,box-shadow .25s,border-color .25s}
+.mst-card:hover{transform:translateY(-3px);border-color:rgba(199,157,242,.55);box-shadow:0 26px 60px -30px rgba(123,44,255,.95)}
+.mst-cw{position:relative}
+.mst-cw::after{content:'';position:absolute;inset:auto 0 0 0;height:46%;pointer-events:none;background:linear-gradient(to top,rgba(11,13,21,.85),transparent)}
+.mst-cov{position:relative}
+.mst-pro,.mst-n{position:absolute;z-index:1;pointer-events:none;display:inline-flex;align-items:center;gap:6px;border-radius:99px;font-size:11.5px;font-weight:700;line-height:1}
+.mst-pro{left:12px;top:12px;padding:6px 10px 6px 6px;color:#fff;background:rgba(11,13,21,.72);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.mst-pro i{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font-style:normal;font-size:9px;font-weight:800;color:#0B0C12;background:#8FE352}
+.mst-n{right:12px;bottom:12px;padding:6px 10px;font-family:'JetBrains Mono',monospace;font-weight:500;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.mst-b{padding:16px 18px 18px}
+.mst-nm{display:block;font-family:Unbounded,sans-serif;font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.mst-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:9px}
+.mst-sub .mst-city{margin-right:4px;color:#D6DAE6}
+.mst-ab{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:12px;font-size:14px;color:#AEB4C8}
+.mst-pub .mst-ab{display:block;-webkit-line-clamp:unset;color:#D6DAE6}
+.mst-pub h3{margin-bottom:16px}
+.mst-pub{padding:22px 20px 18px}
+@media (min-width:700px){ .mst-st>span{flex:1 1 0} .mst-st>i{align-self:center;margin-top:0} }
+@media (max-width:520px){ .mst-trust span{font-size:12px} .mst-rh{margin-top:22px} .mst-nm{font-size:18px} }
+.ct-lb>.ac-wrap{display:block;margin:0;font-size:inherit;font-weight:400;letter-spacing:normal;text-transform:none;color:inherit}
+.mst-go{min-height:0;height:auto;align-self:stretch;margin-top:auto}
+.mst-row{align-items:flex-end}
+.mst-row .mst-cl input{height:50px}
+.mst-row .mst-go{height:50px;padding-top:0;padding-bottom:0}
+.mst-rh .holo{background:linear-gradient(100deg,#FF3EA5 0%,#8B5CFF 34%,#19D3F7 68%,#D4FF3F 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.mst-hero h2 .nw{white-space:nowrap}
+@media (min-width:1000px){
+  .mst-f{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:22px;align-items:end}
+  .mst-f>h3,.mst-f>#mstCities{grid-column:1/-1}
+  .mst-f .mst-chips{margin-top:0;flex-wrap:nowrap}
+  .mst-f .mst-chips button{height:50px;padding:0 18px;border-radius:14px}
+}
