@@ -286,6 +286,53 @@
 .sh-e i{display:block;font-style:normal;font-size:24px;margin-bottom:8px}
 .ps-grid figure.lock .sh-e span{color:#C9CEDD}
 
+/* ---------- бьюти-примерочная: маникюр и макияж ---------- */
+.gl-tabs{display:flex;max-width:420px;margin:0 0 18px;padding:5px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.gl-tabs button{flex:1;display:flex;align-items:center;justify-content:center;padding:11px 14px;border:0;border-radius:99px;cursor:pointer;font:inherit;font-size:15px;font-weight:700;color:#C5CADB;background:transparent;transition:background .2s,color .2s}
+.gl-tabs button i{font-style:normal;margin-right:8px;color:#F2A6C6}
+.gl-tabs button.on{color:#0B0C12;background:linear-gradient(110deg,#19C6F7,#C79DF2,#F2A6C6);box-shadow:0 8px 22px -10px rgba(199,157,242,.9)}
+.gl-tabs button.on i{color:#0B0C12}
+.gl-sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:8px;transition:opacity .2s}
+@media (max-width:420px){ .gl-sw{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.gl-sw button{display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;border-radius:14px;cursor:pointer;font:inherit;color:#D6DAE6;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12)}
+.gl-sw button i{display:block;width:34px;height:34px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.18),inset 0 3px 5px rgba(255,255,255,.35),0 0 0 1px rgba(255,255,255,.2)}
+.gl-sw button span{display:block;margin-top:7px;font-size:12px;line-height:1.2;text-align:center}
+.gl-sw button.on{color:#fff;background:rgba(242,166,198,.14);border-color:rgba(242,166,198,.85);box-shadow:0 8px 20px -12px rgba(242,166,198,.9)}
+.gl-sw.off,.gl-looks.off{opacity:.45}
+.gl-looks .sh-pk{padding:12px 13px}
+.gl-looks .sh-pk b{font-size:14px}
+.gl-ref{margin:12px 0 4px}
+.gl-ref .pt-shot{margin:0}
+.gl-ref-on{display:flex;align-items:center;padding:8px;border-radius:14px;background:rgba(25,198,247,.08);border:1px solid rgba(25,198,247,.4)}
+.gl-ref-on img{flex:none;width:52px;height:52px;border-radius:10px;object-fit:cover;margin-right:12px}
+.gl-ref-on div{flex:1;min-width:0}
+.gl-ref-on b{display:block;font-size:14px}
+.gl-ref-on span{display:block;margin-top:2px;font-size:12px;color:#AEB5C9}
+.gl-ref-on button{flex:none;width:32px;height:32px;margin-left:8px;border-radius:50%;cursor:pointer;color:#fff;background:rgba(10,11,18,.6);border:1px solid rgba(255,255,255,.25);font-size:12px}
+.gl-lb{margin:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA1B8}
+.gl-ch{margin:0}
+.gl-ch button{padding:9px 14px;font-size:13.5px}
+.gl-note{display:block;margin-top:8px}
+.gl-note span{display:block;margin-bottom:7px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA1B8}
+.gl-note input{width:100%;padding:12px 14px;border-radius:14px;font:inherit;font-size:15px;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18)}
+.gl-note input:focus{outline:none;border-color:#19C6F7;box-shadow:0 0 0 3px rgba(25,198,247,.18)}
+@media (max-width:767px){ .gl-note input{font-size:16px} }
+.gl-ba{position:relative}
+.gl-grid img{aspect-ratio:4/5}
+.gl-grid figure:first-child{grid-column:1/-1;max-width:440px}
+.gl-tag{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:#0B0C12;background:rgba(255,255,255,.88)}
+.gl-grid figcaption button{margin:4px}
+.gl-cta{display:flex;align-items:center;width:100%;margin:0 0 18px;padding:14px 16px;border-radius:20px;cursor:pointer;text-align:left;font:inherit;color:#fff;
+  background:linear-gradient(110deg,rgba(242,166,198,.16),rgba(199,157,242,.14),rgba(25,198,247,.1));border:1px solid rgba(242,166,198,.45)}
+.gl-cta i{flex:none;width:40px;height:40px;margin-right:14px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:18px;color:#0B0C12;background:linear-gradient(140deg,#F2A6C6,#C79DF2)}
+.gl-cta span{flex:1;min-width:0;font-size:13.5px;line-height:1.45;color:#D6DAE6}
+.gl-cta span b{display:block;font-size:15px;color:#fff}
+.gl-cta em{flex:none;margin-left:12px;font-style:normal;font-weight:700;font-size:14px;color:#F2A6C6;white-space:nowrap}
+@media (max-width:480px){ .gl-cta{flex-wrap:wrap} .gl-cta em{flex:1 1 100%;margin:10px 0 0 54px} }
+.gl-after{display:flex;flex-wrap:wrap;margin-top:14px}
+.gl-after .btn{margin:0 10px 10px 0}
+@media (max-width:520px){ .gl-after .btn{flex:1 1 100%;margin-right:0} }
+
 /* ---------- «Довольны результатом?» ---------- */
 #fbAsk{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:1360;max-width:440px;margin:0 auto;padding:16px 16px 14px;border-radius:20px;
   background:rgba(16,18,28,.97);border:1px solid rgba(199,157,242,.5);box-shadow:0 20px 50px -14px rgba(123,44,255,.6);

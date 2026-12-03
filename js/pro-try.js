@@ -264,6 +264,7 @@
   const API = () => String((typeof LOOKA_API !== 'undefined' && LOOKA_API) || window.LOOKA_API || '').replace(/\/$/, '');
   const WHY = {
     try: [['face','Не похоже на меня'],['item','Вещь не та'],['quality','Плохое качество'],['other','Другое']],
+    glam:[['face','Не похоже на меня'],['item','Не тот дизайн или образ'],['quality','Плохое качество'],['other','Другое']],
     ai:  [['advice','Совет не подошёл'],['quality','Ответ слабый'],['other','Другое']]
   };
   let cur = null, hideT = 0;
@@ -287,7 +288,7 @@
   window.lkFreeNo = () => {
     if(!cur) return;
     draw('<div class="fb-t"><b>Что не так?</b><span>Попытка вернётся, а мы поймём, что улучшить.</span></div>' +
-      '<div class="fb-why">' + WHY[cur.kind].map(w => '<button type="button" onclick="lkFreeBack(\'' + w[0] + '\')">' + w[1] + '</button>').join('') + '</div>');
+      '<div class="fb-why">' + (cur.kind === 'try' && document.querySelector('#glamPage.active-page') ? WHY.glam : WHY[cur.kind]).map(w => '<button type="button" onclick="lkFreeBack(\'' + w[0] + '\')">' + w[1] + '</button>').join('') + '</div>');
   };
   window.lkFreeBack = async why => {
     if(!cur) return;
