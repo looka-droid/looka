@@ -8051,13 +8051,16 @@ const SPLIT = {
  brow: { free:['Брови для себя','Найти свою форму, корректировать без перещипа, красить дома незаметно и спасать перещипанные.'],
          pro:['Бровист','Консультация и противопоказания, разметка, архитектура, сложные брови и расчёт цены услуги.'] }
 };
+/* маникюр (js/courses-nails.js): тот же формат «для себя» + «профессия», но в своём файле */
+(window.CRS_NAILS||[]).forEach(c=>{ if(c && !CRS.some(x=>x.k===c.k)){ CRS.push(c); SPLIT[c.k] = c.split; } });
+if(window.CRS_NAILS_QZ && window.CR_QZ) Object.assign(window.CR_QZ, window.CRS_NAILS_QZ);
 /* курсы на каждый день (js/courses-life.js): шопинг, фото, работа, уход за одеждой */
 (window.CRS_LIFE||[]).forEach(c=>{ if(c && !CRS.some(x=>x.k===c.k)){ CRS.push(c); SPLIT[c.k] = c.split; } });
 if(window.CRS_LIFE_QZ && window.CR_QZ) Object.assign(window.CR_QZ, window.CRS_LIFE_QZ);
 const COURSES = [];
 CRS.forEach(C=>{
   const base = C.mods.filter(m=>m.lvl!=='pro'), pro = C.mods.filter(m=>m.lvl==='pro');
-  if(base.length) COURSES.push({ k:C.k+'_free', ic:C.ic, col:C.col, lvl:'free', t:SPLIT[C.k].free[0], lead:SPLIT[C.k].free[1], mods:base, intro:C.intro, fin:C.fin, life:!!C.split });
+  if(base.length) COURSES.push({ k:C.k+'_free', ic:C.ic, col:C.col, lvl:'free', t:SPLIT[C.k].free[0], lead:SPLIT[C.k].free[1], mods:base, intro:C.intro, fin:C.fin, life:!!C.split && !C.craft });
   if(pro.length)  COURSES.push({ k:C.k+'_pro',  ic:C.ic, col:C.col, lvl:'pro',  t:SPLIT[C.k].pro[0],  lead:SPLIT[C.k].pro[1],  mods:pro });
 });
 window.CR_COURSES = COURSES;   /* игровой слой курсов (game.js) считает по ним выпуски */
@@ -8243,7 +8246,7 @@ window.renderCourses = ()=>{
     box.innerHTML = `
       <section class="cr-sec">
         <div class="cr-sec-h free"><div><span class="cr-sec-k">бесплатно · для себя</span><h3>Научиться делать себе</h3></div>
-          <p>Три курса для своих рук и своего лица. Открыты целиком, без карты и без регистрации — прогресс хранится в вашем телефоне.</p></div>
+          <p>Четыре курса — для своего лица, волос и рук. Открыты целиком, без карты и без регистрации — прогресс хранится в вашем телефоне.</p></div>
         <div class="cr-grid">${free.map(card).join('')}</div>
       </section>
       ${life.length?`<section class="cr-sec">
@@ -8253,7 +8256,7 @@ window.renderCourses = ()=>{
       </section>`:''}
       <section class="cr-sec">
         <div class="cr-sec-h pro"><div><span class="cr-sec-k">пакет · профессия</span><h3>Научиться работать с другими</h3></div>
-          <p>Те же предметы, но с чужим лицом: консультация и противопоказания, гигиена и санитария, тайминг, расчёт цены, портфолио. Это уже не «для себя» — и это платная часть.</p></div>
+          <p>Те же предметы, но с чужим лицом и чужими руками: консультация и противопоказания, гигиена и стерилизация, тайминг, расчёт цены, портфолио. Это уже не «для себя» — и это платная часть.</p></div>
         <div class="cr-grid">${pro.map(card).join('')}</div>
       </section>`;
     if(window.fxZone) fxZone(box); return;
@@ -8615,7 +8618,7 @@ const GROUPS = [
     ['❊','Спасти любимую вещь','значки на ярлыке, ткани и SOS по пятнам за 10 минут', 'openCare()', 'бесплатно'],
     ['⚙','Помощники на каждый день','погода, чемодан, размеры, дресс-код, SOS и ещё', "openPage('toolsPage')", 'бесплатно'],
     ['✎','Лайфхаки от профессионалов','<b class="pro-n">118</b> приёмов визажистов, колористов и стилистов — включая раздел «Красная дорожка», с мини-схемой у каждого', 'openPro()', 'бесплатно'],
-    ['▦','Курсы: бровист, визажист, стилист по волосам',(n=>n+' '+((n%10===1&&n%100!==11)?'урок':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'урока':'уроков'))(window.CR_LESSONS||54)+' со схемами — базовые модули открыты всем, профессиональные в пакете', 'openCourses()', 'частично бесплатно']
+    ['▦','Курсы: бровист, визажист, стилист по волосам, маникюр',(n=>n+' '+((n%10===1&&n%100!==11)?'урок':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'урока':'уроков'))(window.CR_LESSONS||54)+' со схемами — базовые модули открыты всем, профессиональные в пакете', 'openCourses()', 'частично бесплатно']
   ]},
   { t:'Всё о вас', d:'итог, которым делятся — и живые ответы экспертов', items:[
     ['▤','Ваш стиль-паспорт','всё о вас на одной странице: PDF и карточка в сторис', "openPage('passPage')", 'PRO'],
@@ -9224,6 +9227,7 @@ const PS = {
 PS.altdays = PS.altDays;
 const DEF = `<defs><marker id="psA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#19C6F7"/></marker></defs>`;
 window.prScene = (k)=>{ const f = PS[k]; if(!f) return ''; return `<svg class="ps-svg" viewBox="0 0 120 84" preserveAspectRatio="xMidYMid meet">${DEF}${f()}</svg>`; };
+if(window.NAIL_SCENES) Object.assign(PS, window.NAIL_SCENES);
 window.PR_SCENES = PS;
 })();
 /* ================= ЛАЙФХАКИ ОТ ПРОФЕССИОНАЛОВ ================= */
@@ -11414,7 +11418,7 @@ const IDX = [
  ['Возврат без нервов','возврат брак вернуть деньги озон wildberries','openTool(\'return\')','помощник'],
  ['Парные образы','пара вдвоём фотосессия семья','openTool(\'pair\')','помощник'],
  ['Кто делает LOOKA','о нас автор анна контакты доверие','openPage(\'aboutPage\')','страница'],
- ['Курсы: бровист, визажист, стилист по волосам','курс обучение бровист визажист парикмахер стилист по волосам уроки профессия','openCourses()','страница'],
+ ['Курсы: бровист, визажист, стилист по волосам, маникюр','курс обучение бровист визажист парикмахер стилист по волосам маникюр педикюр мастер маникюра ногти гель-лак уроки профессия','openCourses()','страница'],
  ['Утро: что надеть сегодня','утро погода образ дня гардероб стирка напоминание telegram','openMorning()','страница'],
  ['Лень-режим','лень не хочу думать решить за меня корзина покупки собраться событие','openLazy()','страница'],
  ['Статьи-разборы','статьи нюдовая помада подтон ресницы наращивание изгиб укладка форма лица салонный уход бондер','openArts()','страница'],

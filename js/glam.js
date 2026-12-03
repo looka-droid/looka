@@ -98,7 +98,8 @@
         '<button type="button" onclick="glBA(' + i + ')">' + (r.before ? 'После' : 'До / после') + '</button>' +
         '<button type="button" onclick="ptShare(GL_SRC(' + i + '),\'looka-' + G.tab + '-' + (i + 1) + '.png\')">Сохранить</button></figcaption></figure>').join('') + '</div>' +
       '<div class="gl-after"><button type="button" class="btn ghost" onclick="glGo(1)"' + (st.busy ? ' disabled' : '') + '>Ещё вариант этого ' + what + '</button>' +
-      (G.tab === 'makeup' ? '<button type="button" class="btn ghost" onclick="closePage();setTimeout(function(){if(window.openMakeup)openMakeup();else openPage(\'makeupPage\')},120)">Как повторить самой — схема под ваши глаза</button>' : '') + '</div>' +
+      (G.tab === 'makeup' ? '<button type="button" class="btn ghost" onclick="closePage();setTimeout(function(){if(window.openMakeup)openMakeup();else openPage(\'makeupPage\')},120)">Как повторить самой — схема под ваши глаза</button>' : '') +
+      (window.openMasters ? '<button type="button" class="btn ghost gl-mst" onclick="openMasters(\'' + (G.tab === 'nails' ? 'nail' : 'mk') + '\')">' + (G.tab === 'nails' ? 'Найти мастера маникюра рядом' : 'Найти визажиста рядом') + '</button>' : '') + '</div>' +
       '<p class="pt-note">' + (G.tab === 'nails' ? 'Сохраните картинку и покажите мастеру — так проще объяснить, чего хочется. Цвет на экране может немного отличаться от лака.'
         : 'Это ориентир, как образ сядет на ваше лицо. Оттенки на экране могут отличаться от косметики — сверяйте при дневном свете.') + '</p></div>';
   }
