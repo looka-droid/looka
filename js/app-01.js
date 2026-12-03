@@ -3467,7 +3467,7 @@ window.payOnline = async ()=>{
       window.__payResume = true; if(window.openAuth) setTimeout(()=>{ closePay(); openAuth('Войдите — и сразу вернёмся к оплате'); }, 600); return; }
     const r = await fetch(PAY_API()+'/pay/create', { method:'POST',
       headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+tok },
-      body: JSON.stringify({ plan }) });
+      body: JSON.stringify({ plan, ref: window.refCode ? refCode() : '' }) });
     const j = await r.json().catch(()=>({}));
     if(r.status === 503){
       /* оплата ещё не подключена — не морочим голову, оставляем перевод */
@@ -9079,8 +9079,8 @@ window.openCare = ()=>{ openPage('carePage'); renderCare(); };
   let ref = null; try{ ref = JSON.parse(localStorage.getItem('looka_ref')||'null'); }catch(e){}
   if(!ref) return;
   const days = (Date.now()-ref.ts)/864e5; if(days>60){ localStorage.removeItem('looka_ref'); return; }
-  setTimeout(()=>myToast('Вы по приглашению @'+ref.code+' — вам скидка 10 % на первую оплату'), 1800);
-  const upd = ()=>{ const el = document.getElementById('pRef'); if(el) el.innerHTML = 'Ваш код от <b>@'+ref.code+'</b>: <b>−10 % на первую оплату</b> (на неделю, месяц или год) — назовите код '+ref.code.toUpperCase()+' при оплате'; };
+  setTimeout(()=>myToast('Вы по приглашению @'+ref.code+' — скидка 10 % на первую покупку'), 1800);
+  const upd = ()=>{ const el = document.getElementById('pRef'); if(el) el.innerHTML = 'Код <b>@'+ref.code+'</b>: <b>−10 % на первую покупку</b> — скидка применится сама на странице оплаты'; };
   upd(); const orig = window.openPage; window.openPage = function(){ orig.apply(null, arguments); setTimeout(upd, 50); };
 })();
 /* ================= МИНИ-СХЕМЫ ДЛЯ ПРИЁМОВ ================= */
@@ -9565,16 +9565,17 @@ window.bgCalc = ()=>{
   fillTrack(g('bgSub')); fillTrack(g('bgCr'));
   const pls=g('bgPls');
   if(pls) pls.innerHTML = PL.map((x,i)=>`<button class="bg-pl ${i===pi?'on':''}" onclick="bgPlan(${i})">${x[0]}<em>${x[3]}</em></button>`).join('');
+  /* скидка 10 % — только на первую покупку; дальше клиентка платит полную цену, а процент идёт с каждой */
   const pct=cr/10, buyers=sub*pct/100, perPay=P[1]*0.9;
   const month=buyers*perPay*0.2*P[2];
-  const year=buyers*perPay*0.2*KEEP[pi];
-  const save=buyers*P[1]*0.1*KEEP[pi];
+  const year=buyers*0.2*(perPay + P[1]*(KEEP[pi]-1));
+  const save=buyers*P[1]*0.1;
   const set=(id,v)=>{ const e=g(id); if(e) e.textContent=v; };
   set('bgSubV', fmt(sub));
   set('bgCrV', String(pct.toFixed(1)).replace('.0','').replace('.',',')+' %');
   num('bgOut1', month, ' ₽'); num('bgOut12', year, ' ₽'); num('bgSave', save, ' ₽');
   set('bgOutN', fmt(buyers)+' '+plural(Math.round(buyers),'покупательница','покупательницы','покупательниц')
-    +' × '+fmt(perPay)+' ₽ со скидкой × 20 % · в среднем '+KEEP[pi]+' '+plural(KEEP[pi],'покупка','покупки','покупок')+' в год');
+    +' × '+fmt(perPay)+' ₽ (первая покупка со скидкой) × 20 % · в среднем '+KEEP[pi]+' '+plural(KEEP[pi],'покупка','покупки','покупок')+' в год');
   const bar=g('bgBar');
   if(bar) bar.style.width=Math.max(6,Math.min(100, Math.log10(Math.max(month,1))/Math.log10(400000)*100))+'%';
 };
@@ -10616,7 +10617,15 @@ window.voSpeak = (id)=>{
 const B_KEY = 'looka_ref';
 /* esc объявлен в другом блоке скрипта — заводим свой, чтобы не зависеть от порядка загрузки */
 const bEsc = x => String(x==null?'':x).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-window.refCode = ()=>{ try{ return localStorage.getItem(B_KEY) || ''; }catch(e){ return ''; } };
+/* В looka_ref лежит {code, ts}; старые записи со страницы блогера — просто строка.
+   Код живёт 60 дней с последнего перехода, дальше не передаётся. */
+window.refCode = ()=>{
+  let v = ''; try{ v = localStorage.getItem(B_KEY) || ''; }catch(e){ return ''; }
+  if(!v) return '';
+  let o = null; try{ o = JSON.parse(v); }catch(e){}
+  if(o && typeof o === 'object'){ if(!o.code || (o.ts && Date.now()-o.ts > 60*864e5)) return ''; v = o.code; }
+  return String(v).replace(/^@/,'').replace(/[^\w.\-]/g,'').slice(0,32);
+};
 window.openBlogger = async (code)=>{
   const box = document.getElementById('bBox'); if(!box) return;
   if(window.openPage) openPage('bPage');
@@ -10634,7 +10643,7 @@ window.openBlogger = async (code)=>{
       <button class="btn primary" style="margin-top:12px" onclick="closePage()">На главную →</button></div></div>`;
     return;
   }
-  try{ localStorage.setItem(B_KEY, b.code); }catch(e){}
+  try{ localStorage.setItem(B_KEY, JSON.stringify({ code: b.code, ts: Date.now() })); }catch(e){}
   const picks = (b.picks||[]).filter(x=>x && x.t);
   box.innerHTML = `
     <div class="look badv mk-wide b-hero"><div class="look-in">
@@ -10643,7 +10652,7 @@ window.openBlogger = async (code)=>{
       ${b.about?`<p class="lead" style="max-width:68ch">${bEsc(b.about)}</p>`:''}
       <div class="b-promo">
         <div><span>промокод</span><b>${bEsc(b.promo||'')}</b></div>
-        <div class="b-pr-d">скидка на первый месяц · подставится сама при оплате</div>
+        <div class="b-pr-d">скидка на первую покупку · применится сама при оплате</div>
       </div>
       <div class="to-row" style="margin-top:16px">
         <button class="btn primary" onclick="closePage();setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),120)">Собрать первый образ бесплатно →</button>
@@ -13557,7 +13566,6 @@ window.pickPlan = k=>{ if(!PLANS[k]) return; window.curPlan=k; try{ localStorage
   s('pName',P.n); s('pPrice',P.p); s('pOnce',P.once); s('payPlanName',P.n+' · '+P.p);
   const f = (window.PLAN_FOR||{})[k], fe = document.getElementById('pFor');
   if(fe && f) fe.innerHTML = '<b>Хватит на ' + f[0] + '.</b> <span>' + f[1] + '</span>';
-  const el=document.getElementById('pRef'); if(el && el.innerHTML){ el.innerHTML = el.innerHTML.replace(/на (неделю|месяц|год)/,'на '+(k==='week'?'неделю':k==='month'?'месяц':'год')); }
 };
 document.addEventListener('DOMContentLoaded', ()=>pickPlan(window.curPlan));
 if(document.readyState!=='loading') pickPlan(window.curPlan);
