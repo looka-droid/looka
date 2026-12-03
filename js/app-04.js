@@ -168,7 +168,7 @@ function clubThread(id){
   const top = list.filter(c=>!c.to || !list.some(x=>x.id === c.to));
   const one = (c, nested)=>`
     <div class="sf-cm-row${nested?' kid':''}">
-      <div class="sf-cm-av">${esc((c.name||'Г')[0].toUpperCase())}</div>
+      <div class="sf-cm-av"${c.ava && c.uid ? ` data-ava="${esc(c.uid)}"` : ''}>${esc((c.name||'Г')[0].toUpperCase())}</div>
       <div class="sf-cm-b">
         <div class="sf-cm-h">${c.uid ? `<b class="sf-cm-nm" title="открыть профиль" onclick="clubWho('${esc(c.uid)}')">${esc(c.name||'Гостья')}</b>` : `<b>${esc(c.name||'Гостья')}</b>`}<span>${esc(cmtWhen(c.at))}</span>
           ${me && c.uid === me ? `<button class="sf-cm-del" title="удалить" onclick="clubCmtDel('${esc(id)}','${esc(c.id)}')">✕</button>`
@@ -326,8 +326,8 @@ function clubDraw(){
   const R = ROOMS.find(r=>r[0]===CL.room), c = cName(CL.country);
   const all = seedItems().concat(CL.items);
   const list = CL.loading ? '<div class="sf-load">Собираю советы…</div>' : all.map(it=>`
-    <article class="sf-tip ${it.ed?'ed':''}" data-uid="${esc(it.uid||'')}">
-      <div class="sf-who" title="открыть профиль"><div class="sf-av">${it.ed?'✦':esc((it.name||'Г')[0].toUpperCase())}</div>
+    <article class="sf-tip ${it.ed?'ed':''}" data-uid="${esc(it.uid||'')}" data-id="${esc(it.id)}">
+      <div class="sf-who" title="открыть профиль"><div class="sf-av"${!it.ed && it.ava && it.uid ? ` data-ava="${esc(it.uid)}"` : ''}>${it.ed?'✦':esc((it.name||'Г')[0].toUpperCase())}</div>
         <div><b>${esc(it.name||'Гостья')}</b><span>${it.ed?'проверено редакцией':(c[1]+' '+c[2])}</span></div></div>
       <div class="sf-txt">${fmt(it.text)}</div>
       <div class="sf-bot">${it.tag?`<span class="sf-tag">${esc(it.tag)}</span>`:''}
@@ -358,7 +358,19 @@ function clubDraw(){
       <li>Не оцениваем чужую внешность и вес. Совсем.</li>
       <li>Каждый совет проходит короткую проверку перед публикацией.</li>
     </ul></div>`;
+  if(window.socAvaFill) socAvaFill(box);
 }
+/* из уведомления: открыть нужную комнату и страну, развернуть обсуждение совета */
+window.clubGo = async (room, country, tip)=>{
+  if(ROOMS.some(r=>r[0]===room)) CL.room = room;
+  if(/^[A-Z]{2}$/.test(country||'')) CL.country = country;
+  if(tip) CL.open[tip] = true;
+  if(window.openPage) openPage('clubPage');
+  clubDraw(); await clubLoad();
+  const el = tip && document.querySelector('.sf-tip[data-id="'+String(tip).replace(/[^A-Za-z0-9_]/g,'')+'"]');
+  /* раздел при открытии сам возвращается наверх — прокручиваем к совету уже после этого */
+  if(el) setTimeout(()=>el.scrollIntoView({ behavior:'smooth', block:'start' }), 450);
+};
 window.openClub = ()=>{ if(window.openPage) openPage('clubPage'); setTimeout(()=>{ clubDraw(); clubLoad(); }, 60); };
 /* «Секретики» тоже рисуются вручную: зайти можно из меню, из подвала и по прямому
    адресу — без перехвата по этим путям открывается пустая страница. */

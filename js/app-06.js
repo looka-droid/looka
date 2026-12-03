@@ -150,6 +150,33 @@ const THKEY = 'looka_msg_theme';
 try{ M.theme = localStorage.getItem(THKEY) || 'glam'; }catch(e){}
 
 const initial = c => esc(String((c&&c.name)||'Г')[0].toUpperCase());
+/* страна в профиле: код → флаг и название */
+const CTRY = [['RU','🇷🇺','Россия'],['KZ','🇰🇿','Казахстан'],['BY','🇧🇾','Беларусь'],['UZ','🇺🇿','Узбекистан'],['AM','🇦🇲','Армения'],
+  ['GE','🇬🇪','Грузия'],['AZ','🇦🇿','Азербайджан'],['KG','🇰🇬','Киргизия'],['DE','🇩🇪','Германия'],['PL','🇵🇱','Польша'],['RS','🇷🇸','Сербия'],
+  ['CZ','🇨🇿','Чехия'],['ES','🇪🇸','Испания'],['FR','🇫🇷','Франция'],['IT','🇮🇹','Италия'],['GB','🇬🇧','Великобритания'],['NL','🇳🇱','Нидерланды'],
+  ['PT','🇵🇹','Португалия'],['CY','🇨🇾','Кипр'],['TR','🇹🇷','Турция'],['AE','🇦🇪','ОАЭ'],['IL','🇮🇱','Израиль'],['TH','🇹🇭','Таиланд'],
+  ['VN','🇻🇳','Вьетнам'],['CN','🇨🇳','Китай'],['ID','🇮🇩','Индонезия'],['US','🇺🇸','США'],['CA','🇨🇦','Канада'],['AR','🇦🇷','Аргентина'],
+  ['BR','🇧🇷','Бразилия'],['AU','🇦🇺','Австралия']];
+const ctryName = k => { const c = CTRY.find(x=>x[0]===k); return c ? c[1]+' '+c[2] : ''; };
+/* Фото людей: только у тех, кто сам разрешил, и только для вошедших. Каждое качаем один раз за визит. */
+const AVA = new Map();
+function avaGet(pid){
+  if(!pid || !tok() || !API()) return Promise.resolve('');
+  if(!AVA.has(pid)) AVA.set(pid, api('/soc/ava?uid='+encodeURIComponent(pid))
+    .then(j => /^data:image\/(jpeg|png|webp);base64,/.test(j.d||'') ? j.d : '').catch(()=>''));
+  return AVA.get(pid);
+}
+const avAttr = c => (c && c.ava && c.uid) ? ` data-ava="${esc(c.uid)}"` : '';
+window.socAvaFill = root => {
+  (root||document).querySelectorAll('[data-ava]').forEach(el=>{
+    const p = el.getAttribute('data-ava'); el.removeAttribute('data-ava');
+    avaGet(p).then(d=>{ if(!d || !el.isConnected) return; el.textContent = ''; const im = new Image(); im.alt = ''; im.src = d; el.appendChild(im); el.classList.add('ph'); });
+  });
+};
+const agoOf = ts => { const d = Math.floor((Date.now()-ts)/1000);
+  if(d < 90) return 'только что'; if(d < 3600) return Math.floor(d/60)+' мин назад';
+  if(d < 86400) return Math.floor(d/3600)+' ч назад';
+  return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}); };
 const timeOf = ts => { const d = new Date(ts||0);
   const now = new Date(); const sameDay = d.toDateString() === now.toDateString();
   return sameDay ? d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
@@ -177,6 +204,11 @@ function pinFounder(list){
 async function msgLoad(){
   try{
     if(M.tab === 'follow'){ const j = await api('/soc/requests'); M.threads = j.items||[]; }
+    else if(M.tab === 'ntf'){
+      const j = await api('/soc/ntf'); M.ntf = j.items||[]; M.ntfSeen = j.seen||0;
+      if(j.unread && window.__socCounts) window.__socCounts.ntf = 0;   /* вкладка открыта — значит, прочитано */
+      if(j.unread){ api('/soc/ntf/seen', {}).then(()=>{ const C = window.__socCounts; if(C){ C.ntf = 0; paintBadge((C.unread||0)+(C.msgReq||0)+(C.followReq||0)); } }).catch(()=>{}); }
+    }
     else { const j = await api('/soc/threads?kind=' + (M.tab==='req'?'req':'ok'));
            M.threads = (M.tab==='req') ? (j.items||[]) : pinFounder(j.items); }
   }catch(e){ M.threads = (M.tab === 'ok') ? pinFounder([]) : []; }
@@ -190,8 +222,8 @@ function msgDraw(){
   const side = M.tab === 'follow'
     ? (M.threads.length ? M.threads.map(c=>`
         <div class="rq-it">
-          <div class="ms-av ${c.founder?'fnd':''}">${initial(c)}</div>
-          <div class="ms-tx"><b>${esc(c.name)}</b><span>${c.handle?'@'+esc(c.handle):''}${c.country?' · '+esc(c.country):''}</span></div>
+          <div class="ms-av ${c.founder?'fnd':''}"${avAttr(c)}>${initial(c)}</div>
+          <div class="ms-tx"><b>${esc(c.name)}</b><span>${c.handle?'@'+esc(c.handle):''}${c.country?' · '+esc(ctryName(c.country)||c.country):''}</span></div>
           <div class="rq-b">
             <button class="ok" onclick="msgRespond('${esc(c.uid)}','ok')">Принять</button>
             <button onclick="msgRespond('${esc(c.uid)}','no')">Отклонить</button>
@@ -199,14 +231,16 @@ function msgDraw(){
           </div>
         </div>`).join('')
         : `<div class="ms-empty"><div class="ic">✦</div><b>Заявок нет</b><p>Когда кто-то захочет подписаться на вас, запрос появится здесь — вы решите, принять или нет.</p></div>`)
+    : M.tab === 'ntf' ? ntfList()
     : (M.threads.length ? M.threads.map(t=>{ const tc = t.card || { name: t.name || 'Собеседница' }; return `
         <button class="ms-it ${M.open===t.u?'on':''}" onclick="msgOpen('${esc(t.u)}')">
-          <div class="ms-av ${tc.founder?'fnd':''}">${initial(tc)}</div>
+          <div class="ms-av ${tc.founder?'fnd':''}"${avAttr(tc)}>${initial(tc)}</div>
           <div class="ms-tx"><b>${esc(tc.name)}${tc.founder?' · основатель':''}</b><span>${esc(t.last||'')}</span></div>
           ${t.unread?`<span class="ms-un">${t.unread}</span>`:''}
         </button>`; }).join('')
         : `<div class="ms-empty"><div class="ic">${M.tab==='req'?'✉':'◍'}</div><b>${M.tab==='req'?'Запросов нет':'Пока тихо'}</b><p>${M.tab==='req'?'Сюда попадают первые сообщения от незнакомых людей — вы сами решаете, отвечать или нет.':'Загляните в «Секретики», нажмите на имя автора совета — и напишите ей.'}</p></div>`);
 
+  const fa = document.activeElement && document.activeElement.id === 'msFindIn';
   box.innerHTML = `
     <div class="ms-wrap ${M.open?'open':''}">
       <div class="ms-side">
@@ -214,7 +248,9 @@ function msgDraw(){
           <button class="ms-tab ${M.tab==='ok'?'on':''}" onclick="msgTab('ok')">Чаты${C.unread?`<b>${C.unread}</b>`:''}</button>
           <button class="ms-tab ${M.tab==='req'?'on':''}" onclick="msgTab('req')">Запросы${C.msgReq?`<b>${C.msgReq}</b>`:''}</button>
           <button class="ms-tab ${M.tab==='follow'?'on':''}" onclick="msgTab('follow')">Подписки${C.followReq?`<b>${C.followReq}</b>`:''}</button>
+          <button class="ms-tab ms-tab-n ${M.tab==='ntf'?'on':''}" onclick="msgTab('ntf')" title="Уведомления" aria-label="Уведомления">🔔${C.ntf?`<b>${C.ntf}</b>`:''}</button>
         </div>
+        ${M.tab==='ok' ? `<div class="ms-find"><input id="msFindIn" type="search" maxlength="21" placeholder="Найти по @нику" value="${esc(M.q||'')}" oninput="msgFind(this.value)" autocomplete="off"><div id="msFindOut">${findHtml()}</div></div>` : ''}
         <div class="ms-list">${side}</div>
       </div>
       <div class="ms-main" id="msgMain">
@@ -223,7 +259,55 @@ function msgDraw(){
       </div>
     </div>`;
   const main = document.getElementById('msgMain'); if(main) applyTheme(main, themeFor(M.open), M.open);
+  /* перерисовка не должна выбивать курсор из поиска */
+  if(fa){ const i = document.getElementById('msFindIn'); if(i){ i.focus(); const n = i.value.length; try{ i.setSelectionRange(n, n); }catch(e){} } }
+  socAvaFill(box);
 }
+
+/* ---------- уведомления ---------- */
+function ntfList(){
+  const L = M.ntf || [];
+  if(!L.length) return `<div class="ms-empty"><div class="ic">🔔</div><b>Пока ничего</b><p>Здесь появятся ответы на ваши комментарии, принятые заявки и опубликованные советы.</p></div>`;
+  return L.map(n=>{
+    const nw = n.at > (M.ntfSeen||0) ? ' new' : '';
+    const when = `<span class="nt-t">${esc(agoOf(n.at))}</span>`;
+    if(n.k === 'reply') return `<button class="nt-it${nw}" onclick="ntfGo('${esc(n.id)}')"><i>💬</i><div><b>${esc(n.name||'Кто-то')}</b> ответила на ваш комментарий<p>«${esc(n.t||'')}»</p>${when}</div></button>`;
+    if(n.k === 'accept') return `<button class="nt-it${nw}" onclick="ntfGo('${esc(n.id)}')"><i>✓</i><div><b>${esc(n.name||'Кто-то')}</b>${n.handle?' @'+esc(n.handle):''} приняла вашу заявку — теперь можно переписываться${when}</div></button>`;
+    if(n.k === 'tip') return `<button class="nt-it${nw}" onclick="ntfGo('${esc(n.id)}')"><i>✦</i><div>Ваш совет опубликован в «Секретиках»<p>«${esc(n.t||'')}…»</p>${when}</div></button>`;
+    return '';
+  }).join('');
+}
+window.ntfGo = id =>{
+  const n = (M.ntf||[]).find(x=>x.id === id); if(!n) return;
+  if(n.k === 'accept'){ if(n.by) socCard(n.by); return; }
+  if((n.k === 'reply' || n.k === 'tip') && window.clubGo) clubGo(n.room, n.country, n.tip);
+};
+
+/* ---------- поиск людей по нику ---------- */
+let findT = null, findN = 0;
+function findHtml(){
+  if(!M.q || M.q.replace(/^@/,'').length < 2) return '';
+  if(M.finding) return '<div class="ms-fd-n">Ищу…</div>';
+  const L = M.found || [];
+  if(!L.length) return '<div class="ms-fd-n">Никого с таким ником. Ник можно узнать у человека или в её профиле.</div>';
+  return L.map(c=>`<button class="ms-it ms-fd" onclick="socCard('${esc(c.uid)}')">
+      <div class="ms-av"${avAttr(c)}>${initial(c)}</div>
+      <div class="ms-tx"><b>${esc(c.name)}${c.me?' · это вы':''}</b><span>@${esc(c.handle)}${c.country?' · '+esc(ctryName(c.country)):''}</span></div></button>`).join('');
+}
+window.msgFind = v =>{
+  M.q = String(v||'').trim(); clearTimeout(findT);
+  const out = document.getElementById('msFindOut');
+  if(M.q.replace(/^@/,'').length < 2){ M.found = []; M.finding = false; if(out) out.innerHTML = ''; return; }
+  M.finding = true; if(out) out.innerHTML = findHtml();
+  findT = setTimeout(async ()=>{
+    const my = ++findN;
+    let L = [];
+    try{ L = (await api('/soc/find?q='+encodeURIComponent(M.q))).items || []; }catch(e){ toast(e.message); }
+    if(my !== findN) return;                         /* пришёл ответ на старый запрос — пропускаем */
+    M.found = L; M.finding = false;
+    const o = document.getElementById('msFindOut'); if(o){ o.innerHTML = findHtml(); socAvaFill(o); }
+  }, 350);
+};
 
 window.msgRespond = async (uid, act)=>{
   try{ await api('/soc/respond', { uid, act });
@@ -275,7 +359,7 @@ function drawThread(keepScroll){
     <div class="ms-bg"></div>
     <div class="ms-head">
       <button class="ms-hb" style="display:none"></button>
-      <div class="ms-av ${me.founder?'fnd':''}" style="cursor:pointer" onclick="socCard('${esc(M.open)}')">${initial(me)}</div>
+      <div class="ms-av ${me.founder?'fnd':''}"${avAttr(me)} style="cursor:pointer" onclick="socCard('${esc(M.open)}')">${initial(me)}</div>
       <div class="ms-tx" style="cursor:pointer" onclick="socCard('${esc(M.open)}')">
         <b>${esc(me.name)}${me.founder?' · основатель LOOKA':''}</b>
         <span>${me.handle?'@'+esc(me.handle):''}</span></div>
@@ -640,21 +724,15 @@ window.socCard = async (uid)=>{
           : 'Первое сообщение попадёт к ней в «Запросы» — она сама решит, отвечать ли. Так устроено у всех.'}</div>`;
   o.innerHTML = `<div class="lk-win"><button class="lk-x" onclick="lkClose()">✕</button>
     <div class="pf-top">
-      <div class="pf-av ${c.founder?'fnd':''}">${initial(c)}</div>
+      <div class="pf-av ${c.founder?'fnd':''}"${avAttr(c)}>${initial(c)}</div>
       <div><div class="pf-nm">${esc(c.name)}</div>
         ${c.handle?`<div class="pf-hd">@${esc(c.handle)}</div>`:''}
-        ${c.founder?'<div class="pf-co">основатель LOOKA</div>':(c.country?`<div class="pf-co">${esc(c.country)}</div>`:'')}</div>
+        ${c.founder?'<div class="pf-co">основатель LOOKA</div>':(c.country?`<div class="pf-co">${esc(ctryName(c.country)||c.country)}</div>`:'')}</div>
     </div>
     ${c.bio?`<div class="pf-bio">${esc(c.bio)}</div>`:''}
     ${btn}</div>`;
   o.classList.add('open'); document.body.style.overflow='hidden';
-  /* фото — только если человек сам разрешил его показывать */
-  if(c.ava && tok()){
-    try{ const a = await api('/soc/ava?uid='+encodeURIComponent(c.uid||uid));
-      const av = o.querySelector('.pf-av');
-      if(av && a.d && /^data:image\/(jpeg|png|webp);base64,/.test(a.d)){ av.innerHTML = ''; const im = new Image(); im.alt = ''; im.src = a.d; av.appendChild(im); av.classList.add('ph'); }
-    }catch(e){}
-  }
+  socAvaFill(o);   /* фото — только если человек сам разрешил его показывать */
 };
 window.socFollow = async (uid, off)=>{
   try{
@@ -682,10 +760,14 @@ window.accPubDraw = async (reload)=>{
     ${window.findsLinkTg ? '<button class="btn ghost pp-tg" onclick="findsLinkTg()">Подключить Telegram</button>' : ''}</div>`;
   box.innerHTML = `<div class="look-in">
     <h3>Публичный профиль</h3>
-    <div class="tip">Так вас видят в «Секретиках» и в сообщениях: имя, ник ${me.handle?'<b>@'+esc(me.handle)+'</b>':''}, описание и — если разрешите — фото. Почта, город, дата рождения и анкеты не видны никому.</div>
+    <div class="tip">Так вас видят в «Секретиках» и в сообщениях: имя, ник ${me.handle?'<b>@'+esc(me.handle)+'</b>':''}, описание, страна и — если разрешите — фото. По нику вас могут найти в «Сообщениях». Почта, город, дата рождения и анкеты не видны никому.</div>
     <label class="t" for="ppBio">О себе · до 160 знаков</label>
     <textarea class="acc-in pp-bio" id="ppBio" maxlength="160" rows="2" placeholder="Например: собираю капсулу из 30 вещей, люблю тёплые оттенки">${esc(s.bio||'')}</textarea>
     <div class="pp-n" id="ppN">${(s.bio||'').length}/160</div>
+    <label class="t" for="ppCo">Страна в профиле</label>
+    <select class="acc-in pp-co" id="ppCo" onchange="accPubSet('country',this.value)">
+      <option value="">не показывать</option>${CTRY.map(c=>`<option value="${c[0]}" ${s.country===c[0]?'selected':''}>${c[1]} ${esc(c[2])}</option>`).join('')}
+    </select>
     <label class="acc-toggle"><input type="checkbox" id="ppAva" ${s.avaPub?'checked':''} onchange="accPubSet('avaPub',this.checked)"><span>Показывать моё фото в профиле${s.hasAva?'':' <em class="pp-off">— сначала добавьте фото выше и включите синхронизацию</em>'}</span></label>
     <label class="acc-toggle"><input type="checkbox" ${s.dmTg?'checked':''} onchange="accPubSet('dmTg',this.checked)"><span>Сообщать в Telegram о новых сообщениях и принятых заявках (без текста письма)</span></label>
     <label class="acc-toggle"><input type="checkbox" ${s.cmtTg?'checked':''} onchange="accPubSet('cmtTg',this.checked)"><span>Сообщать в Telegram, когда отвечают на мой комментарий</span></label>
@@ -705,7 +787,9 @@ window.accPubDraw = async (reload)=>{
   if(ta) ta.addEventListener('input', ()=>{ const n = document.getElementById('ppN'); if(n) n.textContent = ta.value.length + '/160'; });
 };
 window.accPubSet = async (k, v)=>{
-  try{ const b = {}; b[k] = !!v; await api('/soc/profile', b); if(PUB.set) PUB.set[k] = !!v;
+  try{
+    if(k === 'country'){ await api('/soc/profile', { country: v || '' }); if(PUB.set) PUB.set.country = v || ''; toast(v ? 'Страна: '+ctryName(v) : 'Страна скрыта'); return; }
+    const b = {}; b[k] = !!v; await api('/soc/profile', b); if(PUB.set) PUB.set[k] = !!v;
     toast(k==='avaPub' ? (v?'Фото видно в профиле':'Фото скрыто') : (v?'Уведомления включены':'Уведомления выключены')); }
   catch(e){ toast(e.message); accPubDraw(); }
 };
@@ -730,7 +814,7 @@ async function socCounts(){
   try{
     const j = await api('/soc/me');
     window.__socCounts = j;
-    paintBadge((j.unread||0) + (j.msgReq||0) + (j.followReq||0));
+    paintBadge((j.unread||0) + (j.msgReq||0) + (j.followReq||0) + (j.ntf||0));
     if(document.getElementById('msgBox') && !M.open) msgDraw();
   }catch(e){ paintBadge(0); }
 }
