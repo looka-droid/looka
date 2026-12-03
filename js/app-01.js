@@ -8208,7 +8208,9 @@ function dayOpen(ck,i,d){
         <span>день ${i+1} из ${TOT} · пройдено ${doneN}</span>
       </div>
     </div>
-    <div class="crd-body">${body}</div>
+    <div class="crd-body">${body}${d.k==='final' ? (window.crCertReady && crCertReady(ck)
+      ? `<div class="crd-cert"><i>✦</i><span><b>Курс пройден — сертификат ваш</b>С номером для проверки. Сохраните картинкой и добавьте работы в портфолио.</span><button class="btn primary" onclick="crClose();crCert('${ck}')">${window.crCertHave && crCertHave(ck) ? 'Открыть' : 'Получить'}</button></div>`
+      : `<div class="crd-cert off"><i>✦</i><span><b>Сертификат за курс</b>Выдаётся, когда отмечены все уроки и сданы проверки модулей. Посмотреть, что осталось, — во вкладке «Все уроки списком».</span></div>`) : ''}</div>
     <div class="crd-foot">
       <button class="btn ghost crd-nav" ${prev===null?'disabled':''} onclick="${prev===null?'':`progDay('${ck}',${prev})`}">← Назад</button>
       <button class="btn ${done?'ghost':'primary'} crd-main" onclick="progDone('${ck}',${i})">${done?'✓ Сделано — снять отметку':'Отметить сделанным'}</button>
@@ -8301,15 +8303,16 @@ window.renderCourses = ()=>{
             <span>${r?r.best+' из '+r.total:'3 вопроса'}</span></button>`; })() : ''}
         </div></details>`;
     }).join('')}
-    ${pro ? (()=>{ const ready = window.crCertReady && crCertReady(C.k);
+    ${(()=>{ const ready = window.crCertReady && crCertReady(C.k);
       const ld = doneAll(C.k), lt = total(C.k);
-      const qd = C.mods.filter((m,mi)=>!qzOf(C.k,mi) || qzPass(C.k,mi)).length;
+      const qn = C.mods.filter((m,mi)=>qzOf(C.k,mi)).length, qd = C.mods.filter((m,mi)=>qzOf(C.k,mi) && qzPass(C.k,mi)).length;
+      const have = window.crCertHave && crCertHave(C.k);
       return `<div class="cr-cert ${ready?'ready':''}">
-        <div class="cr-cert-k">${ready?'КУРС ПРОЙДЕН':'ЛИСТ ПРОХОЖДЕНИЯ'}</div>
-        <b>${ready?'Можно забрать лист прохождения':'Лист выдаётся, когда курс пройден целиком'}</b>
-        <p>${ready?'Все уроки отмечены и все проверки сданы.':'Уроков пройдено '+ld+' из '+lt+' · проверок сдано '+qd+' из '+C.mods.length+'. Это внутренний лист сервиса, не государственный диплом.'}</p>
-        ${ready?`<button class="btn primary" onclick="crCert('${C.k}')">Открыть лист</button>`:''}
-      </div>`; })() : ''}
+        <div class="cr-cert-k">${have?'СЕРТИФИКАТ ПОЛУЧЕН':ready?'КУРС ПРОЙДЕН':'СЕРТИФИКАТ'}</div>
+        <b>${have?'Ваш сертификат с номером для проверки':ready?'Можно забрать сертификат':'Сертификат выдаётся, когда курс пройден целиком'}</b>
+        <p>${ready?'Все уроки отмечены'+(qn?' и все проверки сданы':'')+'. Сохраните сертификат картинкой и добавьте работы в портфолио — всё одной ссылкой.':'Уроков пройдено '+ld+' из '+lt+(qn?' · проверок сдано '+qd+' из '+qn:'')+'. У сертификата будет номер — по нему любой проверит его на сайте.'}</p>
+        <div class="cr-cert-b">${ready?`<button class="btn primary" onclick="crCert('${C.k}')">${have?'Открыть сертификат':'Получить сертификат'}</button>`:''}<button class="btn ghost" onclick="openPf()">Моё портфолио</button></div>
+      </div>`; })()}
     ${pro?`<div class="cr-pro-note"><b>Почему этот курс платный.</b> Здесь всё, что начинается там, где заканчивается «сделать себе»: противопоказания и ответственность за чужое лицо, санитарные требования, тайминг, себестоимость услуги и портфолио. Курсы «для себя» остаются бесплатными целиком.</div>`
          :`<div class="cr-free-note"><b>Этот курс бесплатный целиком.</b> Все модули и уроки открыты. Если захочется работать на других — рядом лежит профессиональный курс по тому же предмету.</div>`}
   </div>`;
@@ -8393,68 +8396,12 @@ function qzResult(){
       <button class="btn ${pass?'ghost':'primary'}" onclick="crQzStart('${ck}',${mi})">Пройти заново</button>
       <button class="btn ${pass?'primary':'ghost'}" onclick="crQzClose()">Готово</button>
     </div>
-    ${(C.lvl==='pro' && crCertReady(ck)) ? `<div class="qz-cert-cta"><b>Курс пройден полностью.</b> Все уроки отмечены и все проверки сданы — можно забрать лист прохождения.
-      <button class="btn primary" style="margin-top:10px" onclick="crQzClose();crCert('${ck}')">Открыть лист прохождения</button></div>` : ''}
+    ${crCertReady(ck) ? `<div class="qz-cert-cta"><b>Курс пройден полностью.</b> Все уроки отмечены и все проверки сданы — можно забрать сертификат.
+      <button class="btn primary" style="margin-top:10px" onclick="crQzClose();crCert('${ck}')">Получить сертификат</button></div>` : ''}
   </div>`;
 }
 
-/* ===== лист прохождения: честный внутренний документ, не диплом ===== */
-window.crCert = ck=>{
-  const C = C_(ck); if(!C) return;
-  if(!crCertReady(ck)) return myToast('Сначала нужно пройти все уроки и все проверки курса');
-  let name = '';
-  try{ const a = JSON.parse(localStorage.getItem('looka_acc')||'{}'); name = (a.name||'').trim(); }catch(e){}
-  const date = new Date().toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'});
-  const ov = qzBox();
-  ov.innerHTML = `<div class="prz-card qz-card" style="--a:${C.col[0]};--b:${C.col[1]}">
-    <button class="prz-x" onclick="crQzClose()">✕</button>
-    <div class="cert" id="certBox">
-      <div class="cert-k">LOOKA · ЛИСТ ПРОХОЖДЕНИЯ</div>
-      <div class="cert-nm">${qesc(name||'—')}</div>
-      <div class="cert-t">прошла курс<br><b>${qesc(C.t)}</b></div>
-      <div class="cert-m">${C.mods.length} ${plural(C.mods.length,'модуль','модуля','модулей')} · ${total(ck)} ${plural(total(ck),'урок','урока','уроков')} · ${C.mods.length} ${plural(C.mods.length,'проверка сдана','проверки сданы','проверок сдано')}</div>
-      <div class="cert-d">${date}</div>
-    </div>
-    ${name ? '' : `<div class="qz-e no"><b>Нет имени</b>Впишите имя в аккаунте — оно встанет в лист.</div>`}
-    <p class="cert-note">Это внутренний лист сервиса: он подтверждает, что вы прошли все уроки и все проверки курса. Это не государственный диплом и не лицензия на оказание услуг.</p>
-    <div class="to-row"><button class="btn primary" onclick="crCertPng('${ck}')">Сохранить картинкой</button>
-      <button class="btn ghost" onclick="crQzClose()">Закрыть</button></div>
-  </div>`;
-};
-
-window.crCertPng = ck=>{
-  const C = C_(ck); if(!C) return;
-  let name=''; try{ const a=JSON.parse(localStorage.getItem('looka_acc')||'{}'); name=(a.name||'').trim(); }catch(e){}
-  const W=1240, H=880, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
-  const x=cv.getContext('2d');
-  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#14152A'); g.addColorStop(1,'#1E1230');
-  x.fillStyle=g; x.fillRect(0,0,W,H);
-  const g2=x.createLinearGradient(0,0,W,0); g2.addColorStop(0,C.col[0]); g2.addColorStop(1,C.col[1]);
-  x.fillStyle=g2; x.fillRect(0,0,W,10);
-  x.strokeStyle='rgba(255,255,255,.14)'; x.lineWidth=2; x.strokeRect(48,48,W-96,H-96);
-  const mid = t=>x.fillText(t, W/2, 0);
-  x.textAlign='center';
-  x.fillStyle=C.col[1]; x.font='600 20px Georgia, serif';
-  x.fillText('L O O K A   ·   Л И С Т   П Р О Х О Ж Д Е Н И Я', W/2, 150);
-  x.fillStyle='#FFFFFF'; x.font='700 64px Georgia, serif';
-  x.fillText(name||'—', W/2, 300);
-  x.fillStyle='#AEB4C8'; x.font='300 26px Georgia, serif';
-  x.fillText('прошла курс', W/2, 370);
-  x.fillStyle='#FFFFFF'; x.font='700 44px Georgia, serif';
-  x.fillText(C.t, W/2, 440);
-  x.fillStyle='#8E96AC'; x.font='300 22px Georgia, serif';
-  x.fillText(C.mods.length+' '+plural(C.mods.length,'модуль','модуля','модулей')+' · '+total(ck)+' '+plural(total(ck),'урок','урока','уроков')+' · все проверки сданы', W/2, 505);
-  x.fillStyle=C.col[0]; x.font='600 24px Georgia, serif';
-  x.fillText(new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}), W/2, 580);
-  x.fillStyle='#848CA6'; x.font='300 17px Georgia, serif';
-  x.fillText('Внутренний лист сервиса LOOKA. Не является государственным дипломом', W/2, 760);
-  x.fillText('или лицензией на оказание услуг.', W/2, 790);
-  try{
-    const a=document.createElement('a');
-    a.download='looka-'+ck+'.png'; a.href=cv.toDataURL('image/png'); a.click();
-    myToast('Лист сохранён картинкой');
-  }catch(e){ myToast('Не получилось сохранить — сделайте скриншот'); }
-};
+/* сертификат за курс, его номер для проверки и портфолио — в js/cert.js (window.crCert) */
 
 window.openCourses = (k)=>{ if(k!==undefined) P.open=k; openPage('coursePage'); setTimeout(renderCourses,60); };
 })();
@@ -11433,6 +11380,7 @@ const IDX = [
  ['Разбор корзины: что брать, что удалить','корзина разобрать что купить отложенное импульсивные покупки сэкономить wb ozon избранное лишнее','openCart()','раздел'],
  ['Проверка вещи: брать или ширпотреб','ширпотреб китай качество проверить вещь состав отзывы катышки маломерит стоит ли брать wb ozon lamoda маркетплейс подделка','openCheck()','раздел'],
  ['Примерка по ссылке','примерить вещь wildberries вб wb ozon озон lamoda ламода ссылка товар на себе примерочная','openTryLink()','раздел'],
+ ['Портфолио и сертификаты','портфолио сертификат диплом свидетельство курс пройден мои работы показать работы клиенткам проверить сертификат номер сертификата','openPf()','раздел'],
  ['Маникюр и макияж на фото','маникюр ногти дизайн ногтей френч нюд хром гель-лак примерить маникюр макияж на фото примерить макияж смоки стрелки помада образ визажист бьюти примерочная','openGlam()','раздел'],
  ['ИИ-фотосессия','фотосессия аватарка резюме hh знакомства инстаграм портрет селфи новогодняя фото','openShoot()','раздел'],
  ['Подбор образов','анкета образы подбор одежда лук комплект что надеть тренч пальто плащ куртка пуховик жакет пиджак блуза рубашка свитер джемпер водолазка футболка платье юбка брюки джинсы шорты сарафан комбинезон кардиган жилет','glide(".stage")','раздел'],
