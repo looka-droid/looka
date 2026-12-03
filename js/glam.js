@@ -11,6 +11,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = t => { if(window.myToast) myToast(t); };
   const plain = e => window.errPlain ? errPlain(e) : String((e && e.message) || e);
+  /* «один результат — один подбор» повторял бы первую половину строки */
+  const qLine = () => { const q = quota(); return '1 примерка = 1 подбор' + (/один результат/.test(q) ? '' : ' · ' + q); };
   const quota = () => (window.srvQuota && srvQuota() && window.quotaLine) ? quotaLine() : 'первая примерка — бесплатно';
   const pickFile = cb => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
     i.onchange = () => { if(i.files && i.files[0]) cb(i.files[0]); }; i.click(); };
@@ -36,16 +38,16 @@
 
   /* ---------- макияж ---------- */
   const LOOKS = [
-    ['nude',  'Нюд на каждый день', 'everyday no-makeup makeup: even sheer skin, groomed brows, a touch of brown mascara, soft peach blush, nude rosy lip balm'],
-    ['clean', 'Clean girl',         'clean-girl makeup: dewy glowing skin, brushed-up laminated brows, cream blush high on the cheeks, glossy nude-pink lips, minimal mascara'],
-    ['office','Офис',               'polished office makeup: natural matte skin, defined brows, soft taupe eyeshadow, thin brown liner along the lash line, mascara, muted rose lipstick'],
-    ['date',  'Свидание',           'romantic date makeup: luminous skin, soft rosy-bronze eyeshadow, fluttery lashes, flushed pink cheeks, a juicy berry-tinted lip'],
-    ['smoky', 'Смоки',              'evening smoky eye: blended charcoal-brown smoky eyeshadow, smudged lower lash line, voluminous lashes, sculpted cheekbones, nude lip'],
-    ['liner', 'Стрелки',            'graphic winged eyeliner: a clean sharp black wing, neutral lid, lengthening mascara, soft blush, nude-pink lip'],
-    ['red',   'Красная помада',     'classic red lip look: flawless satin skin, groomed brows, clean lid with mascara and a thin liner, bold matte true-red lipstick'],
-    ['glow',  'Летнее сияние',      'sun-kissed summer glow: bronzed warm skin, golden highlighter on the cheekbones, a wash of shimmery bronze on the lids, glossy peachy lips'],
-    ['party', 'Праздничный блеск',  'festive party makeup: champagne glitter on the lids, defined lashes, radiant skin, a deep wine lipstick'],
-    ['bride', 'Свадьба и выпускной','soft glam for a wedding or prom: luminous long-wear skin, soft brown-champagne eyes, wispy lashes, rosy cheeks, a satin pink-nude lip'],
+    ['nude',  'Нюд на каждый день', 'everyday no-makeup makeup: even sheer skin, groomed brows, a touch of brown mascara, soft peach blush, nude rosy lip balm', ['#B89A86','#E8A890','#C98E86']],
+    ['clean', 'Clean girl',         'clean-girl makeup: dewy glowing skin, brushed-up laminated brows, cream blush high on the cheeks, glossy nude-pink lips, minimal mascara', ['#C9AE9C','#F0A08C','#E6A3A0']],
+    ['office','Офис',               'polished office makeup: natural matte skin, defined brows, soft taupe eyeshadow, thin brown liner along the lash line, mascara, muted rose lipstick', ['#8E7A6E','#D99A8A','#B56F74']],
+    ['date',  'Свидание',           'romantic date makeup: luminous skin, soft rosy-bronze eyeshadow, fluttery lashes, flushed pink cheeks, a juicy berry-tinted lip', ['#A8716A','#EE8C99','#A8385A']],
+    ['smoky', 'Смоки',              'evening smoky eye: blended charcoal-brown smoky eyeshadow, smudged lower lash line, voluminous lashes, sculpted cheekbones, nude lip', ['#3A3438','#C98A7E','#B88C80']],
+    ['liner', 'Стрелки',            'graphic winged eyeliner: a clean sharp black wing, neutral lid, lengthening mascara, soft blush, nude-pink lip', ['#15151A','#E3A08E','#D4928C']],
+    ['red',   'Красная помада',     'classic red lip look: flawless satin skin, groomed brows, clean lid with mascara and a thin liner, bold matte true-red lipstick', ['#9A8378','#E29A8A','#C3122A']],
+    ['glow',  'Летнее сияние',      'sun-kissed summer glow: bronzed warm skin, golden highlighter on the cheekbones, a wash of shimmery bronze on the lids, glossy peachy lips', ['#B07A45','#E89A70','#E59A7C']],
+    ['party', 'Праздничный блеск',  'festive party makeup: champagne glitter on the lids, defined lashes, radiant skin, a deep wine lipstick', ['#D8B66A','#E39AA0','#6E1430']],
+    ['bride', 'Свадьба и выпускной','soft glam for a wedding or prom: luminous long-wear skin, soft brown-champagne eyes, wispy lashes, rosy cheeks, a satin pink-nude lip', ['#B49480','#EFA2A0','#D79A94']],
   ];
   const INT = [['soft','Легко','sheer and subtle'], ['mid','Средне','medium, balanced'], ['bold','Ярко','bold and fully visible']];
 
@@ -58,10 +60,15 @@
   function chips(list, cur, fn, keepLabel){
     return list.map(x => '<button type="button" class="' + (cur === x[0] ? 'on' : '') + '" onclick="' + fn + '(\'' + x[0] + '\')">' + esc(x[0] === 'keep' ? keepLabel : x[1]) + '</button>').join('');
   }
+  const TIPS = {
+    nails: ['Тыльная сторона ладони, пальцы чуть врозь', 'Дневной свет у окна, без вспышки', 'Ногти без лака — цвет выйдет точнее'],
+    makeup:['Лицо анфас, камера на уровне глаз', 'Без макияжа, фильтров и бьюти-режима', 'Волосы убраны от лица, ровный свет']
+  };
   function photoCard(n, st, title, hint, glyph, fn, sq){
     return '<div class="pt-card"><div class="pt-n">' + n + '</div><h3>' + title + '</h3>' +
       (st.face ? '<div class="pt-face' + (sq ? ' sq' : '') + '"><img src="data:image/jpeg;base64,' + st.face + '" alt="ваше фото"><button type="button" class="pt-chg" onclick="' + fn + '()">Другое фото</button></div>'
                : '<button type="button" class="pt-drop" onclick="' + fn + '()"><i>' + glyph + '</i><b>Загрузить фото</b><span>' + hint + '</span></button>') +
+      (st.face ? '' : '<ul class="gl-tips">' + TIPS[G.tab].map(t => '<li>' + t + '</li>').join('') + '</ul>') +
       '<p class="pt-tip">Фото нужно только на время примерки и нигде не хранится.</p></div>';
   }
   function refBlock(st, what){
@@ -95,7 +102,7 @@
       '<button type="button" role="tab" aria-selected="' + !nl + '" class="' + (!nl ? 'on' : '') + '" onclick="glTab(\'makeup\')"><i>◐</i>Макияж</button></div>';
     html += '<div class="pt-steps">';
     if(nl){
-      html += photoCard(1, st, 'Фото вашей руки', 'тыльная сторона ладони, пальцы чуть врозь, дневной свет', '✋', 'glFace', false);
+      html += photoCard(1, st, 'Фото вашей руки', 'с телефона или из галереи', '✋', 'glFace', false);
       html += '<div class="pt-card"><div class="pt-n">2</div><h3>Какой маникюр</h3>' +
         '<div class="gl-sw' + (st.ref ? ' off' : '') + '">' + NAILS.map(d => '<button type="button" class="' + (st.design === d[0] ? 'on' : '') + '" onclick="glSet(\'design\',\'' + d[0] + '\')"><i style="background:' + d[2] + '"></i><span>' + d[1] + '</span></button>').join('') + '</div>' +
         refBlock(st, 'дизайн') +
@@ -103,9 +110,9 @@
         '<div class="gl-lb">Длина</div><div class="pt-bg gl-ch">' + chips(LENS, st.len, 'glLen', st.ref ? 'Как на фото' : 'Как у меня') + '</div>' +
         noteField(st, 'например: блёстки на безымянном') + '</div>';
     } else {
-      html += photoCard(1, st, 'Селфи без макияжа', 'лицо анфас, волосы убраны, ровный дневной свет', '◉', 'glFace', true);
+      html += photoCard(1, st, 'Селфи без макияжа', 'с телефона или из галереи', '◉', 'glFace', true);
       html += '<div class="pt-card"><div class="pt-n">2</div><h3>Какой образ</h3>' +
-        '<div class="sh-packs gl-looks' + (st.ref ? ' off' : '') + '">' + LOOKS.map(l => '<button type="button" class="sh-pk' + (st.look === l[0] ? ' on' : '') + '" style="--c:242,166,198" onclick="glSet(\'look\',\'' + l[0] + '\')"><b>' + l[1] + '</b></button>').join('') + '</div>' +
+        '<div class="sh-packs gl-looks' + (st.ref ? ' off' : '') + '">' + LOOKS.map(l => '<button type="button" class="sh-pk' + (st.look === l[0] ? ' on' : '') + '" style="--c:242,166,198" onclick="glSet(\'look\',\'' + l[0] + '\')"><b>' + l[1] + '</b><em class="gl-pal">' + l[3].map(c => '<i style="background:' + c + '"></i>').join('') + '</em></button>').join('') + '</div>' +
         refBlock(st, 'макияж') +
         '<div class="gl-lb">Насыщенность</div><div class="pt-bg gl-ch">' + chips(INT, st.int, 'glInt', '') + '</div>' +
         noteField(st, 'например: без стрелок') + '</div>';
@@ -114,7 +121,7 @@
     const ready = !!st.face;
     html += '<div class="pt-card pt-go"><div class="pt-n">3</div><h3>' + (nl ? 'Посмотреть на своей руке' : 'Посмотреть на своём лице') + '</h3>' +
       (signed ? '<button type="button" class="btn primary pt-big" onclick="' + (ready ? 'glGo()' : 'glFace()') + '"' + (st.busy ? ' disabled' : '') + '>' +
-          (st.busy ? 'Рисую… 20–40 секунд' : !ready ? (nl ? '✋ Сначала фото руки' : '◉ Сначала селфи') : nl ? '✦ Примерить маникюр' : '✦ Примерить макияж') + '</button><div class="pt-q">1 примерка = 1 подбор · ' + esc(quota()) + '</div>'
+          (st.busy ? 'Рисую… 20–40 секунд' : !ready ? (nl ? '✋ Сначала фото руки' : '◉ Сначала селфи') : nl ? '✦ Примерить маникюр' : '✦ Примерить макияж') + '</button><div class="pt-q">' + esc(qLine()) + '</div>'
         : '<div class="pt-login"><b>Сначала вход — 20 секунд</b><span>Примерки сохраняются за аккаунтом, а первая — бесплатно.</span>' +
           '<button type="button" class="btn primary" onclick="openAuth(\'Войдите, чтобы примерять на себе\')">Войти или создать аккаунт</button></div>') +
       '</div>';

@@ -299,7 +299,7 @@
 .gl-sw button span{display:block;margin-top:7px;font-size:12px;line-height:1.2;text-align:center}
 .gl-sw button.on{color:#fff;background:rgba(242,166,198,.14);border-color:rgba(242,166,198,.85);box-shadow:0 8px 20px -12px rgba(242,166,198,.9)}
 .gl-sw.off,.gl-looks.off{opacity:.45}
-.gl-looks .sh-pk{padding:12px 13px}
+.gl-looks .sh-pk{padding:12px 13px;display:flex;flex-direction:column;justify-content:space-between}
 .gl-looks .sh-pk b{font-size:14px}
 .gl-ref{margin:12px 0 4px}
 .gl-ref .pt-shot{margin:0}
@@ -309,10 +309,17 @@
 .gl-ref-on b{display:block;font-size:14px}
 .gl-ref-on span{display:block;margin-top:2px;font-size:12px;color:#AEB5C9}
 .gl-ref-on button{flex:none;width:32px;height:32px;margin-left:8px;border-radius:50%;cursor:pointer;color:#fff;background:rgba(10,11,18,.6);border:1px solid rgba(255,255,255,.25);font-size:12px}
+.gl-pal{display:flex;margin-top:8px}
+.gl-pal i{width:16px;height:16px;border-radius:50%;margin-right:5px;box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+.gl-tips{list-style:none;margin:14px 0 0;padding:0}
+.gl-tips li{position:relative;padding:9px 0 9px 28px;font-size:13.5px;line-height:1.4;color:#C5CADB;border-top:1px solid rgba(255,255,255,.07)}
+.gl-tips li:first-child{border-top:0}
+.gl-tips li::before{content:'✓';position:absolute;left:2px;top:8px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0B0C12;background:linear-gradient(140deg,#7CF0B2,#19C6F7)}
+#glBox .pt-drop{padding:34px 16px}
 .gl-lb{margin:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA1B8}
 .gl-ch{margin:0}
 .gl-ch button{padding:9px 14px;font-size:13.5px}
-.gl-note{display:block;margin-top:8px}
+.gl-note{display:block;margin-top:14px}
 .gl-note span{display:block;margin-bottom:7px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA1B8}
 .gl-note input{width:100%;padding:12px 14px;border-radius:14px;font:inherit;font-size:15px;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18)}
 .gl-note input:focus{outline:none;border-color:#19C6F7;box-shadow:0 0 0 3px rgba(25,198,247,.18)}
