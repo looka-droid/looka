@@ -20,7 +20,7 @@ const PAGE_ALIAS = window.PAGE_ALIAS = {
   contacts:'contactsPage', method:'methodPage', care:'carePage', studio:'studioPage',
   shops:'shopsPage', shoes:'shoesPage', glow:'glowPage', skin:'skinPage',
   hair:'hairPage', makeup:'makeupPage', color:'colorPage', dna:'dnaPage',
-  msg:'msgPage', glam:'glamPage', nails:'glamPage', manicure:'glamPage',
+  msg:'msgPage', glam:'glamPage', nails:'glamPage', manicure:'glamPage', brows:'glamPage', lashes:'glamPage',
   pf:'pfPage', cert:'pfPage', portfolio:'pfPage',
   masters:'mastersPage', mastera:'mastersPage'
 };

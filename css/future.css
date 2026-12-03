@@ -298,7 +298,7 @@
 .gl-sw button i{display:block;width:34px;height:34px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.18),inset 0 3px 5px rgba(255,255,255,.35),0 0 0 1px rgba(255,255,255,.2)}
 .gl-sw button span{display:block;margin-top:7px;font-size:12px;line-height:1.2;text-align:center}
 .gl-sw button.on{color:#fff;background:rgba(242,166,198,.14);border-color:rgba(242,166,198,.85);box-shadow:0 8px 20px -12px rgba(242,166,198,.9)}
-.gl-sw.off,.gl-looks.off{opacity:.45}
+.gl-sw.off,.gl-looks.off,.gl-opts.off{opacity:.45}
 .gl-looks .sh-pk{padding:12px 13px;display:flex;flex-direction:column;justify-content:space-between}
 .gl-looks .sh-pk b{font-size:14px}
 .gl-ref{margin:12px 0 4px}
@@ -1124,3 +1124,17 @@ svg.ct-dl{flex:none;width:15px;height:15px;margin:0 8px 0 0;fill:none;stroke:cur
 .cr-resp b{display:block;color:#FFB3C6;margin-bottom:4px;font-size:14px}
 .cr-resp a{display:inline-block;margin-top:6px;color:#C9B6FF;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:520px){ .cr-resp{padding:14px 16px;gap:11px;font-size:13px} .cr-resp>i{flex-basis:22px;height:22px;font-size:12px} }
+/* бьюти-примерочная: четыре вкладки и ровная сетка вариантов бровей и ресниц */
+.gl-tabs{max-width:600px}
+.gl-tabs button{min-width:0;white-space:nowrap;padding:11px 10px}
+.gl-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 4px}
+.gl-opts button{margin:0;min-height:44px;padding:9px 10px;text-align:center;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+@media (max-width:520px){
+  .gl-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-radius:24px;max-width:none}
+  .gl-tabs button{padding:10px 8px;font-size:14px}
+  .gl-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.cr-try{margin:14px 0 0}
+/* кнопки под результатом примерки — ровная сетка одинаковой ширины */
+.gl-after{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
+.gl-after .btn{margin:0;width:100%;min-width:0;white-space:normal;line-height:1.3}

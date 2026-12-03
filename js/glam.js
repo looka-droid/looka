@@ -1,8 +1,8 @@
-/* ================= БЬЮТИ-ПРИМЕРОЧНАЯ: маникюр и макияж на своём фото =================
+/* ================= БЬЮТИ-ПРИМЕРОЧНАЯ: маникюр, макияж, брови и ресницы на своём фото =================
    Платный раздел по тому же принципу, что «Примерка» и «Фотосессия»: человек видит себя.
    Одна картинка = один подбор (первая — бесплатно), списание и лимиты решает воркер (/tryon).
-   mode:'nails' / 'makeup' говорит воркеру, как подписать картинки для ИИ: рука и дизайн ногтей
-   или лицо и референс макияжа — иначе он считает вторую картинку фотографией одежды.
+   mode:'nails' / 'makeup' / 'brows' / 'lashes' говорит воркеру, как подписать картинки для ИИ: рука и дизайн ногтей
+   или лицо и референс макияжа, бровей, ресниц — иначе он считает вторую картинку фотографией одежды.
    Код — ES2018: без ?. и ?? (старые телефоны). */
 (function(){
   'use strict';
@@ -61,18 +61,53 @@
     ['mid','Средне','medium: the look as a makeup artist would do it for real life — clearly visible, balanced and wearable'],
     ['bold','Ярко','bold: the full-strength version for evening or a photoshoot — saturated colour and strong definition, still neatly blended']];
 
+  /* ---------- брови: форма и техника словами бровиста ---------- */
+  const BROWS = [
+    ['natural', 'Натуральные',   'natural groomed brows: her own brow shape kept, stray hairs tidied, sparse areas gently filled with fine hair-like strokes in her own hair colour'],
+    ['lam',     'Ламинирование', 'laminated brows: every hair brushed upward and set in place, a fluffy feathered look, slightly fuller and wider than now, soft natural colour, a healthy sheen'],
+    ['arch',    'С изломом',     'defined arched brows: a soft angled arch above the outer edge of the iris, a clean tapered tail, filled with powder in a shade that matches her hair'],
+    ['straight','Прямые',        'straight brows: a soft straight shape with almost no arch, even thickness that tapers only at the tail, fresh and youthful'],
+    ['henna',   'Окрашивание',   'tinted brows: her own shape, tinted a shade richer, the skin under the brow lightly stained so the brow looks denser, a soft gradient that is lighter at the head and darker toward the tail'],
+    ['bold',    'Густые',        'bold full brows: thicker and denser, the heads brushed up, natural hair texture clearly visible, a shade deeper than now']
+  ];
+  const BCOL = [['keep',''],
+    ['light','Светлее','one shade lighter than her current brows, still in harmony with her hair'],
+    ['dark','Темнее','one shade darker than her current brows, still in harmony with her hair']];
+
+  /* ---------- ресницы: от туши до наращивания, схема — как у лэшмейкера ---------- */
+  const LASHES = [
+    ['mascara', 'Тушь',          'her own lashes with two coats of black mascara: curled from the root, lengthened and separated, no clumps, no extensions'],
+    ['lift',    'Ламинирование', 'a lash lift and tint: her own natural lashes lifted in a smooth curl from the root and tinted deep brown-black, natural length, no extensions'],
+    ['classic', 'Классика',      'classic eyelash extensions, one extension per natural lash: C curl, 9–11 mm, natural density, slightly longer toward the outer corner'],
+    ['volume',  'Объём 2D–3D',   'light volume eyelash extensions (2D–3D fans): C curl, 10–12 mm, a softly fuller, darker lash line that still looks wearable'],
+    ['fox',     'Лисий взгляд',  'a fox-eye extension map: short at the inner corner and gradually longer toward the outer corner, lifting the outer corner of the eye, CC curl'],
+    ['doll',    'Кукольный',     'a doll-eye extension map: longest in the centre of the eye above the pupil, D curl, opens the eye into a rounder shape']
+  ];
+
   const G = {
     tab: 'nails',
     nails: { face:'', ref:'', design:'nude', shape:'keep', len:'keep', note:'', busy:false, res:[] },
-    makeup:{ face:'', ref:'', look:'nude', int:'mid', note:'', busy:false, res:[] }
+    makeup:{ face:'', ref:'', look:'nude', int:'mid', note:'', busy:false, res:[] },
+    brows: { face:'', ref:'', style:'natural', col:'keep', note:'', busy:false, res:[] },
+    lashes:{ face:'', ref:'', style:'classic', note:'', busy:false, res:[] }
   };
+  /* вкладки: ключ · подпись · значок · куда ведёт «найти мастера» · какой курс «как сделать самой» */
+  const TABS = [
+    ['nails',  'Маникюр', '✧', 'nail', 'nail_free', 'Найти мастера маникюра'],
+    ['makeup', 'Макияж',  '◐', 'mk',   '',          'Найти визажиста рядом'],
+    ['brows',  'Брови',   '⌒', 'brow', 'brow_free', 'Найти бровиста рядом'],
+    ['lashes', 'Ресницы', '◡', 'lash', 'lash_free', 'Найти лэшмейкера рядом']];
+  const TAB = () => TABS.filter(t => t[0] === G.tab)[0] || TABS[0];
+  const FACE_TABS = ['makeup', 'brows', 'lashes'];
 
   function chips(list, cur, fn, keepLabel){
     return list.map(x => '<button type="button" class="' + (cur === x[0] ? 'on' : '') + '" onclick="' + fn + '(\'' + x[0] + '\')">' + esc(x[0] === 'keep' ? keepLabel : x[1]) + '</button>').join('');
   }
   const TIPS = {
     nails: ['Тыльная сторона ладони, пальцы чуть врозь', 'Дневной свет у окна, без вспышки', 'Ногти без лака — цвет выйдет точнее'],
-    makeup:['Лицо анфас, камера на уровне глаз', 'Без макияжа, фильтров и бьюти-режима', 'Волосы убраны от лица, ровный свет']
+    makeup:['Лицо анфас, камера на уровне глаз', 'Без макияжа, фильтров и бьюти-режима', 'Волосы убраны от лица, ровный свет'],
+    brows: ['Лицо анфас, лоб и брови открыты', 'Брови без карандаша и теней', 'Дневной свет, без фильтров'],
+    lashes:['Крупно, глаза открыты, взгляд в камеру', 'Ресницы без туши', 'Дневной свет, без фильтров']
   };
   function photoCard(n, st, title, hint, glyph, fn, sq){
     return '<div class="pt-card"><div class="pt-n">' + n + '</div><h3>' + title + '</h3>' +
@@ -97,22 +132,39 @@
       '<figcaption><b>' + esc(r.t) + '</b>' +
         '<button type="button" onclick="glBA(' + i + ')">' + (r.before ? 'После' : 'До / после') + '</button>' +
         '<button type="button" onclick="ptShare(GL_SRC(' + i + '),\'looka-' + G.tab + '-' + (i + 1) + '.png\')">Сохранить</button></figcaption></figure>').join('') + '</div>' +
-      '<div class="gl-after"><button type="button" class="btn ghost" onclick="glGo(1)"' + (st.busy ? ' disabled' : '') + '>Ещё вариант этого ' + what + '</button>' +
-      (G.tab === 'makeup' ? '<button type="button" class="btn ghost" onclick="closePage();setTimeout(function(){if(window.openMakeup)openMakeup();else openPage(\'makeupPage\')},120)">Как повторить самой — схема под ваши глаза</button>' : '') +
-      (window.openMasters ? '<button type="button" class="btn ghost gl-mst" onclick="openMasters(\'' + (G.tab === 'nails' ? 'nail' : 'mk') + '\')">' + (G.tab === 'nails' ? 'Найти мастера маникюра рядом' : 'Найти визажиста рядом') + '</button>' : '') + '</div>' +
-      '<p class="pt-note">' + (G.tab === 'nails' ? 'Сохраните картинку и покажите мастеру — так проще объяснить, чего хочется. Цвет на экране может немного отличаться от лака.'
-        : 'Это ориентир, как образ сядет на ваше лицо. Оттенки на экране могут отличаться от косметики — сверяйте при дневном свете.') + '</p></div>';
+      '<div class="gl-after"><button type="button" class="btn ghost" onclick="glGo(1)"' + (st.busy ? ' disabled' : '') + '>Ещё вариант ' + what + '</button>' +
+      (G.tab === 'makeup' ? '<button type="button" class="btn ghost" onclick="closePage();setTimeout(function(){if(window.openMakeup)openMakeup();else openPage(\'makeupPage\')},120)">Схема под ваши глаза</button>'
+        : TAB()[4] && window.openCourses ? '<button type="button" class="btn ghost" onclick="openCourses(\'' + TAB()[4] + '\')">Курс: как сделать самой</button>' : '') +
+      (window.openMasters ? '<button type="button" class="btn ghost gl-mst" onclick="openMasters(\'' + TAB()[3] + '\')">' + TAB()[5] + '</button>' : '') + '</div>' +
+      '<p class="pt-note">' + ({
+        nails: 'Сохраните картинку и покажите мастеру — так проще объяснить, чего хочется. Цвет на экране может немного отличаться от лака.',
+        makeup: 'Это ориентир, как образ сядет на ваше лицо. Оттенки на экране могут отличаться от косметики — сверяйте при дневном свете.',
+        brows: 'Это ориентир формы и цвета. Покажите картинку бровисту: он сверит форму с вашими пропорциями и подберёт оттенок вживую.',
+        lashes: 'Это ориентир эффекта. Длину и изгиб мастер подберёт по вашим ресницам: слишком длинные и тяжёлые ресницы своим вредят.'
+      })[G.tab] + '</p></div>';
   }
 
   function render(){
     const box = document.getElementById('glBox'); if(!box) return;
     const signed = !!tok();
     const nl = G.tab === 'nails', st = G[G.tab];
-    let html = '<div class="gl-tabs" role="tablist">' +
-      '<button type="button" role="tab" aria-selected="' + nl + '" class="' + (nl ? 'on' : '') + '" onclick="glTab(\'nails\')"><i>✧</i>Маникюр</button>' +
-      '<button type="button" role="tab" aria-selected="' + !nl + '" class="' + (!nl ? 'on' : '') + '" onclick="glTab(\'makeup\')"><i>◐</i>Макияж</button></div>';
+    let html = '<div class="gl-tabs" role="tablist">' + TABS.map(t =>
+      '<button type="button" role="tab" aria-selected="' + (G.tab === t[0]) + '" class="' + (G.tab === t[0] ? 'on' : '') + '" onclick="glTab(\'' + t[0] + '\')"><i>' + t[2] + '</i>' + t[1] + '</button>').join('') + '</div>';
     html += '<div class="pt-steps">';
-    if(nl){
+    if(G.tab === 'brows'){
+      html += photoCard(1, st, 'Селфи, брови открыты', 'с телефона или из галереи', '⌒', 'glFace', true);
+      html += '<div class="pt-card"><div class="pt-n">2</div><h3>Какие брови</h3>' +
+        '<div class="pt-bg gl-ch gl-opts' + (st.ref ? ' off' : '') + '">' + BROWS.map(b => '<button type="button" class="' + (st.style === b[0] ? 'on' : '') + '" onclick="glSet(\'style\',\'' + b[0] + '\')">' + b[1] + '</button>').join('') + '</div>' +
+        refBlock(st, 'брови') +
+        '<div class="gl-lb">Цвет</div><div class="pt-bg gl-ch">' + chips(BCOL, st.col, 'glCol', st.ref ? 'Как на фото' : 'Как у меня') + '</div>' +
+        noteField(st, 'например: чуть тоньше хвостик') + '</div>';
+    } else if(G.tab === 'lashes'){
+      html += photoCard(1, st, 'Селфи крупно, глаза открыты', 'с телефона или из галереи', '◡', 'glFace', true);
+      html += '<div class="pt-card"><div class="pt-n">2</div><h3>Какие ресницы</h3>' +
+        '<div class="pt-bg gl-ch gl-opts' + (st.ref ? ' off' : '') + '">' + LASHES.map(b => '<button type="button" class="' + (st.style === b[0] ? 'on' : '') + '" onclick="glSet(\'style\',\'' + b[0] + '\')">' + b[1] + '</button>').join('') + '</div>' +
+        refBlock(st, 'ресницы') +
+        noteField(st, 'например: без нижних ресниц, чуть короче') + '</div>';
+    } else if(nl){
       html += photoCard(1, st, 'Фото вашей руки', 'с телефона или из галереи', '✋', 'glFace', false);
       html += '<div class="pt-card"><div class="pt-n">2</div><h3>Какой маникюр</h3>' +
         '<div class="gl-sw' + (st.ref ? ' off' : '') + '">' + NAILS.map(d => '<button type="button" class="' + (st.design === d[0] ? 'on' : '') + '" onclick="glSet(\'design\',\'' + d[0] + '\')"><i style="background:' + d[2] + '"></i><span>' + d[1] + '</span></button>').join('') + '</div>' +
@@ -130,20 +182,31 @@
     }
     html += '</div>';
     const ready = !!st.face;
+    const GO = { nails:'✦ Примерить маникюр', makeup:'✦ Примерить макияж', brows:'✦ Примерить брови', lashes:'✦ Примерить ресницы' };
     html += '<div class="pt-card pt-go"><div class="pt-n">3</div><h3>' + (nl ? 'Посмотреть на своей руке' : 'Посмотреть на своём лице') + '</h3>' +
       (signed ? '<button type="button" class="btn primary pt-big" onclick="' + (ready ? 'glGo()' : 'glFace()') + '"' + (st.busy ? ' disabled' : '') + '>' +
-          (st.busy ? 'Рисую… 20–40 секунд' : !ready ? (nl ? '✋ Сначала фото руки' : '◉ Сначала селфи') : nl ? '✦ Примерить маникюр' : '✦ Примерить макияж') + '</button><div class="pt-q">' + esc(qLine()) + '</div>'
+          (st.busy ? 'Рисую… 20–40 секунд' : !ready ? (nl ? '✋ Сначала фото руки' : '◉ Сначала селфи') : GO[G.tab]) + '</button><div class="pt-q">' + esc(qLine()) + '</div>'
         : '<div class="pt-login"><b>Сначала вход — 20 секунд</b><span>Примерки сохраняются за аккаунтом, а первая — бесплатно.</span>' +
           '<button type="button" class="btn primary" onclick="openAuth(\'Войдите, чтобы примерять на себе\')">Войти или создать аккаунт</button></div>') +
       '</div>';
-    if(st.busy) html += '<div class="pt-wait"><i></i><span>' + (nl ? 'Делаю маникюр на вашей руке — форма, цвет и блеск как в салоне' : 'Наношу макияж под форму ваших глаз и губ') + '</span></div>';
-    html += results(st, nl ? 'маникюра' : 'макияжа');
+    if(st.busy) html += '<div class="pt-wait"><i></i><span>' + ({
+      nails:'Делаю маникюр на вашей руке — форма, цвет и блеск как в салоне',
+      makeup:'Наношу макияж под форму ваших глаз и губ',
+      brows:'Рисую брови по вашим пропорциям — волосок к волоску',
+      lashes:'Подбираю ресницы под разрез ваших глаз' })[G.tab] + '</span></div>';
+    html += results(st, ({ nails:'маникюра', makeup:'макияжа', brows:'бровей', lashes:'ресниц' })[G.tab]);
     box.innerHTML = html;
   }
 
   window.GL_SRC = i => (G[G.tab].res[i] || {}).src;
-  window.glTab = t => { G.tab = t === 'makeup' ? 'makeup' : 'nails'; render(); };
-  window.glFace = () => pickFile(async f => { try{ G[G.tab].face = await shrink(f, 1100); render(); }catch(e){ toast('Фото не принято: ' + plain(e)); } });
+  const tabOf = t => TABS.some(x => x[0] === t) ? t : 'nails';
+  window.glTab = t => { G.tab = tabOf(t); render(); };
+  /* одно селфи на макияж, брови и ресницы: не заставляем загружать его трижды */
+  window.glFace = () => pickFile(async f => { try{
+    const d = await shrink(f, 1100); G[G.tab].face = d;
+    if(FACE_TABS.indexOf(G.tab) >= 0) FACE_TABS.forEach(t => { if(!G[t].face) G[t].face = d; });
+    render(); }catch(e){ toast('Фото не принято: ' + plain(e)); } });
+  window.glCol = v => { G.brows.col = v; render(); };
   window.glRef = () => pickFile(async f => { try{ G[G.tab].ref = await shrink(f, 900); render(); }catch(e){ toast('Фото не принято: ' + plain(e)); } });
   window.glRefDel = () => { G[G.tab].ref = ''; render(); };
   window.glSet = (k, v) => { const st = G[G.tab]; st[k] = v; if(st.ref){ st.ref = ''; toast('Убрала свой пример — беру выбранный вариант'); } render(); };
@@ -183,16 +246,40 @@
       'KEEP UNCHANGED: face shape, jaw, nose, lips shape and size, eye shape and size, eye colour, brow position, skin texture with pores, freckles, moles and fine lines, age, teeth, expression, hair, glasses, jewellery, clothes, background, head position, framing and lighting. No face slimming, no skin smoothing beyond what makeup does, no beauty filter, no coloured contacts. ' +
       'OUTPUT: one photorealistic photo, as if taken right after the makeup artist finished, with the same camera and light as IMAGE 1. No collage, no before-and-after, no text, no watermark.';
   }
-  const title = st => G.tab === 'nails'
-    ? (st.ref ? 'Ваш пример' : (NAILS.find(x => x[0] === st.design) || NAILS[0])[1]) + (st.shape !== 'keep' ? ' · ' + SHAPES.find(x => x[0] === st.shape)[1].toLowerCase() : '')
-    : (st.ref ? 'Ваш пример' : (LOOKS.find(x => x[0] === st.look) || LOOKS[0])[1]) + ' · ' + (INT.find(x => x[0] === st.int) || INT[1])[1].toLowerCase();
+  const KEEP_FACE = 'KEEP UNCHANGED: face shape, eye shape and size, eye colour, eyelids, skin texture with pores, freckles, moles and fine lines, age, expression, any makeup she already wears, hair, glasses, jewellery, clothes, background, head position, framing and lighting. No face slimming, no skin smoothing, no beauty filter. ' +
+    'OUTPUT: one photorealistic photo with the same camera and light as IMAGE 1. No collage, no before-and-after, no text, no watermark.';
+  function browsPrompt(st){
+    const b = BROWS.find(x => x[0] === st.style) || BROWS[0], c = BCOL.find(x => x[0] === st.col);
+    return 'Professional eyebrow try-on, photo edit. ' +
+      'TASK: edit IMAGE 1 so this exact person has professionally styled eyebrows. Change ONLY the eyebrows; she must stay instantly recognisable as herself. ' +
+      'BROWS: ' + (st.ref ? 'recreate the eyebrows from the reference photo — the same shape, thickness, arch and colour — adapted to her face' : b[2]) + '. ' +
+      'COLOUR: ' + (st.col === 'keep' ? (st.ref ? 'as in the reference photo, in harmony with her hair' : 'her current brow colour') : c[2]) + '. ' +
+      wish(st) +
+      'ARTISTRY: map the shape to her face like a skilled brow artist: the brow starts above the inner corner of the eye, the highest point sits above the outer edge of the iris, the tail ends on the line from the nostril through the outer corner of the eye; both brows symmetrical and at their natural height on the brow bone. The brows look like real hair: individual hairs with natural direction and texture, no painted block, no tattoo look, no hard outline. ' +
+      KEEP_FACE.replace('eyelids, ', 'eyelids, eyelashes, ');
+  }
+  function lashesPrompt(st){
+    const l = LASHES.find(x => x[0] === st.style) || LASHES[0];
+    return 'Professional eyelash try-on, photo edit. ' +
+      'TASK: edit IMAGE 1 so this exact person has the eyelashes described below. Change ONLY the eyelashes; she must stay instantly recognisable as herself. ' +
+      'LASHES: ' + (st.ref ? 'recreate the lashes from the reference photo — the same length, curl, density and lash map — adapted to her eyes' : l[2]) + '. ' +
+      wish(st) +
+      'ARTISTRY: the lashes grow from her own upper lash line in natural fans, each lash tapering to a fine tip; they follow her real eye shape and keep a little light between lashes; both eyes symmetrical; no lashes on the skin of the eyelid, no visible glue or strip, no eyeliner added; lower lashes stay natural. ' +
+      KEEP_FACE.replace('eyelids, ', 'eyelids, eyebrows, ');
+  }
+  const PROMPT = { nails: nailsPrompt, makeup: makeupPrompt, brows: browsPrompt, lashes: lashesPrompt };
+  const title = st => st.ref ? 'Ваш пример' + (G.tab === 'brows' && st.col !== 'keep' ? ' · ' + BCOL.find(x => x[0] === st.col)[1].toLowerCase() : '')
+    : G.tab === 'nails' ? (NAILS.find(x => x[0] === st.design) || NAILS[0])[1] + (st.shape !== 'keep' ? ' · ' + SHAPES.find(x => x[0] === st.shape)[1].toLowerCase() : '')
+    : G.tab === 'brows' ? (BROWS.find(x => x[0] === st.style) || BROWS[0])[1] + (st.col !== 'keep' ? ' · ' + BCOL.find(x => x[0] === st.col)[1].toLowerCase() : '')
+    : G.tab === 'lashes' ? (LASHES.find(x => x[0] === st.style) || LASHES[0])[1]
+    : (LOOKS.find(x => x[0] === st.look) || LOOKS[0])[1] + ' · ' + (INT.find(x => x[0] === st.int) || INT[1])[1].toLowerCase();
 
   window.glGo = async fresh => {
     const tab = G.tab, st = G[tab];
     if(!st.face) return toast('Сначала загрузите фото');
     if(st.busy) return;
     st.busy = true; render();
-    const body = { face: st.face, mode: tab, prompt: tab === 'nails' ? nailsPrompt(st) : makeupPrompt(st), desc: title(st), cache: fresh ? 0 : 1 };
+    const body = { face: st.face, mode: tab, prompt: PROMPT[tab](st), desc: title(st), cache: fresh ? 0 : 1 };
     if(st.ref) body.refs = [st.ref];
     try{
       const r = await (window.imgFetch || fetch)(API() + '/tryon', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }, 110000);
@@ -202,16 +289,18 @@
       if(!r.ok || !j.image) throw new Error((j.error || 'генератор не ответил') + (j.detail ? ' · ' + j.detail : ''));
       st.res.unshift({ src: 'data:' + (j.mime || 'image/png') + ';base64,' + j.image, face: st.face, t: title(st), before: false });
       st.res = st.res.slice(0, 8);
-      if(window.lkGoal) try{ lkGoal(tab === 'nails' ? 'try_nails' : 'try_makeup'); }catch(e){}
+      if(window.lkGoal) try{ lkGoal('try_' + tab); }catch(e){}
     }catch(e){ if(e) toast(window.failTxt ? failTxt(e) : 'Не получилось: ' + plain(e)); }
     st.busy = false;
     if(G.tab === tab){ render(); const g = document.querySelector('#glBox .pt-res'); if(g && st.res.length) g.scrollIntoView({ behavior:'smooth', block:'start' }); }
   };
 
-  window.openGlam = tab => { if(tab) G.tab = tab === 'makeup' ? 'makeup' : 'nails'; if(window.openPage) openPage('glamPage'); setTimeout(render, 60); };
+  window.openGlam = tab => { if(tab) G.tab = tabOf(tab); if(window.openPage) openPage('glamPage'); setTimeout(render, 60); };
   window.glRender = render;
   /* страницу могут открыть прямой ссылкой (#glamPage, #nails) или из меню — рисуем, как только она видна */
-  const boot = () => { if(/glamPage/.test(location.hash) || document.querySelector('#glamPage.active-page')) render(); };
+  const HASH_TAB = { nails:'nails', manicure:'nails', brows:'brows', lashes:'lashes' };
+  const boot = () => { const h = HASH_TAB[location.hash.replace('#', '')]; if(h) G.tab = h;
+    if(h || /glamPage|#glam$/.test(location.hash) || document.querySelector('#glamPage.active-page')) render(); };
   setInterval(() => { const b = document.getElementById('glBox'); if(b && !b.firstChild && document.querySelector('#glamPage.active-page')) render(); }, 700);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 300)); else setTimeout(boot, 300);
   addEventListener('hashchange', boot);
