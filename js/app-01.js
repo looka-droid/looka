@@ -4051,7 +4051,7 @@ function passportHTML(){
   const date = new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
   const url = location.href.split('#')[0];
   return `<div class="ps">
-    <div class="ps-head"><div><div class="ps-k">LOOKA · СТИЛЬ-ПАСПОРТ</div><h3>${S.gender==='Мужчина'?'Мой стиль':'Мой стиль'} — по данным, а не по вкусу</h3><div class="ps-date">выдан ${date} · обновляется вместе с анкетой</div></div><div class="ps-seal"><b>LOO<em>KA</em></div><span>персональный подбор</span></div></div>
+    <div class="ps-head"><div><div class="ps-k">LOOKA · СТИЛЬ-ПАСПОРТ</div><h3>${S.gender==='Мужчина'?'Мой стиль':'Мой стиль'} — по данным, а не по вкусу</h3><div class="ps-date">выдан ${date} · обновляется вместе с анкетой</div></div><div class="ps-seal"><b>LOO<em>KA</em></b><span>персональный подбор</span></div></div>
     ${(()=>{ const X = passportExtra(p, male);
       /* пустых разделов быть не должно: либо данные, либо честное «ещё не заполнено» с кнопкой */
       const G = (name, ic, col, cards, gap)=>{

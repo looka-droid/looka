@@ -291,3 +291,65 @@ details.faq.q + details.faq.q{margin-top:10px!important}
 .cta-band .btn.ghost{background:rgba(12,10,32,.4)!important;border-color:rgba(255,255,255,.6)!important;color:#fff!important}
 .pt-tip a{color:#7FE3FF!important}
 .pageview .how-card h3{color:#fff!important;-webkit-text-fill-color:#fff}
+
+/* ===== РЕЗУЛЬТАТЫ И КАБИНЕТ ===== */
+/* результат не прилипает к анкете */
+.pageview .look + .looks,.pageview .mk-form + div:not(:empty),.pageview .mk-form ~ .looks{margin-top:22px!important}
+.pageview .looks .look + .look{margin-top:0}
+/* подпись на выбранной карточке читается */
+.pageview .lz-tab.on span,.pageview .lz-tab.on p,.pageview .st-mode.on span,.pageview .st-mode.on p,.pageview .sf-room.on span,.pageview .sf-room.on em,.pageview .hl-c.on em,.pageview .hf-c.on span{color:#fff!important;opacity:1!important}
+/* «Хочу выглядеть» — карточки в цвет своего значка */
+.pageview .wt-c{border-color:color-mix(in srgb,var(--c) 60%,transparent)!important;border-radius:18px!important;
+  background:radial-gradient(120% 110% at 0% 0%,color-mix(in srgb,var(--c) 34%,transparent),transparent 66%),radial-gradient(90% 90% at 100% 100%,color-mix(in srgb,var(--c) 16%,transparent),transparent 62%),linear-gradient(#191a31,#191a31)!important}
+.pageview .wt-c span,.pageview .wt-note{color:#D6D8EA!important}
+/* карточки кабинета */
+.pageview .tp-card,.pageview .done-bar{background:var(--lk-pan)!important;border:1px solid rgba(199,157,242,.55)!important;border-radius:22px!important}
+.pageview .my-stat > div{border-radius:14px!important;background:rgba(150,110,255,.16)!important;border:1px solid rgba(199,166,255,.4)!important}
+.pageview .td-prof > span{background:rgba(25,198,247,.16)!important;border-color:rgba(90,215,255,.55)!important;color:#fff!important}
+.dash-glam .dash-head h3{font-family:'Golos Text',sans-serif!important;font-weight:800!important;font-size:24px!important;line-height:1.2!important}
+.dash-glam .dash-head{flex-wrap:nowrap!important}
+/* вложенные строки внутри панелей */
+.pageview .mo-it,.pageview .lz-it,.pageview .look .sk-step,.pageview .ps-card{border-color:rgba(199,166,255,.4)!important}
+.pageview .mr-warn{border-radius:14px!important}
+.pageview .chips.pict{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pageview .chips.pict .chip{width:auto!important;min-width:0!important;padding-left:4px!important;padding-right:4px!important}
+@media(min-width:700px){.pageview .chips.pict{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#myToast{border-radius:16px!important;background:#221c45!important;border-color:rgba(199,166,255,.7)!important}
+
+/* --- стиль-паспорт --- */
+@media screen{
+.pageview .ps{border-radius:24px!important;background:linear-gradient(155deg,rgba(123,44,255,.3),rgba(255,46,154,.12) 30%,rgba(25,198,247,.14)),linear-gradient(#17182d,#17182d)!important;border:1px solid rgba(199,157,242,.55)!important}
+.pageview .ps-sw{opacity:1!important;animation:none!important;background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.28)!important}
+.pageview .ps-cover,.pageview .ps-acc{border-radius:20px!important;border:1px solid rgba(199,166,255,.4)!important;background:rgba(150,110,255,.12)!important}
+.pageview .ps-card{border-radius:16px!important;background:rgba(150,110,255,.12)!important}
+.pageview .ps-sizes{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important}
+.pageview .ps-sizes div{min-width:0!important;border-radius:12px!important;padding:10px 4px!important;display:block!important;text-align:center}
+.pageview .ps-sizes span{font-size:11px!important;letter-spacing:.06em!important;color:#D6D8EA!important}
+.pageview .ps-k2,.pageview .ps-date,.pageview .ps-note,.pageview .ps-seal span{color:#D6D8EA!important}
+.pageview .ps-cv-facts span{color:#C9CBE2!important}
+}
+@media screen and (max-width:640px){
+.pageview .ps{padding:18px 14px!important}
+.pageview .ps-cover{padding:18px 14px!important}
+.pageview .ps-cv-k{line-height:1.5!important}
+.pageview .ps-head{gap:12px}
+.pageview .ps-seal{display:none}
+.pageview .ps-sizes{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#myPage .my-grid .tp-card,#myPage .tp-card.my-prof,#myPage .tp-card.my-link,#myPage .tp-card.my-taste{background:var(--lk-pan)!important;border:1px solid rgba(199,157,242,.55)!important}
+#myPage .tp-card .k{color:#8FE3FF!important}
+#myPage .tp-note,#myPage .my-stat span{color:#D6D8EA!important}
+.pageview .bt-form textarea,.pageview .look textarea,.pageview .pt-card textarea{min-height:104px!important}
+#wtWdBox + .mk-form{margin-top:22px!important}
+html body .pageview:not(#toolPage) .tp-card.tp-card{background:var(--lk-pan)!important;border:1px solid rgba(199,157,242,.55)!important}
+/* карточки паспорта видны всегда, а не только после анимации */
+.pageview .ps-card{opacity:1!important;animation:none!important;transform:none!important}
+/* анимации выключены в телефоне — блоки, которые «всплывают», должны быть видны сразу */
+@media(prefers-reduced-motion:reduce){.active-page .hn,.active-page .vs-row,.lrs-chip,.pageview.active-page .moat-item,.pageview.active-page .rf-item,.pageview.active-page .tp-card,.pageview.active-page .tool,.pageview.active-page .ct-card,.pageview.active-page .sos-var,.pageview.active-page .sos-fx,.rt-tpl{opacity:1!important;transform:none!important}}
+@media screen{.pageview .ps-dna > div{border-radius:12px!important}}
+@media screen and (max-width:640px){
+.pageview .ps-dna{display:grid!important;grid-template-columns:1fr!important;gap:8px}
+.pageview .ps-dna > div{display:flex!important;justify-content:space-between;align-items:center;gap:10px;min-width:0;padding:10px 12px!important}
+.pageview .ps-dna span{font-size:12px!important;letter-spacing:.04em!important;margin:0!important}
+.pageview .ps-acc > .ps-grid{padding:0 10px 14px!important}
+}
