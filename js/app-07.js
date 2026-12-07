@@ -12,7 +12,7 @@ if(window.__histOn) return; window.__histOn = true;
    или обновление страницы возвращали на главную. Сопоставляем их с разделами. */
 const PAGE_ALIAS = window.PAGE_ALIAS = {
   my:'myPage', pass:'passPage', wardrobe:'wardrobePage', about:'aboutPage',
-  articles:'artPage', club:'clubPage', gift:'giftPage', payment:'aboutPage',
+  articles:'artPage', club:'clubPage', gift:'giftPage', payment:'termsPage', price:'termsPage',
   pro:'proPage', how:'howPage', ask:'askPage', morning:'morningPage',
   courses:'coursePage', lazy:'lazyPage', diag:'lookCheckPage', blog:'bloggersPage',
   learn:'hubPage', reviews:'askPage', beauty:'hubPage', trip:'tripPage',

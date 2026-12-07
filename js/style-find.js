@@ -372,6 +372,7 @@
   window.sfQuiz = () => {
     const r = F.res || load(); if(!r) return;
     try{ if(window.S){ S.style = ST[r.main].q; if(window.saveLS) saveLS(); } }catch(e){}
+    try{ if(window.renderStep) renderStep(); }catch(e){}   /* чтобы стиль сразу был отмечен */
     if(window.goQuiz) goQuiz();
   };
   window.sfGo = w => {

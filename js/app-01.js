@@ -419,6 +419,8 @@ function startLoader(){
         eta = document.getElementById('loadEta'), orb = document.getElementById('ldOrb'),
         pct = document.getElementById('ldPct'), steps = document.getElementById('ldSteps');
   const t0 = Date.now();
+  if(eta) eta.textContent = 'обычно 20–40 секунд';   /* иначе висело «вторая попытка» с прошлого раза */
+  if(sec) sec.textContent = '0 с';
   clearInterval(loadTick);
   const paint = p=>{
     if(bar) bar.style.width = p.toFixed(1) + '%';
@@ -565,7 +567,7 @@ const STEPS = [
       chips('figure', S.gender==='Мужчина'?FIG_M:FIG_F) + '<div id="figHow"></div>')}
     ${grp('Что учесть — можно несколько (необязательно)', '<div class="chips">'+(S.gender==='Мужчина'?FOCUS_M:FOCUS_F).map(f=>'<button class="chip '+(S.focus.includes(f)?'on':'')+'" onclick="toggleFocus(\''+f+'\')">'+f+'</button>').join('')+'</div>')}
     ${grp('Что не носите никогда <span class="gr-opt">не предложу ни разу</span>', '<div class="chips">'+window.NEVER_LIST.map(f=>'<button class="chip nv '+((S.never||[]).includes(f)?'on':'')+'" onclick="toggleNever(\''+f+'\')">'+f+'</button>').join('')+'</div>')}
-    ${grp('Стиль, к которому тянет', chips('style', STYLES))}
+    ${grp('Стиль, к которому тянет', chips('style', STYLES) + '<button type="button" class="qz-help" onclick="openFindStyle()">Не знаю свой стиль → <span>поможем найти по картинкам за 2 минуты</span></button>')}
     <div class="dna-cta ${(window.dnaFilled&&dnaFilled())?'ok':''}"><b>${(window.dnaFilled&&dnaFilled())?'✓ Стиль-ДНК пройден — подбор учитывает ваш вкус':'ИИ не угадает ваш вкус по одному слову'}</b><span>${(window.dnaFilled&&dnaFilled())?'Вкус меняется — можно дополнить или пройти заново в любой момент.':'Y2K или old money, оверсайз или по фигуре, что никогда не наденете — расскажите один раз.'}</span>${(window.dnaFilled&&dnaFilled())?'<div class="dna-row"><button class="btn ghost" type="button" onclick="openDna()">✎ Посмотреть и дополнить</button><button class="btn ghost" type="button" onclick="dnaRetake()">↻ Пройти заново</button></div>':'<button class="btn ghost" type="button" onclick="openDna()">Заполнить стиль-ДНК · 5 минут →</button>'}</div>`}},
   {label:'Шаг 3 из 5 / Размеры', title:'Ваши размеры', render(){return `
     ${grp('Размер одежды (RU)', chips('clothSize', S.gender==='Мужчина'?SIZES_M:SIZES_F))}
@@ -726,8 +728,19 @@ function renderStep(){
   next.textContent = step===STEPS.length-1 ? '✦ Собрать образы' : 'Дальше →';
   next.disabled = !stepValid();
   next.classList.toggle('pulse', stepValid());
+  qzMiss();
 }
 const QZ_OPT = {style:1, season:1, gender:1};
+/* кнопка «Дальше» серая — пишем, чего не хватает */
+const QZ_NAME = {gender:'для кого подбор', age:'возраст', figure:'тип фигуры', clothSize:'размер одежды', shoeSize:'размер обуви', hair:'цвет волос', eyes:'цвет глаз', skin:'тон кожи', event:'формат встречи', budget:'бюджет'};
+function qzMiss(){
+  const box = document.getElementById('qzMiss'); if(!box) return;
+  const keys = [], re = /pick\('(\w+)'/g, html = stepsEl ? stepsEl.innerHTML : ''; let m;
+  while((m = re.exec(html))) if(keys.indexOf(m[1]) < 0) keys.push(m[1]);
+  const miss = keys.filter(k=> !QZ_OPT[k] && QZ_NAME[k] && (S[k] === null || S[k] === undefined || S[k] === '')).map(k=> QZ_NAME[k]);
+  const t = stepValid() || !miss.length ? '' : 'Чтобы идти дальше, выберите: ' + miss.join(', ');
+  if(box.textContent !== t) box.textContent = t;
+}
 function stepValid(){
   const html = stepsEl ? stepsEl.innerHTML : '';
   const keys = [];
@@ -745,7 +758,7 @@ document.getElementById('next').onclick = ()=>{
   else generate(false);
 };
 /* следим за валидностью после каждого клика */
-new MutationObserver(()=>{ const n=document.getElementById('next'); n.disabled = !stepValid(); n.classList.toggle('pulse', stepValid()); })
+new MutationObserver(()=>{ const n=document.getElementById('next'); n.disabled = !stepValid(); n.classList.toggle('pulse', stepValid()); qzMiss(); })
   .observe(stepsEl,{subtree:true,childList:true,attributes:true});
 
 /* ================= АВАТАР ================= */
@@ -2275,13 +2288,16 @@ window.goQuiz = ()=>{
         setQuizFrom({ tool: window.CUR_TOOL, label: 'помощник «' + ((h && h.textContent.trim()) || 'помощник') + '»' });
       } else {
         const t = pv.querySelector('h1,h2');
-        setQuizFrom({ page: pv.id, label: ((t && t.textContent.trim().slice(0,38)) || 'предыдущий раздел') });
+        setQuizFrom({ page: pv.id, label: pv.id === 'findPage' ? 'тест на стиль' : ((t && t.textContent.trim().slice(0,38)) || 'предыдущий раздел') });
       }
     } else setQuizFrom(null);
   }catch(e){}
   setTimeout(()=>{ if(window.drawQuizFrom) drawQuizFrom(); }, 0);
   closePage(true);
   const st = document.querySelector('.stage'); if(!st) return;
+  /* после готового подбора анкета спрятана — без этого кнопка «Подобрать образ» вела в пустоту */
+  const ldg = document.getElementById('loading');
+  if(st.style.display === 'none' && !(ldg && ldg.style.display === 'block')){ st.style.display = 'grid'; if(window.quizHideDone) quizHideDone(); }
   st.classList.remove('stage-pop'); void st.offsetWidth; st.classList.add('stage-pop');
   /* плавно подъезжаем к анкете и держим цель, пока страница доверстывается
      (картинки догружаются и сдвигают разметку — без этого уносит обратно наверх) */
@@ -3679,7 +3695,9 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDayLook(); }
   const maybeOpen = ()=>{
     fab.style.display='';
     let seen = false; try{ seen = sessionStorage.getItem('looka_day_seen')==='1'; }catch(e){}
-    if(!seen){ setTimeout(openDayLook, 700); try{ sessionStorage.setItem('looka_day_seen','1'); }catch(e){} }
+    /* пришёл по ссылке в раздел или вернулся с оплаты — не закрываем то, за чем человек пришёл */
+    const deep = location.hash.length > 1 || /[?&](paid|payfail)=/.test(location.search);
+    if(!seen && !deep){ setTimeout(openDayLook, 700); try{ sessionStorage.setItem('looka_day_seen','1'); }catch(e){} }
   };
   if(!city){
     document.getElementById('dlTitle').textContent = greet+'!'; document.getElementById('dlSub').textContent = 'Ваш профиль готов';

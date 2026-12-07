@@ -41,7 +41,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/main.css?v=ac986709">
 <link rel="stylesheet" href="css/refresh.css?v=e9914e5e">
-<link rel="stylesheet" href="css/future.css?v=e047cbd6">
+<link rel="stylesheet" href="css/future.css?v=64ca0d2e">
 </head>
 <body>
 <div id="topbar"><div class="wrap tb-in"><div class="logo" onclick="goHome()" role="button">LOO<em>KA</em></div><nav class="topnav" id="topbarNav"></nav></div><div id="pgBar"></div></div>
@@ -233,6 +233,7 @@
       <button class="btn ghost" id="back">← Назад</button>
       <button class="btn primary" id="next">Дальше →</button>
     </div>
+    <div class="qz-miss" id="qzMiss" aria-live="polite"></div>
   </div>
 
   <!-- ======== МОДЕЛЬ ======== -->
@@ -803,6 +804,8 @@ setInterval(pgDraw, 4000);
     <div class="p-once" id="pOnce">30 подборов · остаются у вас навсегда · карта не сохраняется</div>
     <div class="p-for" id="pFor"><b>Хватит на сезон целиком.</b> <span>Осень или зима от начала до конца: будни, выходы, поездка, разбор гардероба и пересборки. Отсюда и берут чаще всего.</span></div>
     <div class="p-refund">✓ 14 дней на возврат оплаты: передумали — вернём одним письмом, без выяснения причин</div>
+    <a class="btn primary" href="#subSec" onclick="openPay();return false;">Взять пакет подборов</a>
+    <div class="p-sub">5 подборов — бесплатно, решение о покупке — после</div>
     <div class="p-ref" id="pRef"></div>
     <div class="p-gift">🎁 Можно <b style="cursor:pointer;border-bottom:1px dotted" onclick="openPage('giftPage')">подарить</b> пакет LOOKA — именная карточка с кодом для подруги или мамы</div>
     <div class="p-same">В любом пакете открыто всё — пакеты отличаются только числом подборов:</div>
@@ -818,8 +821,6 @@ setInterval(pgDraw, 4000);
       <li>Капсула сезона и «Событие под ключ»: свадьба, собеседование, свидание — план по дням</li>
       <li>Подбор с учётом вашего фото · все будущие обновления — без доплат</li>
     </ul>
-    <a class="btn primary" href="#subSec" onclick="openPay();return false;">Взять пакет подборов</a>
-    <div class="p-sub">5 подборов — бесплатно, решение о покупке — после</div>
   </div>
   <div class="pro-card"><div><b>LOOKA Pro — для стилистов и блогеров</b><p>Вести клиенток в одном месте: их анкеты, палитры, гардеробы и капсулы, ваш логотип на паспорте и карточках. Открываем по списку ожидания.</p></div><a class="btn ghost" href="mailto:looka.style@mail.ru?subject=LOOKA%20Pro%20—%20список%20ожидания">Встать в список →</a></div>
   <div class="moat" style="margin-top:40px">
@@ -964,7 +965,7 @@ setInterval(pgDraw, 4000);
           <div><i>◆</i><span><b><span data-cnt="tool" data-w="помощник|помощника|помощников">15 помощников</span></b> на каждый день: погода, чемодан, размеры, дресс-код, SOS за десять минут до выхода</span></div>
           <div><i>◆</i><span><b>Стиль-паспорт</b> — ваши правила на бумаге, которые работают и без интернета</span></div>
           <div><i>◆</i><span><b>Академия</b> — курсы бровиста, визажиста, стилиста по волосам, мастера маникюра и лэшмейкера в формате ежедневных уроков, <b class="pro-n">118</b> лайфхаков от профессионалов и длинные разборы: инструменты, температуры, составы. Не «вдохновение», а ремесло</span></div>
-          <div><i>◆</i><span>То, что стоило 30 000 ₽ за разбор, стоит дешевле одного платья — и работает безлимитно</span></div>
+          <div><i>◆</i><span>То, что стоило 30 000 ₽ за разбор, стоит дешевле одного платья — и подборы остаются у вас</span></div>
         </div>
       </div>
     </div>
@@ -1934,6 +1935,7 @@ setInterval(pgDraw, 4000);
       <a href="#how" onclick="openPage('howPage');return false">Как это работает</a></div>
     <div><b>О сервисе</b>
       <a href="#about" onclick="openPage('aboutPage');return false">Кто делает LOOKA</a>
+      <a href="#terms" onclick="openPage('termsPage');return false">Цены и условия</a>
       <a href="#payment" onclick="openPay();return false">Оплата</a>
       <a href="#docs" onclick="openPage('docsPage');return false">Документы</a></div>
     <div><b>Партнёрам</b>
@@ -2010,9 +2012,9 @@ setInterval(pgDraw, 4000);
 <script defer src="js/content-extra.js?v=005ece01"></script>
 <script defer src="js/courses-life.js?v=ae2c292d"></script>
 <script defer src="js/courses-lash.js?v=5b3bac87"></script>
-<script defer src="js/style-find.js?v=df389355"></script>
+<script defer src="js/style-find.js?v=7d66a9cd"></script>
 <script defer src="js/courses-nails.js?v=00e7210e"></script>
-<script defer src="js/app-01.js?v=00a9b04f"></script>
+<script defer src="js/app-01.js?v=3277a800"></script>
 
 
 
@@ -3323,7 +3325,7 @@ footer .f-grid > div:first-child{padding-right:30px;border-right:1px solid rgba(
 
 
 <!-- ======== ИСТОРИЯ БРАУЗЕРА ======== -->
-<script defer src="js/app-07.js?v=317202f9"></script>
+<script defer src="js/app-07.js?v=e9104753"></script>
 
 
 <!-- ======== СКАНИРОВАНИЕ ФОТО ОБРАЗА ======== -->
