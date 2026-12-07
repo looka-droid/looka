@@ -1755,7 +1755,7 @@ function renderLooks(looks){
     return `<div class="look"><div class="look-in">
       <h3>${l.t}</h3><div class="vibe">${l.v}</div>${items}
       <div class="tips"><div class="tips-h">✦ СОВЕТЫ СТИЛИСТА</div><ul>${tips.map(x=>'<li>'+x+'</li>').join('')}</ul></div>
-      <div class="total">✦ ${[lookSum(l.items)?'всего примерно '+lookSum(l.items).toLocaleString('ru-RU')+' ₽':'', S.budget?'бюджет: '+S.budget:'', S.event?String(S.event).toLowerCase():''].filter(Boolean).join(' · ')||'цены ориентировочные'}</div>
+      <div class="total">✦ ${[lookSum(l.items)?'всего примерно '+lookSum(l.items).toLocaleString('ru-RU')+' ₽':'', S.budget?'бюджет: '+S.budget:'', S.event?String(S.event).toLowerCase():''].filter(Boolean).map(x=>'<span>'+x+'</span>').join(' · ')||'цены ориентировочные'}</div>
       <button class="btn ghost to-btn" onclick="openTryOn(${li})">✦ Примерить на себе</button>
     </div></div>`;
   }).join('');
@@ -3698,11 +3698,15 @@ window.saveProfile = ()=>{
 })();
 
 /* ================= ВОЗВРАЩЕНИЕ: попап «Образ дня» ================= */
-/* «Образ дня» не закрывает варианты, пока анкета на экране (прячется стилем только на телефоне) */
+/* «Образ дня» не закрывает варианты, пока на экране анкета или готовые образы (прячется стилем только на телефоне) */
 (function(){
-  const st = document.querySelector('.stage');
-  if(!st || !('IntersectionObserver' in window)) return;
-  new IntersectionObserver(es=>{ document.body.classList.toggle('quiz-view', es[es.length-1].isIntersecting); }).observe(st);
+  if(!('IntersectionObserver' in window)) return;
+  const on = new Set();
+  const io = new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting) on.add(e.target); else on.delete(e.target); });
+    document.body.classList.toggle('quiz-view', on.size > 0);
+  });
+  [document.querySelector('.stage'), document.getElementById('looks')].forEach(el=>{ if(el) io.observe(el); });
 })();
 window.forgetLS = ()=>{ try{ ['looka_profile','looka_city','looka_event','looka_day_shown'].forEach(k=>localStorage.removeItem(k)); }catch(e){} document.getElementById('dayFab').style.display='none'; };
 window.goTodayLook = ()=>{ if(window.closeDayLook) closeDayLook(); setTimeout(()=>openTool('today'), 200); };

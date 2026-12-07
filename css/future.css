@@ -1359,3 +1359,16 @@ svg.ct-dl{flex:none;width:15px;height:15px;margin:0 8px 0 0;fill:none;stroke:cur
 #termsPage .p-once,#termsPage .p-sub{font-family:'Golos Text',sans-serif;font-size:14px;line-height:1.45;letter-spacing:0;color:#E0DAF5}
 #termsPage .p-sub{margin:14px 0 22px}
 #termsPage .p-same{color:#E0DAF5}
+/* вещи в готовом образе: у карточки есть рамка — текст и кнопки не липнут к ней */
+.look .look-in .item{padding:16px 18px;margin:12px 0;border-radius:16px}
+@media (max-width:620px){.look .look-in .item{padding:15px 16px}}
+/* цена и бюджет не рвутся посреди суммы */
+#looks .total span{display:inline-block}
+/* первый экран — скруглён, как остальные блоки */
+.hero-live{border-radius:24px}
+/* «бесплатно» — под подписью, чтобы заголовок кнопки стоял в одну строку */
+@media (max-width:899px){
+  .h2n-a.main b{padding-right:0}
+  .h2n-a.main i{grid-row:1 / 4}
+  .h2n-a.main em{position:static;grid-column:2;justify-self:start;margin-top:10px!important}
+}
