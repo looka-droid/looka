@@ -175,7 +175,7 @@ ${goEnd(C.go)}
   const lists = catKeys.map(k => `<h2>${E(CATS[k].h)}</h2><ul class="all-tips">${byCat[k].map(({ t, i }) => `<li><a href="/sovety/${CATS[k].slug}/#${tipId(i)}">${E(t[1])}</a></li>`).join('')}</ul>`).join('\n');
   const body = `<article>
 <div class="hero"><span class="ic">✎</span><div class="meta">${total} приёмов · ${catKeys.length} тем</div><h1>Лайфхаки от профессионалов</h1><p class="lead">${E(desc)}</p></div>
-<section class="more" style="margin-top:8px"><div class="grid">${cards}</div></section>
+<section class="more" style="margin-top:20px"><div class="grid">${cards}</div></section>
 <div class="body ar-read">
 ${lists}
 </div>
