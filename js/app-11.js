@@ -225,6 +225,13 @@
   const bind = () => document.querySelectorAll('.ab-tabs, .my-tabs, header .topnav').forEach(el=>{
     if(el.dataset.fade) return; el.dataset.fade='1';
     upd(el); el.addEventListener('scroll', ()=>upd(el), {passive:true});
+    /* открыли раздел — его вкладка видна целиком, а не спрятана за правым краем */
+    if('IntersectionObserver' in window) new IntersectionObserver(es=>{
+      if(!es[es.length-1].isIntersecting) return;
+      const t = el.querySelector('.on');
+      if(t && el.scrollWidth > el.clientWidth + 2){ const a = t.getBoundingClientRect(), b = el.getBoundingClientRect(); el.scrollLeft += a.left - b.left - (b.width - a.width)/2; }
+      upd(el);
+    }).observe(el);
   });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
   setInterval(bind, 1500);   /* вкладки появляются вместе со страницами разделов */

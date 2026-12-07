@@ -1634,18 +1634,31 @@ const PRO_TIPS = [
   'Монохром в одном цвете разных оттенков вытягивает силуэт',
   'Перед выходом: снять одну вещь — как правило, лишний аксессуар именно она'
 ];
+/* [что в совете, что должно быть в образе]; 'низ' — совет про отдельные верх и низ, к платью не подходит */
+const TIP_NEED = [
+  [/верх короче низа|верх светлее|верха и низа|на верхе, и на низе|^ремень|^брюки|прямые, не зауженные|рубашки|юбка-солнце|светлый верх|^монохром или два тона/i, 'низ'],
+  [/^подверните рукава жакета|^жакет заканчивайте/i, /жакет|пиджак|блейзер/],
+  [/small tuck/i, /рубашк|блуз|футболк|лонгслив/],
+  [/^брюки|прямые, не зауженные/i, /брюк|джинс|палаццо|чинос/],
+  [/кеды/i, /кед|кроссов/],
+  [/^клатч/i, /клатч|сумк/],
+  [/лоферы/i, /жакет|пиджак|лофер/]
+];
 function stylistTips(l){
   const p = PAL();
   const ac = (l.meta && l.meta.ac) || p.accents[0], nu = (l.meta && l.meta.nu) || p.neutrals[0], sh = (l.meta && l.meta.sh) || p.shoes[0];
   const t = [];
-  t.push('Цвет: '+ac+' — ближе к лицу, '+nu+' — база на низ; обувь и сумка в тоне «'+sh+'». Металл украшений под ваш цветотип — '+p.metal+'.');
+  /* советуем только про то, что в образе есть: к платью — без «низа», к мюлям — без кед */
+  const txt = (l.items||[]).map(x=>String(x.n||'').toLowerCase()).join(' | ');
+  const dress = txt ? (/плать|сарафан|комбинезон/.test(txt) && !/брюк|джинс|юбк|шорт/.test(txt)) : false;
+  const fits = x => !txt || !TIP_NEED.some(r=> r[0].test(x) && (r[1]==='низ' ? dress : !r[1].test(txt)));
+  const one = a => { const ok = (a||[]).filter(fits); return ok.length ? ok[Math.floor(Math.random()*ok.length)] : ''; };
+  t.push('Цвет: '+(dress ? ac+' — ближе к лицу' : ac+' — ближе к лицу, '+nu+' — база на низ')+'; обувь и сумка в тоне «'+sh+'». Металл украшений под ваш цветотип — '+p.metal+'.');
   /* раньше стояло slice(0,2): человек отмечал четыре особенности, а советы получал по двум */
   (S.focus||[]).forEach(f=>{ const r = FOCUS_RULES[f]; if(r) t.push(r.tip); });
   { const hr = HEIGHT_RULE(S.height); if(hr) t.push(hr.tip); }
-  const f = FIG_TIPS[S.figure]; if(f) t.push(f[Math.floor(Math.random()*f.length)]);
-  const e = EV_TIPS[S.event]; if(e) t.push(e[Math.floor(Math.random()*e.length)]);
-  t.push(PRO_TIPS[Math.floor(Math.random()*PRO_TIPS.length)]);
-  return t;
+  t.push(one(FIG_TIPS[S.figure]), one(EV_TIPS[S.event]), one(PRO_TIPS));
+  return t.filter(Boolean);
 }
 
 /* ================= ОБРАЗ НА СЕГОДНЯ: профиль + погода ================= */
