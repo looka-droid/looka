@@ -13344,7 +13344,9 @@ const AEST_PAL = {
  'Готика':['#0B0B0F','#4B1E3A','#8A8A9A'], 'E-girl / альт':['#111111','#FF3DA5','#7CF0FF'], 'Soft girl':['#FFD1E8','#CDEBFF','#FFF5B8'], 'Mob wife':['#3A2418','#D4AF37','#7A1F1F'],
  'Бохо':['#B5651D','#E3C08D','#6B8F71'], 'Ретро 70-х':['#B5651D','#E1A100','#6B3F1E'], '80-е':['#FF2E88','#00E5FF','#FFE600'], '90-е':['#3F5FA8','#1A1A1A','#E7E1D6'],
  'Спорт-шик':['#111111','#FFFFFF','#8C8C8C'], 'Preppy':['#0F2E5C','#B3001B','#F2E6C8'], 'Романтика':['#F4D6E5','#E7C3D3','#FFFFFF'], 'Классика / офис':['#1F2A44','#FFFFFF','#B9B9B9'],
- 'Артистичный':['#E63946','#457B9D','#F1FAEE'], 'Бойфренд / oversize':['#4A5A73','#DDE3EA','#2A2A2A']
+ 'Артистичный':['#E63946','#457B9D','#F1FAEE'], 'Бойфренд / oversize':['#4A5A73','#DDE3EA','#2A2A2A'],
+ 'Бойфренд / андрогинный':['#FFFFFF','#8C8F94','#2A2A2A'], 'Glam / вечерний':['#D4AF37','#A9C4E4','#1A1220'], 'K-fashion':['#E9DFD0','#8FA9C8','#4A3A32'], 'Techwear / кибер':['#15171C','#19C6F7','#E0314F'],
+ 'Western':['#8B5A2B','#4F6D94','#E3C9A0'], 'Casual базовый':['#FFFFFF','#6F93BD','#D9CDB8'], 'Mermaidcore':['#3FB8AF','#F3E9DC','#9BB7E0'], 'Тотал-блэк':['#0B0B0D','#2A2B30','#55575E'], 'Office siren':['#FFFFFF','#2B2B30','#B3001B'], 'Розовый глэм':['#FF2E93','#FF9CCB','#D4AF37']
 };
 window.AESTH = AESTH;   /* нужен в «Собрать чемодан» — модули не видят друг друга */
 const aestPal = n=>{ if(AEST_PAL[n]) return AEST_PAL[n]; let x=0; for(const c of n) x=(x*31+c.charCodeAt(0))>>>0; const hh=x%360; return [`hsl(${hh},60%,55%)`,`hsl(${(hh+40)%360},50%,80%)`,`hsl(${(hh+200)%360},40%,25%)`]; };
@@ -13657,19 +13659,9 @@ window.sparkleReveal = (el)=>{
 };
 window.dnaPhotos = async ()=>{
   const els=[...document.querySelectorAll('.dna-st[data-hint^="aest:"]')].filter(el=>!el.querySelector('.st-ph'));
-  const put=(el,url)=>{ if(el.querySelector('.st-ph')) return; const d=document.createElement('div'); d.className='st-ph'; d.innerHTML=`<img src="${url}" alt="" loading="lazy">`; el.appendChild(d); };
-  /* 1) свои файлы — все сразу, параллельно.
-     Если папки img/aest нет, это 7 запросов × 40 эстетик = под 300 промахов на каждой загрузке:
-     страница тормозит, консоль в ошибках. Поэтому пустую папку запоминаем на неделю. */
-  const dirHas = window.aestDirHas ? window.aestDirHas() : null;
-  if(dirHas !== false){
-    let found = 0;
-    await Promise.all(els.map(async el=>{ const n=el.dataset.hint.slice(5); const s=aestSlug(n);
-      for(const e of ['jpg','JPG','jpeg','png','webp']){ const u='img/aest/'+s+'.'+e;
-        const ok=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(true); i.onerror=()=>r(false); i.src=u; });
-        if(ok){ found++; PH[n]={url:u,by:''}; put(el,u); return; } } }));
-    if(window.aestDirSet) window.aestDirSet(found > 0);
-  }
+  const put=(el,url)=>{ if(el.querySelector('.st-ph')) return; const d=document.createElement('div'); d.className='st-ph'; d.innerHTML=`<img src="${url}" alt="" loading="lazy">`; d.firstChild.onerror=()=>d.remove(); el.appendChild(d); };
+  /* 1) свои файлы из img/aest */
+  els.forEach(el=>{ const n=el.dataset.hint.slice(5), u=window.aestFile(n); if(u){ PH[n]={url:u,by:''}; put(el,u); } });
   /* 2) остальным — сток или генерация: по 4 параллельно, чтобы одна зависшая не держала всю очередь */
   const rest = els.filter(el=>!el.querySelector('.st-ph'));
   const queue = rest.slice();
@@ -13775,24 +13767,17 @@ try{ const sv = JSON.parse(localStorage.getItem(PH_LS)||'{}');
 window.phSave = ()=>{ try{ const out={}; Object.keys(PH).forEach(k=>{ if(PH[k] && PH[k].url) out[k]=PH[k]; });
   localStorage.setItem(PH_LS, JSON.stringify(out)); }catch(e){} };
 const PH_BUSY = {};
-window.aestSlug = n=>({'Y2K':'y2k','Old money':'old-money','Quiet luxury':'quiet-luxury','Clean girl':'clean-girl','Coquette':'coquette','Balletcore':'balletcore','Dark academia':'dark-academia','Light academia':'light-academia','Cottagecore':'cottagecore','Coastal':'coastal','Gorpcore':'gorpcore','Streetwear':'streetwear','Скандинавский минимализм':'scandi','Парижский шик':'parisian','Гранж':'grunge','Панк / рок':'punk','Готика':'gothic','E-girl / альт':'egirl','Soft girl':'soft-girl','Mob wife':'mob-wife','Бохо':'boho','Ретро 70-х':'retro-70s','80-е':'80s','90-е':'90s','Спорт-шик':'sport-chic','Preppy':'preppy','Романтика':'romantic','Классика / офис':'classic-office','Артистичный':'artsy','Бойфренд / oversize':'boyfriend','Бойфренд / андрогинный':'boyfriend','Glam / вечерний':'glam','K-fashion':'k-fashion','Techwear / кибер':'techwear','Western':'western','Casual базовый':'casual','Mermaidcore':'mermaidcore','Тотал-блэк':'minimal-black','Office siren':'office-siren','Розовый глэм':'pink-glam'}[n]||n.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-'));
+window.aestSlug = n=>({'Y2K':'y2k','Old money':'old-money','Quiet luxury':'quiet-luxury','Clean girl':'clean-girl','Coquette':'coquette','Balletcore':'balletcore','Dark academia':'dark-academia','Light academia':'light-academia','Cottagecore':'cottagecore','Coastal':'coastal','Gorpcore':'gorpcore','Streetwear':'streetwear','Скандинавский минимализм':'scandi','Парижский шик':'parisian','Гранж':'grunge','Панк / рок':'punk','Готика':'gothic','E-girl / альт':'egirl','Soft girl':'soft-girl','Mob wife':'mob-wife','Бохо':'boho','Ретро 70-х':'retro-70s','80-е':'80s','90-е':'90s','Спорт-шик':'sport-chic','Preppy':'preppy','Романтика':'romantic','Классика / офис':'classic-office','Артистичный':'artsy','Бойфренд / oversize':'boyfriend','Бойфренд / андрогинный':'boyfriend','Glam / вечерний':'glam-evening','K-fashion':'k-fashion','Techwear / кибер':'techwear','Western':'cowgirl','Casual базовый':'casual','Mermaidcore':'mermaidcore','Тотал-блэк':'minimal-black','Office siren':'office-siren','Розовый глэм':'pink-glam'}[n]||n.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-'));
+/* какие фото лежат в img/aest (добавили файл — допишите имя): раньше сайт подбирал имена наугад и слал десятки пустых запросов */
+const AEST_FILES = '80s 90s artsy balletcore boho boyfriend casual classic-office clean-girl coastal coquette cottagecore cowgirl dark-academia egirl glam-evening gorpcore gothic grunge k-fashion light-academia mermaidcore minimal-black mob-wife office-siren old-money parisian pink-glam preppy punk quiet-luxury retro-70s romantic scandi soft-girl sport-chic streetwear techwear y2k'.split(' ');
+window.aestFile = n=>{ const s = aestSlug(n); return AEST_FILES.indexOf(s) >= 0 ? 'img/aest/'+s+'.jpg' : ''; };
 const probe = src=>new Promise(res=>{ const i=new Image(); i.onload=()=>res(true); i.onerror=()=>res(false); i.src=src; });
-/* Папка img/aest либо есть, либо её нет. Проверять это по 32 раза на каждую эстетику
-   при каждой загрузке — значит класть страницу. Запоминаем ответ на неделю. */
-window.aestDirHas = ()=>{ try{ const o = JSON.parse(localStorage.getItem('looka_aestdir')||'null');
-  if(o && Date.now() - o.t < 7*864e5) return o.has; }catch(e){} return null; };
-window.aestDirSet = has=>{ try{ localStorage.setItem('looka_aestdir', JSON.stringify({has:!!has, t:Date.now()})); }catch(e){} };
 window.aestPhoto = async n=>{
   if(AEST_IMG[n]) return { url:AEST_IMG[n] };
   if(PH[n] && PH[n].url) return PH[n];
   if(PH_BUSY[n]) return PH_BUSY[n];
   PH_BUSY[n] = (async()=>{
-    if(window.aestDirHas() !== false){
-      const sl=aestSlug(n); const names=[sl, sl.replace(/-/g,'_')];
-      const exts=['jpg','JPG','jpeg','png','webp'];
-      for(const nm of names){ for(const e of exts){ const local='img/aest/'+nm+'.'+e;
-        if(await probe(local)){ window.aestDirSet(true); PH[n]={ url:local, by:'' }; phSave(); return PH[n]; } } }
-    }
+    const own = window.aestFile(n); if(own){ PH[n]={ url:own, by:'' }; return PH[n]; }
     const api=String(typeof LOOKA_API!=='undefined'?LOOKA_API:'').replace(/\/$/,'');
     /* запрос не должен висеть вечно — иначе очередь встаёт и остальные карточки остаются пустыми */
     const grab = async (url, ms)=>{ const c = (typeof AbortController!=='undefined') ? new AbortController() : null;

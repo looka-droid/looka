@@ -1432,3 +1432,15 @@ svg.ct-dl{flex:none;width:15px;height:15px;margin:0 8px 0 0;fill:none;stroke:cur
   #hrForm .chips.pict .chip{font-size:11px}
   #hrForm .chips.pict{grid-gap:7px;gap:7px}
 }
+
+/* стиль-ДНК: карточки эстетик — текст слева, фото справа, ничего не налезает */
+.dna-st .st-pal{margin:0 0 12px;gap:6px}
+.dna-st .st-pal,.dna-st b,.dna-st > span,.dna-st em{align-self:flex-start;max-width:100%}
+.dna-st:has(.st-ph) .st-pal,.dna-st:has(.st-ph) b,.dna-st:has(.st-ph) > span,.dna-st:has(.st-ph) em{max-width:calc(62% - 6px)}
+.dna-st b,.dna-st > span,.dna-st em{overflow-wrap:break-word;hyphens:manual}
+.dna-st > span{color:#D3D7E4}
+.dna-st em{font-size:11px;line-height:1.5;letter-spacing:.5px;color:#A9B0C6}
+.dna-st u{position:absolute;z-index:2}
+.dna-st .st-ph{opacity:.95;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28%);mask-image:linear-gradient(90deg,transparent,#000 28%)}
+.dna-st.on .st-ph{opacity:1}
+.dna-st .st-ph img{object-position:50% 12%}
