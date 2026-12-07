@@ -2772,3 +2772,19 @@ details.faq.q + details.faq.q{margin-top:10px!important}
 .pw-plan{white-space:nowrap;letter-spacing:.06em!important}
 .pw-track{width:56px}
 .pay-ov .pay-wiz{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto!important;overscroll-behavior:contain}
+.pay-ov .pay-x{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:rgba(60,40,120,.75)!important;border:1px solid rgba(210,185,255,.6)!important;color:#fff!important;opacity:1}
+.reg-box .p-name,#profOv .p-name{font:800 22px/1.2 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important;padding-right:48px}
+.reg-city-k{font:600 14px/1.35 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
+.reg-box .pay-lead,#profOv .pay-lead{color:#E0E1F0!important}
+.reg-city-out:empty{display:none}
+#regOv .reg-city{min-height:0}
+#regOv .reg-city input{font-size:16px;border-color:rgba(199,166,255,.5);background:rgba(160,130,255,.13)}
+#regOv .reg-city input::placeholder{color:#B9BAD6}
+#regOv .reg-card{--k:150,100,255;border-radius:18px!important;border:1px solid rgba(var(--k),.65)!important;background:radial-gradient(120% 110% at 0% 0%,rgba(var(--k),.36),transparent 66%),linear-gradient(#191a31,#191a31)!important}
+#regOv .reg-card:nth-child(4n+2){--k:25,198,247}
+#regOv .reg-card:nth-child(4n+3){--k:255,62,165}
+#regOv .reg-card:nth-child(4n){--k:52,224,150}
+#regOv .reg-card.on{border-color:#fff!important}
+#regOv .reg-card b{color:#fff}
+#regOv .reg-card span{font:500 13px/1.45 'Golos Text',sans-serif!important;letter-spacing:0!important;color:#D6D8EA!important}
+#dayOv .pay-x{top:8px;right:8px}

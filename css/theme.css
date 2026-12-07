@@ -381,3 +381,57 @@ html body .pageview:not(#toolPage) .tp-card.tp-card{background:var(--lk-pan)!imp
 .ps-grid > .ps-card:last-child:nth-child(odd){grid-column:1/-1}
 /* на невысоком экране окно листается внутри, а не уезжает за край */
 .pay-ov .pay-wiz{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto!important;overscroll-behavior:contain}
+
+/* ===== ОКНА ВХОДА, ЖАЛОБ, СОВЕТОВ ===== */
+.lk-ov .lk-win{background:linear-gradient(155deg,rgba(123,44,255,.36),rgba(255,46,154,.15) 52%,rgba(25,198,247,.22)),linear-gradient(#17182d,#17182d)!important;border:1px solid rgba(199,157,242,.6)!important;border-radius:24px!important}
+.lk-win h3{padding-right:46px;font-size:23px;line-height:1.2;color:#fff;overflow-wrap:break-word}
+.lk-win > p{font-size:15px;line-height:1.5;color:#E0E1F0}
+.lk-win > p b{color:#fff;overflow-wrap:anywhere}
+.lk-x{width:40px;height:40px;background:rgba(150,110,255,.25);border-color:rgba(210,185,255,.6);color:#fff}
+.lk-win .lk-lb{font:600 14px/1.3 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
+.lk-win .lk-in{background:rgba(160,130,255,.13);border-color:rgba(199,166,255,.5);border-radius:14px;font-size:16px;min-height:50px}
+.lk-win .lk-in::placeholder{color:#B9BAD6}
+.lk-win .lk-code{font-size:26px;padding:12px 4px 12px 12px}
+.lk-win .btn{border-radius:16px!important;min-height:52px}
+.lk-win .btn.ghost{background:linear-gradient(180deg,rgba(150,110,255,.3),rgba(120,80,240,.18))!important;border-color:rgba(210,185,255,.75)!important;color:#fff!important}
+.lk-win .lk-tgn,.lk-win .lk-foot{font-size:13px;color:#D6D8EA}
+.lk-win .lk-cons,.lk-win .lk-tgn:has(#lkConsent){display:flex!important;gap:12px!important;align-items:flex-start;text-align:left;cursor:pointer;margin:16px 0 4px!important}
+.lk-cons a{color:#fff;text-decoration:underline}
+.lk-win #lkConsent{width:22px;height:22px;flex:none;margin:0!important;accent-color:#19C6F7}
+.lk-win .lk-link{min-height:44px;font-size:14.5px;color:#7FE0FF}
+.lk-win .lk-alt{margin-top:8px}
+.lk-win .lk-or{color:#D6D8EA}
+.lk-win .lk-err{font-size:14px;color:#FFC0CC}
+.lk-win .lk-more > summary{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:#D6D8EA!important;font-size:14px}
+.lk-win .lk-more .btn{margin-top:8px}
+.lk-win .lk-pw .eye{color:#fff;min-width:40px;min-height:40px}
+.lk-ok p{color:#E0E1F0}
+.gr-opt{display:inline-block;white-space:nowrap}
+@media(max-width:480px){.lk-ov{padding-left:12px;padding-right:12px}.lk-win{padding:26px 20px}}
+
+/* ===== ГОРОД, БЫСТРЫЙ ПРОФИЛЬ, ПОИСК ===== */
+.pay-ov .pay-x{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:rgba(60,40,120,.75)!important;border:1px solid rgba(210,185,255,.6)!important;color:#fff!important;opacity:1}
+.reg-box .p-name,#profOv .p-name{font:800 22px/1.2 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important;padding-right:48px}
+.reg-city-k{font:600 14px/1.35 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
+.reg-box .pay-lead,#profOv .pay-lead{color:#E0E1F0!important}
+.reg-city-out:empty{display:none}
+#regOv .reg-city{min-height:0}
+#regOv .reg-city input{font-size:16px;border-color:rgba(199,166,255,.5);background:rgba(160,130,255,.13)}
+#regOv .reg-city input::placeholder{color:#B9BAD6}
+#regOv .reg-card{--k:150,100,255;border-radius:18px!important;border:1px solid rgba(var(--k),.65)!important;background:radial-gradient(120% 110% at 0% 0%,rgba(var(--k),.36),transparent 66%),linear-gradient(#191a31,#191a31)!important}
+#regOv .reg-card:nth-child(4n+2){--k:25,198,247}#regOv .reg-card:nth-child(4n+3){--k:255,62,165}#regOv .reg-card:nth-child(4n){--k:52,224,150}
+#regOv .reg-card.on{border-color:#fff!important}
+#regOv .reg-card b{color:#fff}
+#regOv .reg-card span{font:500 13px/1.45 'Golos Text',sans-serif!important;letter-spacing:0!important;color:#D6D8EA!important}
+#profOv .prof-grp label{font:600 14px/1.3 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
+#profOv .chip{min-height:44px;background:linear-gradient(180deg,rgba(150,110,255,.3),rgba(120,80,240,.18));border-color:rgba(199,166,255,.55);color:#fff}
+#profOv .chip.on{background:linear-gradient(100deg,#19C6F7,#C79DF2 60%,#FF9CCF);border-color:transparent;color:#0B0C18}
+.fnd-ov .fnd-box{background:linear-gradient(155deg,rgba(123,44,255,.36),rgba(255,46,154,.15) 52%,rgba(25,198,247,.22)),linear-gradient(#17182d,#17182d)!important;border:1px solid rgba(199,157,242,.6)!important;border-radius:24px!important}
+.fnd-ov .fnd-in input{font-size:16px;color:#fff;text-overflow:ellipsis}
+.fnd-ov .fnd-in input::placeholder{color:#B9BAD6}
+.fnd-ov .fnd-it{min-height:48px;gap:12px;border-radius:14px}
+.fnd-ov .fnd-it b{color:#fff;font-size:15px;line-height:1.3;min-width:0}
+.fnd-ov .fnd-it span{flex:none;margin-left:auto;font:600 12px/1 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#C9B8FF!important}
+@media(max-width:480px){.fnd-ov .fnd-it{padding-left:10px;padding-right:10px}}
+#dayOv .pay-x{top:8px;right:8px}
+#dayOv .d-date,#dayOv .day-date{padding-right:52px}

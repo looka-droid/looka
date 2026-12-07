@@ -3483,7 +3483,7 @@ window.payDraw = ()=>{
     if(!ss.token){
       b.innerHTML=`${back('plan')}<div class="pw-h"><b>Сначала вход — 20 секунд</b><span>подборы зачисляются на ваш аккаунт: так они не потеряются при смене телефона</span></div>
         <button class="btn primary pw-next" onclick="payResumeSet();closePay();openAuth('Войдите — и сразу вернёмся к оплате ${P.p}')">Войти и оплатить · ${P.p}</button>
-        <div class="pw-tip">Почта, Telegram, Google или ВКонтакте. После входа окно оплаты откроется само — выбор пакета сохранится.</div>`;
+        <div class="pw-tip">Нужна только почта. После входа окно оплаты откроется само — выбор пакета сохранится.</div>`;
       return;
     }
     b.innerHTML=`${back('plan')}<div class="pw-h"><b>Оплата ${P.p}</b><span>${G[2]}</span></div>

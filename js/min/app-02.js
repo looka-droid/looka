@@ -64,7 +64,7 @@ window.lkClose = ()=>{ const o=document.getElementById('lkOv'); if(o){ o.classLi
 function lkOpen(inner){ const o=ov(); o.innerHTML = ovHTML(inner); o.classList.add('open'); document.body.style.overflow='hidden';
 setTimeout(()=>{ const f=o.querySelector('input,textarea'); if(f) f.focus(); }, 60); }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') lkClose(); });
-const errBox = m => { const e=document.getElementById('lkErr'); if(e){ e.textContent=m; e.classList.add('on'); } };
+const errBox = m => { const e=document.getElementById('lkErr'); if(e){ m=String(m||''); e.textContent=m.charAt(0).toUpperCase()+m.slice(1); e.classList.add('on'); } };
 const busy = (b, t)=>{ const x=document.getElementById('lkGo'); if(x){ x.disabled=b; x.textContent = b ? (t||'Минуту…') : x.dataset.t; } };
 async function post(p, body, auth){
 const h = { 'Content-Type':'application/json' };
@@ -107,6 +107,7 @@ try{ sessionStorage.setItem('looka_geo', JSON.stringify(j)); }catch(e){}
 })();
 const vkSvg = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M13.2 18.1c-5.5 0-8.9-3.9-9-10.3h2.8c.1 4.8 2.3 6.8 3.9 7.2V7.8h2.6v4c1.6-.2 3.3-2 3.9-4h2.6c-.4 2.5-2.1 4.3-3.3 5 1.2.6 3.1 2.2 3.8 5.3h-2.9c-.6-1.8-2.1-3.3-4.1-3.5v3.5h-.3z"/></svg>';
 window.vkBlock = ()=>{
+if(!window.VK_CLIENT_ID) return '';
 const first = lkRegion();
 const btn = '<button class="btn primary lk-vk" onclick="authVk()">' + vkSvg + 'Войти через ВКонтакте</button>'
 + '<div class="lk-tgn">Вход в один тап. ВКонтакте передаёт имя, фото и дату рождения — ни переписку, ни друзей мы не видим.</div>';
@@ -160,9 +161,74 @@ clean(); return true;
 };
 if(document.readyState !== 'loading') setTimeout(vkReturn, 300);
 else document.addEventListener('DOMContentLoaded', ()=>setTimeout(vkReturn, 300));
+let codeOn = null, codeMail = '', codeT = 0;
+try{ if(sessionStorage.getItem('lk_code') === '1') codeOn = true; }catch(e){}
+const codeAsk = ()=>new Promise(done=>{
+const end = v => { if(codeOn === null){ codeOn = v; try{ if(v) sessionStorage.setItem('lk_code','1'); }catch(e){} } done(); };
+setTimeout(()=>{ done(); }, 2500);
+if(!API()) return end(false);
+fetch(API()+'/auth/code').then(r=>r.json()).then(j=>end(!!j.on)).catch(()=>done());
+});
+const mailGood = m => /^[^\s@]+@[^\s@]+\.[a-zA-Zа-яА-ЯёЁ]{2,}$/.test(m);
+window.lkCodeSend = async (again)=>{
+if(again && Date.now() < codeT) return errBox('Новый код можно запросить через ' + Math.ceil((codeT-Date.now())/1000) + ' с');
+if(!again){
+codeMail = (document.getElementById('lkMail').value||'').trim();
+if(!mailGood(codeMail)) return errBox('Проверьте адрес почты — кажется, в нём опечатка');
+if(!(document.getElementById('lkConsent')||{}).checked) return errBox('Отметьте согласие с офертой и на обработку персональных данных');
+}
+busy(true, 'Отправляю код…');
+try{ await post('/auth/code/start', {email: codeMail}); codeT = Date.now()+45000; lkAuth('code2'); if(again) toast('Отправили новый код'); }
+catch(e){ busy(false); errBox(e.message); }
+};
+let codeBusy = false;
+window.lkCodeGo = async ()=>{
+const f = document.getElementById('lkCode'); const code = (f && f.value || '').replace(/\D/g,'');
+if(codeBusy) return;
+if(code.length < 6) return errBox('Введите шесть цифр из письма');
+codeBusy = true; busy(true, 'Проверяю…');
+try{
+const j = await post('/auth/code/check', {email: codeMail, code});
+saveSession(j);
+if(j.isNew && window.lkGoal) lkGoal('signup');
+if(!j.isNew) toast('С возвращением!');
+if(window.authApply){ await authApply(j, 'вашей почте'); lkClose(); }
+else { lkClose(); setTimeout(()=>location.reload(), 500); }
+}catch(e){ busy(false); if(f) f.value=''; errBox(e.message); }
+codeBusy = false;
+};
+const otherWays = ()=>`<details class="lk-more"><summary>Другие способы входа</summary>
+    <button class="btn ghost lk-tg" onclick="authTg()">Войти через Telegram</button>
+    <div id="tgLogin"></div>
+    ${vkBlock()}
+    <div id="gBtn" class="g-slot"></div></details>`;
 window.lkAuth = (mode, reason)=>{
 mode = mode || 'reg';
-if(mode === 'reg') lkOpen(`
+if(mode === 'pw') mode = 'in';
+else if(mode === 'reg' || mode === 'in'){
+if(codeOn === null){ codeAsk().then(()=>{ if(codeOn === null) codeOn = false; lkAuth(mode, reason); if(!codeOn) codeOn = null; }); return; }
+if(codeOn) mode = 'code';
+}
+if(mode === 'code') lkOpen(`
+    <h3>${esc(reason && reason !== 'Создайте аккаунт LOOKA' ? reason : 'Вход или регистрация').replace(/ ₽/g,' ₽')}</h3>
+    <p>Пришлём код на почту — пароль придумывать не нужно. Если аккаунта ещё нет, он создастся сам.</p>
+    <label class="lk-lb" for="lkMail">Электронная почта</label>
+    <input class="lk-in" id="lkMail" type="email" placeholder="you@mail.ru" autocomplete="email" inputmode="email" value="${esc(codeMail)}">
+    <label class="lk-tgn lk-cons"><input type="checkbox" id="lkConsent">
+      <span>Принимаю <a href="#" onclick="event.preventDefault();openDocFromModal('offer')">оферту</a> и даю <a href="#" onclick="event.preventDefault();openDocFromModal('consent')">согласие на обработку персональных данных</a></span></label>
+    <div class="lk-err" id="lkErr" role="alert"></div>
+    <button class="btn primary" id="lkGo" data-t="Получить код" onclick="lkCodeSend()">Получить код</button>
+    <div class="lk-alt"><button class="lk-link" onclick="lkAuth('pw')">У меня есть пароль</button></div>
+    ${otherWays()}`);
+else if(mode === 'code2') lkOpen(`
+    <h3>Введите код</h3>
+    <p>Отправили шесть цифр на <b>${esc(codeMail)}</b>. Письма нет минуту-две? Загляните в «Спам».</p>
+    <label class="lk-lb" for="lkCode">Код из письма</label>
+    <input class="lk-in lk-code" id="lkCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" oninput="this.value=this.value.replace(/[^0-9]/g,'');if(this.value.length===6)lkCodeGo()">
+    <div class="lk-err" id="lkErr" role="alert"></div>
+    <button class="btn primary" id="lkGo" data-t="Войти" onclick="lkCodeGo()">Войти</button>
+    <div class="lk-alt"><button class="lk-link" onclick="lkCodeSend(true)">Прислать ещё раз</button><button class="lk-link" onclick="lkAuth('code')">Другая почта</button></div>`);
+else if(mode === 'reg') lkOpen(`
     <h3>${esc(reason||'Создайте аккаунт LOOKA')}</h3>
     <p>Доступ открывается сразу после регистрации — ничего ждать не нужно. Почта нужна, чтобы вы могли вернуть пароль, если забудете его.</p>
     <label class="lk-lb">Как к вам обращаться</label>
@@ -244,7 +310,7 @@ try{
 const j = await post('/auth/register', {name, email, pw});
 saveSession(j);
 if(window.lkGoal) lkGoal('signup');
-if(window.authApply) await authApply(j, 'reg');
+if(window.authApply) await authApply(j, 'вашей почте');
 const tgBtn = `<button class="btn primary" style="margin-top:16px" onclick="lkBindTg()">✈ Привязать Telegram — чтобы вернуть пароль</button>`;
 okScreen('Аккаунт создан', j.mail
 ? 'Доступ уже открыт. На почту ушло письмо с кодом подтверждения — он понадобится, если забудете пароль.'
@@ -258,7 +324,7 @@ if(!email || !pw) return errBox('Заполните почту и пароль')
 busy(true,'Проверяю…');
 try{ const j = await post('/auth/login', {email, pw}); saveSession(j);
 toast('С возвращением!');
-if(window.authApply){ await authApply(j, 'mail'); lkClose(); }
+if(window.authApply){ await authApply(j, 'вашей почте'); lkClose(); }
 else { lkClose(); setTimeout(()=>location.reload(), 500); }
 }catch(e){ busy(false); errBox(e.message); }
 };
@@ -279,7 +345,7 @@ if(code.length<6) return errBox('Введите шестизначный код 
 if(pw.length<6) return errBox('Пароль — минимум 6 символов');
 busy(true,'Меняю пароль…');
 try{ const j = await post('/auth/reset', {email, code, pw}); saveSession(j);
-if(window.authApply) await authApply(j, 'reset');
+if(window.authApply) await authApply(j, 'вашей почте');
 okScreen('Пароль обновлён', 'Вы вошли под новым паролем. Старый больше не действует.');
 }catch(e){ busy(false); errBox(e.message); }
 };
