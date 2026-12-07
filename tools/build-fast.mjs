@@ -17,7 +17,7 @@ const acorn = createRequire(import.meta.url)(path.resolve(process.argv[2]));
 const chrome = process.argv[3], url = process.argv[4];
 const read = f => fs.readFileSync(path.join(R, f), 'utf8');
 const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(R, f)), { recursive: true }); fs.writeFileSync(path.join(R, f), s); };
-const CSS = ['css/main.css', 'css/refresh.css', 'css/future.css', 'css/pages.css'];
+const CSS = ['css/main.css', 'css/refresh.css', 'css/future.css', 'css/pages.css', 'css/theme.css'];
 
 /* ---------- стили ---------- */
 function stripCss(s){

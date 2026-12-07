@@ -1,0 +1,293 @@
+/* ===== ЕДИНЫЙ СТИЛЬ БЛОКОВ =====
+   Подключается последним и собирает весь сайт в один вид:
+   панель — большой блок раздела, карточка — цветной блок в списке (цвета идут по кругу),
+   таблетка — кнопка-выбор, поле — ввод. Новый блок: добавьте его класс в нужный список. */
+:root{--lk-base:#191a31;--lk-pan:linear-gradient(155deg,rgba(123,44,255,.36),rgba(255,46,154,.15) 52%,rgba(25,198,247,.22)),linear-gradient(#17182d,#17182d)}
+
+/* --- панели --- */
+.pageview .mk-hero,
+.pageview .look,
+.pageview .tool-panel,
+.pageview .ask-hero,
+.pageview .sf-hero,
+.pageview .ms-side,
+.pageview .brd,
+.pageview .pt-card,
+.pageview .mt-pro,
+.pageview .ab-hero,
+.pageview .bg-hero,
+.pageview .bg-calc,
+.pageview .dna-quest,
+.pageview .sp-box,
+.pageview .mk-scan,
+.pageview .mo-top,
+.pageview .mo-tg,
+.pageview .wd-inb,
+.pageview .wd-nm,
+.pageview .ab-blk,
+.pageview .tech:not(.tut-open),
+.pageview .ct-demo,
+.pageview .lz-res,
+.pageview .cr-sec-h,
+.pageview .docs-body,
+.pageview .td-cta2,
+.pageview .brand-box,
+.pageview .hub-search,
+.pageview .bg-final,
+.pageview .bg-link,
+.pageview .wm-wrap,
+.pageview .hp-facts,
+.pageview .gm-p,
+#looks .look,
+.trust-strip,
+.contact-band,
+.lk-fd{background:var(--lk-pan)!important;border:1px solid rgba(199,157,242,.55)!important;border-radius:24px!important;box-shadow:0 18px 50px -26px rgba(139,92,255,.75)!important}
+
+/* --- цветные карточки --- */
+.pageview .mt-m,
+.pageview .mt-n,
+.pageview .moat-item,
+.pageview .tj-card,
+.pageview .sf-tip,
+.pageview .sf-room,
+.pageview .tr-st-b,
+.pageview .rt .item,
+.pageview .look .item,
+.pageview .brand,
+.pageview .sh-g,
+.pageview .hf-c,
+.pageview .hs-step,
+.pageview .mst-card,
+.pageview .lz-tab,
+.pageview .gm-b,
+.pageview .mo-card,
+.pageview .wd-steps,
+.pageview .wd-big,
+.pageview .st-mode,
+.pageview .care-sym,
+.pageview .ab-w,
+.pageview .bg-s,
+.pageview .bg-pl,
+.pageview .sh-it,
+.pageview .dna-st,
+.pageview .por-it,
+.pageview .tc-step,
+.pageview .bg-big,
+.pageview .bg-mini,
+.pageview .ab-quote,
+.pageview .mo-wx,
+.pageview .sf-bar,
+.pageview .sf-rules,
+.pageview .wm-info,
+.pageview .hl-c,
+.pageview .hn,
+.pageview .how-card,
+.pageview .rf-item,
+.pageview .rf-step,
+.pageview .vs-card,
+.pageview .bg-calc-r,
+.pageview .doc-tl,
+.pageview .pro-card,
+.pageview .p-for,
+.pageview .tut-open,
+.pageview .mt-note,
+.pageview .next-row,
+details.faq,
+.demo-look,
+.dp,
+.pageview .dna-st-wrap{--k:139,92,255}
+.pageview .mt-m:nth-child(5n+1),.pageview .mt-n:nth-child(5n+1),.pageview .moat-item:nth-child(5n+1),.pageview .tj-card:nth-child(5n+1),.pageview .sf-tip:nth-child(5n+1),.pageview .sf-room:nth-child(5n+1),.pageview .tr-st-b:nth-child(5n+1),.pageview .rt .item:nth-child(5n+1),.pageview .look .item:nth-child(5n+1),.pageview .brand:nth-child(5n+1),.pageview .sh-g:nth-child(5n+1),.pageview .hf-c:nth-child(5n+1),.pageview .hs-step:nth-child(5n+1),.pageview .mst-card:nth-child(5n+1),.pageview .lz-tab:nth-child(5n+1),.pageview .gm-b:nth-child(5n+1),.pageview .mo-card:nth-child(5n+1),.pageview .wd-steps:nth-child(5n+1),.pageview .wd-big:nth-child(5n+1),.pageview .st-mode:nth-child(5n+1),.pageview .care-sym:nth-child(5n+1),.pageview .ab-w:nth-child(5n+1),.pageview .bg-s:nth-child(5n+1),.pageview .bg-pl:nth-child(5n+1),.pageview .sh-it:nth-child(5n+1),.pageview .por-it:nth-child(5n+1),.pageview .tc-step:nth-child(5n+1),.pageview .bg-big:nth-child(5n+1),.pageview .bg-mini:nth-child(5n+1),.pageview .ab-quote:nth-child(5n+1),.pageview .mo-wx:nth-child(5n+1),.pageview .sf-bar:nth-child(5n+1),.pageview .sf-rules:nth-child(5n+1),.pageview .wm-info:nth-child(5n+1),.pageview .hl-c:nth-child(5n+1),.pageview .hn:nth-child(5n+1),.pageview .how-card:nth-child(5n+1),.pageview .rf-item:nth-child(5n+1),.pageview .rf-step:nth-child(5n+1),.pageview .vs-card:nth-child(5n+1),.pageview .bg-calc-r:nth-child(5n+1),.pageview .doc-tl:nth-child(5n+1),.pageview .pro-card:nth-child(5n+1),.pageview .p-for:nth-child(5n+1),.pageview .tut-open:nth-child(5n+1),.pageview .mt-note:nth-child(5n+1),.pageview .next-row:nth-child(5n+1),details.faq:nth-child(5n+1),.demo-look:nth-child(5n+1),.dp:nth-child(5n+1),.pageview .dna-st-wrap:nth-child(5n+1){--k:255,62,165}
+.pageview .mt-m:nth-child(5n+2),.pageview .mt-n:nth-child(5n+2),.pageview .moat-item:nth-child(5n+2),.pageview .tj-card:nth-child(5n+2),.pageview .sf-tip:nth-child(5n+2),.pageview .sf-room:nth-child(5n+2),.pageview .tr-st-b:nth-child(5n+2),.pageview .rt .item:nth-child(5n+2),.pageview .look .item:nth-child(5n+2),.pageview .brand:nth-child(5n+2),.pageview .sh-g:nth-child(5n+2),.pageview .hf-c:nth-child(5n+2),.pageview .hs-step:nth-child(5n+2),.pageview .mst-card:nth-child(5n+2),.pageview .lz-tab:nth-child(5n+2),.pageview .gm-b:nth-child(5n+2),.pageview .mo-card:nth-child(5n+2),.pageview .wd-steps:nth-child(5n+2),.pageview .wd-big:nth-child(5n+2),.pageview .st-mode:nth-child(5n+2),.pageview .care-sym:nth-child(5n+2),.pageview .ab-w:nth-child(5n+2),.pageview .bg-s:nth-child(5n+2),.pageview .bg-pl:nth-child(5n+2),.pageview .sh-it:nth-child(5n+2),.pageview .por-it:nth-child(5n+2),.pageview .tc-step:nth-child(5n+2),.pageview .bg-big:nth-child(5n+2),.pageview .bg-mini:nth-child(5n+2),.pageview .ab-quote:nth-child(5n+2),.pageview .mo-wx:nth-child(5n+2),.pageview .sf-bar:nth-child(5n+2),.pageview .sf-rules:nth-child(5n+2),.pageview .wm-info:nth-child(5n+2),.pageview .hl-c:nth-child(5n+2),.pageview .hn:nth-child(5n+2),.pageview .how-card:nth-child(5n+2),.pageview .rf-item:nth-child(5n+2),.pageview .rf-step:nth-child(5n+2),.pageview .vs-card:nth-child(5n+2),.pageview .bg-calc-r:nth-child(5n+2),.pageview .doc-tl:nth-child(5n+2),.pageview .pro-card:nth-child(5n+2),.pageview .p-for:nth-child(5n+2),.pageview .tut-open:nth-child(5n+2),.pageview .mt-note:nth-child(5n+2),.pageview .next-row:nth-child(5n+2),details.faq:nth-child(5n+2),.demo-look:nth-child(5n+2),.dp:nth-child(5n+2),.pageview .dna-st-wrap:nth-child(5n+2){--k:25,198,247}
+.pageview .mt-m:nth-child(5n+3),.pageview .mt-n:nth-child(5n+3),.pageview .moat-item:nth-child(5n+3),.pageview .tj-card:nth-child(5n+3),.pageview .sf-tip:nth-child(5n+3),.pageview .sf-room:nth-child(5n+3),.pageview .tr-st-b:nth-child(5n+3),.pageview .rt .item:nth-child(5n+3),.pageview .look .item:nth-child(5n+3),.pageview .brand:nth-child(5n+3),.pageview .sh-g:nth-child(5n+3),.pageview .hf-c:nth-child(5n+3),.pageview .hs-step:nth-child(5n+3),.pageview .mst-card:nth-child(5n+3),.pageview .lz-tab:nth-child(5n+3),.pageview .gm-b:nth-child(5n+3),.pageview .mo-card:nth-child(5n+3),.pageview .wd-steps:nth-child(5n+3),.pageview .wd-big:nth-child(5n+3),.pageview .st-mode:nth-child(5n+3),.pageview .care-sym:nth-child(5n+3),.pageview .ab-w:nth-child(5n+3),.pageview .bg-s:nth-child(5n+3),.pageview .bg-pl:nth-child(5n+3),.pageview .sh-it:nth-child(5n+3),.pageview .por-it:nth-child(5n+3),.pageview .tc-step:nth-child(5n+3),.pageview .bg-big:nth-child(5n+3),.pageview .bg-mini:nth-child(5n+3),.pageview .ab-quote:nth-child(5n+3),.pageview .mo-wx:nth-child(5n+3),.pageview .sf-bar:nth-child(5n+3),.pageview .sf-rules:nth-child(5n+3),.pageview .wm-info:nth-child(5n+3),.pageview .hl-c:nth-child(5n+3),.pageview .hn:nth-child(5n+3),.pageview .how-card:nth-child(5n+3),.pageview .rf-item:nth-child(5n+3),.pageview .rf-step:nth-child(5n+3),.pageview .vs-card:nth-child(5n+3),.pageview .bg-calc-r:nth-child(5n+3),.pageview .doc-tl:nth-child(5n+3),.pageview .pro-card:nth-child(5n+3),.pageview .p-for:nth-child(5n+3),.pageview .tut-open:nth-child(5n+3),.pageview .mt-note:nth-child(5n+3),.pageview .next-row:nth-child(5n+3),details.faq:nth-child(5n+3),.demo-look:nth-child(5n+3),.dp:nth-child(5n+3),.pageview .dna-st-wrap:nth-child(5n+3){--k:139,92,255}
+.pageview .mt-m:nth-child(5n+4),.pageview .mt-n:nth-child(5n+4),.pageview .moat-item:nth-child(5n+4),.pageview .tj-card:nth-child(5n+4),.pageview .sf-tip:nth-child(5n+4),.pageview .sf-room:nth-child(5n+4),.pageview .tr-st-b:nth-child(5n+4),.pageview .rt .item:nth-child(5n+4),.pageview .look .item:nth-child(5n+4),.pageview .brand:nth-child(5n+4),.pageview .sh-g:nth-child(5n+4),.pageview .hf-c:nth-child(5n+4),.pageview .hs-step:nth-child(5n+4),.pageview .mst-card:nth-child(5n+4),.pageview .lz-tab:nth-child(5n+4),.pageview .gm-b:nth-child(5n+4),.pageview .mo-card:nth-child(5n+4),.pageview .wd-steps:nth-child(5n+4),.pageview .wd-big:nth-child(5n+4),.pageview .st-mode:nth-child(5n+4),.pageview .care-sym:nth-child(5n+4),.pageview .ab-w:nth-child(5n+4),.pageview .bg-s:nth-child(5n+4),.pageview .bg-pl:nth-child(5n+4),.pageview .sh-it:nth-child(5n+4),.pageview .por-it:nth-child(5n+4),.pageview .tc-step:nth-child(5n+4),.pageview .bg-big:nth-child(5n+4),.pageview .bg-mini:nth-child(5n+4),.pageview .ab-quote:nth-child(5n+4),.pageview .mo-wx:nth-child(5n+4),.pageview .sf-bar:nth-child(5n+4),.pageview .sf-rules:nth-child(5n+4),.pageview .wm-info:nth-child(5n+4),.pageview .hl-c:nth-child(5n+4),.pageview .hn:nth-child(5n+4),.pageview .how-card:nth-child(5n+4),.pageview .rf-item:nth-child(5n+4),.pageview .rf-step:nth-child(5n+4),.pageview .vs-card:nth-child(5n+4),.pageview .bg-calc-r:nth-child(5n+4),.pageview .doc-tl:nth-child(5n+4),.pageview .pro-card:nth-child(5n+4),.pageview .p-for:nth-child(5n+4),.pageview .tut-open:nth-child(5n+4),.pageview .mt-note:nth-child(5n+4),.pageview .next-row:nth-child(5n+4),details.faq:nth-child(5n+4),.demo-look:nth-child(5n+4),.dp:nth-child(5n+4),.pageview .dna-st-wrap:nth-child(5n+4){--k:55,224,138}
+.pageview .mt-m:nth-child(5n+5),.pageview .mt-n:nth-child(5n+5),.pageview .moat-item:nth-child(5n+5),.pageview .tj-card:nth-child(5n+5),.pageview .sf-tip:nth-child(5n+5),.pageview .sf-room:nth-child(5n+5),.pageview .tr-st-b:nth-child(5n+5),.pageview .rt .item:nth-child(5n+5),.pageview .look .item:nth-child(5n+5),.pageview .brand:nth-child(5n+5),.pageview .sh-g:nth-child(5n+5),.pageview .hf-c:nth-child(5n+5),.pageview .hs-step:nth-child(5n+5),.pageview .mst-card:nth-child(5n+5),.pageview .lz-tab:nth-child(5n+5),.pageview .gm-b:nth-child(5n+5),.pageview .mo-card:nth-child(5n+5),.pageview .wd-steps:nth-child(5n+5),.pageview .wd-big:nth-child(5n+5),.pageview .st-mode:nth-child(5n+5),.pageview .care-sym:nth-child(5n+5),.pageview .ab-w:nth-child(5n+5),.pageview .bg-s:nth-child(5n+5),.pageview .bg-pl:nth-child(5n+5),.pageview .sh-it:nth-child(5n+5),.pageview .por-it:nth-child(5n+5),.pageview .tc-step:nth-child(5n+5),.pageview .bg-big:nth-child(5n+5),.pageview .bg-mini:nth-child(5n+5),.pageview .ab-quote:nth-child(5n+5),.pageview .mo-wx:nth-child(5n+5),.pageview .sf-bar:nth-child(5n+5),.pageview .sf-rules:nth-child(5n+5),.pageview .wm-info:nth-child(5n+5),.pageview .hl-c:nth-child(5n+5),.pageview .hn:nth-child(5n+5),.pageview .how-card:nth-child(5n+5),.pageview .rf-item:nth-child(5n+5),.pageview .rf-step:nth-child(5n+5),.pageview .vs-card:nth-child(5n+5),.pageview .bg-calc-r:nth-child(5n+5),.pageview .doc-tl:nth-child(5n+5),.pageview .pro-card:nth-child(5n+5),.pageview .p-for:nth-child(5n+5),.pageview .tut-open:nth-child(5n+5),.pageview .mt-note:nth-child(5n+5),.pageview .next-row:nth-child(5n+5),details.faq:nth-child(5n+5),.demo-look:nth-child(5n+5),.dp:nth-child(5n+5),.pageview .dna-st-wrap:nth-child(5n+5){--k:255,184,76}
+.pageview .dna-st{--k:inherit}
+.pageview .mt-m:not(.on),
+.pageview .mt-n:not(.on),
+.pageview .moat-item:not(.on),
+.pageview .tj-card:not(.on),
+.pageview .sf-tip:not(.on),
+.pageview .sf-room:not(.on),
+.pageview .tr-st-b:not(.on),
+.pageview .rt .item:not(.on),
+.pageview .look .item:not(.on),
+.pageview .brand:not(.on),
+.pageview .sh-g:not(.on),
+.pageview .hf-c:not(.on),
+.pageview .hs-step:not(.on),
+.pageview .mst-card:not(.on),
+.pageview .lz-tab:not(.on),
+.pageview .gm-b:not(.on),
+.pageview .mo-card:not(.on),
+.pageview .wd-steps:not(.on),
+.pageview .wd-big:not(.on),
+.pageview .st-mode:not(.on),
+.pageview .care-sym:not(.on),
+.pageview .ab-w:not(.on),
+.pageview .bg-s:not(.on),
+.pageview .bg-pl:not(.on),
+.pageview .sh-it:not(.on),
+.pageview .dna-st:not(.on),
+.pageview .por-it:not(.on),
+.pageview .tc-step:not(.on),
+.pageview .bg-big:not(.on),
+.pageview .bg-mini:not(.on),
+.pageview .ab-quote:not(.on),
+.pageview .mo-wx:not(.on),
+.pageview .sf-bar:not(.on),
+.pageview .sf-rules:not(.on),
+.pageview .wm-info:not(.on),
+.pageview .hl-c:not(.on),
+.pageview .hn:not(.on),
+.pageview .how-card:not(.on),
+.pageview .rf-item:not(.on),
+.pageview .rf-step:not(.on),
+.pageview .vs-card:not(.on),
+.pageview .bg-calc-r:not(.on),
+.pageview .doc-tl:not(.on),
+.pageview .pro-card:not(.on),
+.pageview .p-for:not(.on),
+.pageview .tut-open:not(.on),
+.pageview .mt-note:not(.on),
+.pageview .next-row:not(.on),
+details.faq:not(.on),
+.demo-look:not(.on),
+.dp:not(.on){background:radial-gradient(120% 100% at 0% 0%,rgba(var(--k),.36),transparent 66%),radial-gradient(90% 90% at 100% 100%,rgba(var(--k),.18),transparent 62%),linear-gradient(var(--lk-base),var(--lk-base))!important;border:1px solid rgba(var(--k),.6)!important}
+.pageview .mt-m,
+.pageview .mt-n,
+.pageview .moat-item,
+.pageview .tj-card,
+.pageview .sf-tip,
+.pageview .sf-room,
+.pageview .rt .item,
+.pageview .look .item,
+.pageview .sh-g,
+.pageview .mst-card,
+.pageview .lz-tab,
+.pageview .mo-card,
+.pageview .wd-steps,
+.pageview .wd-big,
+.pageview .st-mode,
+.pageview .ab-w,
+.pageview .bg-s,
+.pageview .sh-it,
+.pageview .dna-st,
+.pageview .tc-step,
+.pageview .bg-big,
+.pageview .bg-mini,
+.pageview .ab-quote,
+.pageview .mo-wx,
+.pageview .sf-bar,
+.pageview .sf-rules,
+.pageview .wm-info,
+.pageview .hn,
+.pageview .how-card,
+.pageview .rf-item,
+.pageview .rf-step,
+.pageview .vs-card,
+.pageview .bg-calc-r,
+.pageview .doc-tl,
+.pageview .pro-card,
+.pageview .p-for,
+.pageview .tut-open,
+.pageview .mt-note,
+.pageview .next-row,
+details.faq,
+.demo-look,
+.dp{border-radius:18px!important}
+.pageview .tr-st-b,
+.pageview .brand,
+.pageview .hf-c,
+.pageview .hs-step,
+.pageview .gm-b,
+.pageview .care-sym,
+.pageview .bg-pl,
+.pageview .por-it,
+.pageview .hl-c{border-radius:16px!important}
+.pageview .gm-b > *{opacity:1!important}
+.pageview .gm-b{opacity:1!important}
+
+/* карточки со своей парой цветов: статьи, курсы, лайфхаки */
+.pageview .ar-c,.pageview .cr-c,.pageview .pr-c,.pageview .mo-main{border-radius:22px!important;
+  background:linear-gradient(#1b1a33,#16172b) padding-box,linear-gradient(140deg,var(--a,#FF3EA5),var(--b,#19C6F7)) border-box!important}
+.pageview .ar-c,.pageview .cr-c,.pageview .pr-c{
+  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--a,#FF3EA5) 30%,transparent),transparent 66%) padding-box,radial-gradient(90% 80% at 100% 100%,color-mix(in srgb,var(--b,#19C6F7) 22%,transparent),transparent 62%) padding-box,linear-gradient(#1b1a33,#16172b) padding-box,linear-gradient(140deg,var(--a,#FF3EA5),var(--b,#19C6F7)) border-box!important}
+.pageview .mt-t,.pageview .bg-p{background:linear-gradient(150deg,#231f45,#1a2140) padding-box,var(--tg,var(--pg,linear-gradient(135deg,#19C6F7,#C79DF2))) border-box!important}
+.pageview .lz-tab.on{box-shadow:0 0 0 2px #19C6F7,0 14px 40px -18px rgba(25,198,247,.8)!important}
+
+/* --- выбранное: одинаково везде --- */
+.pageview .hf-c.on,.pageview .hl-c.on,.pageview .bg-pl.on,.pageview .wd-big.on,.pageview .st-mode.on,.pageview .tr-st-b.on,.pageview .hs-step.on,.pageview .sf-room.on,.pageview .lz-tab.on,.pageview .care-sym.on{
+  background:linear-gradient(120deg,rgba(255,62,165,.6),rgba(139,92,255,.62) 55%,rgba(25,198,247,.55)),linear-gradient(#1b1a33,#1b1a33)!important;border:1px solid #fff!important;color:#fff!important}
+
+/* --- таблетки --- */
+.pageview .chip:not(.on):not(.nv),.pageview .pr-f:not(.on),.pageview .mo-oc:not(.on),.pageview .mo-d:not(.on),.pageview .hub-tab:not(.on),.pageview .my-tab:not(.on),.pageview .ab-tab:not(.on),.pageview .dq:not(.on),.pageview .docs-nav button:not(.on),.pageview .ct-topics button:not(.on),.pageview .wm-regs button:not(.on),.pageview .pt-bg button:not(.on),.pageview .next-row button,.pageview .mst-cities button:not(.on),.pageview .sf-up:not(.on),.pageview .sf-cm,.pageview .tr-st-more,.pageview .st-act,.pageview .to-opt,.pageview .wd-shop,.quiz .chip:not(.on){
+  background:linear-gradient(180deg,rgba(150,110,255,.26),rgba(120,80,240,.16))!important;border-color:rgba(199,166,255,.55)!important;color:#F4F0FF!important}
+.pageview .chip.on:not(.nv),.pageview .pr-f.on,.pageview .mo-oc.on,.pageview .mo-d.on,.pageview .hub-tab.on,.pageview .my-tab.on,.pageview .ab-tab.on,.pageview .dq.on,.pageview .docs-nav button.on,.pageview .pt-bg button.on,.pageview .mst-cities button.on,.quiz .chip.on{
+  background:linear-gradient(100deg,#19C6F7,#C79DF2 60%,#F2A6C6)!important;border-color:transparent!important;color:#0B0C18!important;box-shadow:0 8px 24px -12px rgba(199,157,242,.9)!important}
+.pageview .ab-tabs{background:rgba(150,110,255,.12)!important;border-color:rgba(199,166,255,.4)!important}
+
+/* --- поля ввода --- */
+.pageview input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),.pageview textarea,.pageview select,.pageview .ns-btn,.pageview .kt-know{
+  background-color:rgba(160,130,255,.13)!important;border-color:rgba(199,166,255,.5)!important;border-radius:14px!important;color:#fff}
+.pageview input::placeholder,.pageview textarea::placeholder{color:#B9BAD6!important;opacity:1}
+.pageview input:focus,.pageview textarea:focus,.pageview select:focus{border-color:#19C6F7!important;box-shadow:0 0 0 3px rgba(25,198,247,.25)}
+
+/* --- места для фото --- */
+.pageview .mr-drop,.pageview .brd-ph,.pageview .hl-drop,.pageview .pt-drop,.pageview .sp-drop{background:rgba(25,198,247,.12)!important;border:1.5px dashed rgba(90,215,255,.75)!important;border-radius:18px!important}
+
+/* --- кнопки --- */
+.pageview .btn,.quiz .btn{border-radius:16px!important}
+.pageview .btn.ghost{background:linear-gradient(180deg,rgba(150,110,255,.3),rgba(120,80,240,.18))!important;border-color:rgba(210,185,255,.75)!important;color:#fff!important}
+.pageview .btn.primary:not(:disabled):not(.ghost){text-shadow:0 1px 2px rgba(40,0,60,.45)}
+
+/* --- мелкий и бледный текст --- */
+.pageview .hn > span,.pageview .pr-do > span,.pageview .pr-why > span,.pageview .pr-f > em,.pageview .plan-tag,.pageview .ct-status > span,.pageview .ct-raw > span,.pageview .ask-badge,.pageview .brd-ph > span,.pageview .mp > span,.pageview .mp > a,.pageview .next-row > span,.pageview .hs-meta > span,.pageview .hl-c > em,.pageview .gm-ring small,.pageview .gm-k,.pageview .gm-b > span,.pageview .mo-wx-c,.pageview .mo-need > span,.pageview .mo-ph-t,.pageview .wt-wx,.pageview .wd-shop,.pageview .wd-step-b > b,.pageview .bg-live,.pageview .bg-m-l,.pageview .bg-m-r,.pageview .sh-search > span,.pageview .sh-ok,.pageview .sh-meta > em,.pageview .dna-st > em,.pageview .doc-head > span,.pageview .doc-tl > b,.pageview .docs-foot > span,.pageview .td-cta2-k,.pageview .tp-note{font-size:11.5px!important}
+.pageview .look p,.pageview .look .tip,.pageview .mk-hero p,.pageview .pt-card p,.pageview .tip,.pageview .gm-b > span,.pageview .mo-wx-c,.pageview .doc-head > span,.pageview .docs-foot > span,.pageview .sv-row span,.pageview .to-q,.pageview .sh-search > span,.pageview .sh-k{color:#D6D8EA}
+.pageview .mp > a{min-height:34px;display:inline-flex;align-items:center}
+
+/* --- контакты: почта и бот каждый на своей строке --- */
+@media(max-width:640px){.ct-raw > b{flex:1 1 100%!important;min-height:44px;white-space:nowrap}}
+.pageview .pt-card .pt-opt,.pageview .pt-card h3 em{white-space:nowrap}
+@media(max-width:640px){.pageview .mk-hero,.pageview .look,.pageview .pt-card,.pageview .tool-panel{border-radius:22px!important}}
+
+/* --- главная: те же цветные карточки --- */
+.h2s-c,.lk-st > li,.featstrip > span{--k:255,62,165}
+.h2s-c:nth-child(2),.lk-st > li:nth-child(2),.featstrip > span:nth-child(2),.featstrip > span:nth-child(5){--k:25,198,247}
+.h2s-c:nth-child(3),.lk-st > li:nth-child(3),.featstrip > span:nth-child(3){--k:150,100,255}
+.featstrip > span:nth-child(4){--k:52,224,150}
+.h2s-c,.lk-st > li,.featstrip > span{background:radial-gradient(120% 100% at 0% 0%,rgba(var(--k),.36),transparent 66%),radial-gradient(90% 90% at 100% 100%,rgba(var(--k),.18),transparent 62%),linear-gradient(var(--lk-base),var(--lk-base))!important;border:1px solid rgba(var(--k),.6)!important}
+.h2s-c,.lk-st > li{border-radius:22px!important}
+.featstrip > span{border-radius:14px!important;color:#F0EDFF!important}
+.h2s-d,.lk-st > li > span{color:#E0E1F0!important}
+.sec .btn{border-radius:16px!important}
+.quiz .mini{border-radius:12px!important;background:rgba(150,110,255,.22)!important;border-color:rgba(199,166,255,.55)!important;color:#fff!important}
+
+/* --- «Образ под настроение» и кабинет: общий фон вместо выцветшего розового --- */
+.pageview .wt-glam{background:linear-gradient(150deg,rgba(255,62,165,.5),rgba(139,62,255,.46) 52%,rgba(25,198,247,.3)),linear-gradient(#1a1733,#1a1733)!important;border:1px solid rgba(255,160,220,.65)!important;border-radius:24px!important}
+.pageview .wt-glam .wt-chip{background:rgba(16,13,38,.6)!important;border-color:rgba(255,255,255,.4)!important;color:#fff!important}
+.pageview .wt-glam .wt-chip.on{background:linear-gradient(100deg,#19C6F7,#C79DF2 60%,#F2A6C6)!important;color:#0B0C18!important}
+.pageview .wt-glam .tip,.pageview .wt-glam p{color:#FBF1FA!important}
+.pageview .wt-glit{opacity:.45}
+
+/* --- мелочи --- */
+.pageview .bg-pl.on em{color:#fff!important}
+.pageview .bg-pl em{color:#D6D8EA}
+.pageview .pt-card h3{flex-wrap:wrap;gap:6px 10px}
+.pageview .pt-card h3 .to-opt{margin-left:0;white-space:nowrap}
+.pageview .sh-search > span,.pageview .sh-k{letter-spacing:.04em}
+.pageview .ct-raw > b,.pageview .ct-raw > a{color:#EEF0FA!important;border-color:rgba(199,166,255,.5)!important}
+.pageview .ct-demo-f .btn.primary{justify-content:center}
+@media(max-width:640px){.pageview .ct-demo-f .btn{letter-spacing:.04em!important;padding:0 12px!important}}
+.ms-tx > span{white-space:normal!important}
+
+/* вопросы — отдельными карточками, а не слипшейся стопкой */
+details.faq.q + details.faq.q{margin-top:10px!important}
+/* примеры образов: каждый своего цвета (лежат в обёртке, поэтому считаем обёртки) */
+.demo-grid > *:nth-child(2) .demo-look,.demo-grid > .demo-look:nth-child(2){--k:25,198,247!important}
+.demo-grid > *:nth-child(3) .demo-look,.demo-grid > .demo-look:nth-child(3){--k:150,100,255!important}
+.demo-look .dl-h span,.demo-look li em{color:#CFD1E6!important}
+.contact-band .c-chip{border-radius:14px!important;background:rgba(150,110,255,.2)!important;border-color:rgba(199,166,255,.6)!important;color:#fff!important;padding:12px 16px!important}
+.cta-band{background:linear-gradient(120deg,#8a1f78,#5a2bd0 52%,#1468b8)!important;border:1px solid rgba(255,255,255,.35)!important;border-radius:24px!important}
+.cta-band .btn.ghost{background:rgba(12,10,32,.4)!important;border-color:rgba(255,255,255,.6)!important;color:#fff!important}
+.pt-tip a{color:#7FE3FF!important}
+.pageview .how-card h3{color:#fff!important;-webkit-text-fill-color:#fff}
