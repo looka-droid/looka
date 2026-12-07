@@ -10555,3 +10555,28 @@ html body .pageview:not(#toolPage) .tp-card.tp-card{background:var(--lk-pan)!imp
 .pageview .ps-dna span{font-size:12px!important;letter-spacing:.04em!important;margin:0!important}
 .pageview .ps-acc > .ps-grid{padding:0 10px 14px!important}
 }
+.pay-ov .pay-box{background:linear-gradient(155deg,rgba(123,44,255,.36),rgba(255,46,154,.15) 52%,rgba(25,198,247,.22)),linear-gradient(#17182d,#17182d)!important;border:1px solid rgba(199,157,242,.6)!important;border-radius:24px!important}
+.pay-ov .btn{border-radius:16px!important}
+.pay-ov .btn.ghost{background:linear-gradient(180deg,rgba(150,110,255,.3),rgba(120,80,240,.18))!important;border-color:rgba(210,185,255,.75)!important;color:#fff!important}
+.pw-p{--k:255,62,165;border:1px solid rgba(var(--k),.65)!important;border-radius:16px!important;background:radial-gradient(120% 110% at 0% 0%,rgba(var(--k),.36),transparent 66%),linear-gradient(#191a31,#191a31)!important}
+.pw-p:nth-child(2){--k:25,198,247}.pw-p:nth-child(3){--k:150,100,255}.pw-p:nth-child(4){--k:52,224,150}.pw-p:nth-child(5){--k:255,180,80}
+.pw-p.on{border-color:#fff!important}
+.pw-p small{font-size:14.5px;color:#fff}.pw-p span{font-size:12.5px;color:#D6D8EA}
+.pw-h span,.pw-tip{color:#D6D8EA!important}.pw-tip{font-size:12.5px}
+.pw-code{color:#D6D8EA!important;min-height:44px}
+.pw-plan{white-space:nowrap;letter-spacing:.06em!important}
+.pw-track{width:56px}
+.pw-abroad{border-top:0!important;margin-top:4px}
+.pw-g{min-height:46px;background:rgba(150,110,255,.2)!important;border-color:rgba(199,166,255,.55)!important;color:#fff!important}
+.pw-in{background:rgba(160,130,255,.13)!important;border-color:rgba(199,166,255,.5)!important;font-size:16px!important}
+.pw-in::placeholder{color:#B9BAD6}
+#payOnlineBtn{letter-spacing:.02em!important}
+.pay-msg:empty{display:none}
+.pw-note{text-align:center;padding:12px 0 8px}
+.pw-note i{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 16px;border-radius:50%;font:800 34px/1 'Golos Text',sans-serif;color:#0B0C18;background:linear-gradient(135deg,#7CF0B2,#19C6F7);box-shadow:0 14px 40px -14px rgba(52,224,150,.9)}
+.pw-note.wait i{background:linear-gradient(135deg,#19C6F7,#C79DF2)}
+.pw-note.bad i{background:linear-gradient(135deg,#FF8AC9,#FFB84C)}
+.pw-note > b{display:block;font-size:22px;font-weight:800;color:#fff}
+.pw-note p{margin:8px 0 0;font-size:15px;line-height:1.5;color:#E0E1F0}
+.ps-grid > .ps-card:last-child:nth-child(odd){grid-column:1/-1}
+.pay-ov .pay-wiz{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto!important;overscroll-behavior:contain}

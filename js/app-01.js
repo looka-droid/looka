@@ -3461,7 +3461,7 @@ window.payDraw = ()=>{
   const b=document.getElementById('pwBody'); if(!b) return;
   const st=window.PW||'plan', k=window.payGeoKey||'ru', P=PLANS[window.curPlan] || PLANS.big;
   const G=(PAY_GEO.find(x=>x[0]===k)||PAY_GEO[0]);
-  const order=['plan','geo','pay','req'], idx=order.indexOf(st);
+  const order=['plan','pay','geo','req'], idx=order.indexOf(st);
   const bar=document.getElementById('pwBar'); if(bar) bar.style.width=(st==='code'?100:((idx+1)/4*100))+'%';
   const nm=document.getElementById('payPlanName'); if(nm) nm.textContent = st==='code'?'АКТИВАЦИЯ КОДА':(P.n+' · '+String(P.p).replace(' ₽',' ₽'));
   const cl=document.getElementById('pwCodeLink'); if(cl) cl.style.display = st==='code'?'none':'';
@@ -3469,11 +3469,11 @@ window.payDraw = ()=>{
   if(st==='plan'){
     const unlNow = window.lkUnlimUntil ? lkUnlimUntil() : 0; const why = window.__payWhy || ''; window.__payWhy = '';
     b.innerHTML=`${why ? `<div class="pw-why">${why} — выберите пакет, чтобы продолжить</div>` : ''}<div class="pw-h"><b>Сколько подборов?</b><span>${unlNow ? 'у вас безлимит до ' + new Date(unlNow).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) + ' · пакеты пригодятся после' : 'подписки нет · ничего не продлевается само'}</span></div>
-      <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" data-plan="${kk}" onclick="pickPlan('${kk}');payStep('geo')"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT||{})[kk]||''}</span></button>`).join('')}</div>
+      <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" data-plan="${kk}" onclick="pickPlan('${kk}');window.payGeoKey='ru';payStep('pay')"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT||{})[kk]||''}</span></button>`).join('')}</div>
       <div class="pw-tip">Подборы не сгорают. Кончились — купите ещё, когда понадобится.</div>`;
   }
   if(st==='geo'){
-    b.innerHTML=`${back('plan')}<div class="pw-h"><b>Откуда платите?</b><span>от страны зависит способ</span></div>
+    b.innerHTML=`${back('pay')}<div class="pw-h"><b>Откуда платите?</b><span>от страны зависит способ</span></div>
       <div class="pw-geo">${PAY_GEO.map(g=>`<button class="pw-g ${k===g[0]?'on':''}" onclick="payGeoSet('${g[0]}')">${g[1]}</button>`).join('')}</div>`;
   }
   if(st==='pay'){
@@ -3481,17 +3481,18 @@ window.payDraw = ()=>{
        и останется заявка: в ответ присылаем ссылку на оплату. */
     let ss = {}; try{ ss = JSON.parse(localStorage.getItem('looka_session')||'{}')||{}; }catch(e){}
     if(!ss.token){
-      b.innerHTML=`${back('geo')}<div class="pw-h"><b>Сначала вход — 20 секунд</b><span>подборы зачисляются на ваш аккаунт: так они не потеряются при смене телефона</span></div>
-        <button class="btn primary pw-next" onclick="window.__payResume=true;closePay();openAuth('Войдите — и сразу вернёмся к оплате ${P.p}')">Войти и оплатить · ${P.p}</button>
+      b.innerHTML=`${back('plan')}<div class="pw-h"><b>Сначала вход — 20 секунд</b><span>подборы зачисляются на ваш аккаунт: так они не потеряются при смене телефона</span></div>
+        <button class="btn primary pw-next" onclick="payResumeSet();closePay();openAuth('Войдите — и сразу вернёмся к оплате ${P.p}')">Войти и оплатить · ${P.p}</button>
         <div class="pw-tip">Почта, Telegram, Google или ВКонтакте. После входа окно оплаты откроется само — выбор пакета сохранится.</div>`;
       return;
     }
-    b.innerHTML=`${back('geo')}<div class="pw-h"><b>Оплата ${P.p}</b><span>${G[2]}</span></div>
+    b.innerHTML=`${back('plan')}<div class="pw-h"><b>Оплата ${P.p}</b><span>${G[2]}</span></div>
       <button class="btn primary pw-next" id="payOnlineBtn" data-label="Оплатить картой или СБП · ${P.p}" style="margin:0 0 12px" onclick="payOnline()">Оплатить картой или СБП · ${P.p}</button>
       <div class="pay-msg" id="payOnMsg"></div>
       <ul class="pw-facts"><li>Зачислится на аккаунт ${String(ss.email||'').replace(/[<>&"]/g,'')||'вашего входа'} сразу после оплаты</li><li>Передумали — вернём деньги в течение 14 дней, причина не нужна</li><li>Подписки нет: ничего не продлевается и не списывается само</li></ul>
       <div class="pw-tip">Оплату принимает Robokassa — данные карты вводятся на её странице, мы их не видим. Чек из «Мой налог» придёт на почту. Оплачивая, вы принимаете <a href="#" onclick="event.preventDefault();openDocFromModal('offer')" style="color:inherit;text-decoration:underline">оферту</a>.</div>
-      <button class="btn ghost pw-next" onclick="payStep('req')">Не получается оплатить — напишите нам</button>`;
+      <button class="btn ghost pw-next" onclick="payStep('req')">Не получается оплатить?</button>
+      <button class="pw-code pw-abroad" onclick="payStep('geo')">Плачу не из России</button>`;
   }
   if(st==='req'){
     b.innerHTML=`${back(k==='ru'?'pay':'geo')}<div class="pw-h"><b>Куда прислать ссылку на оплату</b><span>ответим в течение дня</span></div>
@@ -3517,6 +3518,9 @@ window.payDraw = ()=>{
    =================================================================== */
 /* свой адрес моста: const API() объявлен в других блоках и сюда не виден */
 const PAY_API = ()=>String(typeof LOOKA_API!=='undefined' ? LOOKA_API : (window.LOOKA_API||'')).replace(/\/$/,'');
+window.payResumeSet = ()=>{ window.__payResume = true; try{ localStorage.setItem('looka_payresume', String(Date.now())); }catch(e){} };
+window.payResumeTake = ()=>{ let at = 0; try{ at = +localStorage.getItem('looka_payresume') || 0; localStorage.removeItem('looka_payresume'); }catch(e){}
+  const on = window.__payResume || (at && Date.now() - at < 15*60e3); window.__payResume = false; return !!on; };
 window.payOnline = async ()=>{
   const btn = document.getElementById('payOnlineBtn');
   const msg = document.getElementById('payOnMsg');
@@ -3527,7 +3531,7 @@ window.payOnline = async ()=>{
     const tok = (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token;
     const reset = ()=>{ if(btn){ btn.disabled=false; btn.textContent = btn.getAttribute('data-label') || 'Оплатить картой или СБП'; } };
     if(!tok){ say('Сначала войдите в аккаунт — подборы зачисляются на него.'); reset();
-      window.__payResume = true; if(window.openAuth) setTimeout(()=>{ closePay(); openAuth('Войдите — и сразу вернёмся к оплате'); }, 600); return; }
+      payResumeSet(); if(window.openAuth) setTimeout(()=>{ closePay(); openAuth('Войдите — и сразу вернёмся к оплате'); }, 600); return; }
     const r = await fetch(PAY_API()+'/pay/create', { method:'POST',
       headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+tok },
       body: JSON.stringify({ plan, ref: window.refCode ? refCode() : '' }) });
@@ -3540,7 +3544,7 @@ window.payOnline = async ()=>{
       return;
     }
     if(!r.ok || !j.url){ say((j.error ? j.error.charAt(0).toUpperCase()+j.error.slice(1)+'. ' : 'Не получилось создать платёж. ') + 'Попробуйте ещё раз или нажмите «Напишите нам» — пришлём ссылку.'); reset(); return; }
-    try{ localStorage.setItem('looka_ykid', j.id); }catch(e){}
+    try{ localStorage.setItem('looka_ykid', j.id); localStorage.setItem('looka_ykid_at', String(Date.now())); }catch(e){}
     location.href = j.url;
   }catch(e){
     say('Нет связи с сервером — проверьте интернет и попробуйте ещё раз.');
@@ -3548,36 +3552,63 @@ window.payOnline = async ()=>{
   }
 };
 
-/* вернулись с оплаты — проверяем, дошли ли деньги */
+/* вернулись с оплаты — проверяем, дошли ли деньги.
+   Итог показываем окном, а не подсказкой на две секунды. Если банк задержался, спрашиваем ещё
+   и при следующих заходах (сутки), чтобы оплаченное не потерялось молча. */
+window.payNote = (kind, title, text, btn, act)=>{
+  const o = document.getElementById('payOv'), b = document.getElementById('pwBody'); if(!o || !b) return;
+  window.PW = 'note'; o.classList.add('on');
+  const nm = document.getElementById('payPlanName'); if(nm) nm.textContent = 'ОПЛАТА';
+  const bar = document.getElementById('pwBar'); if(bar) bar.style.width = '100%';
+  const cl = document.getElementById('pwCodeLink'); if(cl) cl.style.display = 'none';
+  b.innerHTML = '<div class="pw-note ' + kind + '"><i>' + (kind==='ok'?'✓':kind==='wait'?'…':'!') + '</i><b>' + title + '</b><p>' + text + '</p></div><button class="btn primary pw-next" onclick="' + act + '">' + btn + '</button>';
+};
 (function(){
-  const run = async ()=>{
-    if(location.search.indexOf('payfail=1') >= 0){
-      try{ localStorage.removeItem('looka_ykid'); }catch(e){}
-      if(window.myToast) myToast('Оплата не прошла — деньги не списаны. Можно попробовать ещё раз.');
-      history.replaceState(null,'',location.pathname);
-      return;
-    }
-    let id=''; try{ id = localStorage.getItem('looka_ykid')||''; }catch(e){}
-    if(!id || location.search.indexOf('paid=1') < 0) return;
-    const tok = (()=>{ try{ return (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token; }catch(e){ return ''; } })();
-    if(!tok) return;
-    for(let i=0;i<4;i++){                       /* вебхук может чуть опоздать */
-      try{
-        const r = await fetch(PAY_API()+'/pay/check', { method:'POST',
-          headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+tok },
-          body: JSON.stringify({ id }) });
-        const j = await r.json().catch(()=>({}));
-        if(j && j.paid){
-          try{ localStorage.removeItem('looka_ykid'); }catch(e){}
-          if(window.myToast) myToast(j.plan==='unlim' ? 'Оплата прошла · безлимит на 30 дней включён ✦' : 'Оплата прошла · подборов на счету: ' + (j.bal!=null?j.bal:'—'));
-          if(window.lkGoal) lkGoal('paid');
-          if(window.authState) try{ authState(); }catch(e){}
-          history.replaceState(null,'',location.pathname);
-          return;
-        }
-      }catch(e){}
+  const get = k=>{ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } };
+  const forget = ()=>{ try{ localStorage.removeItem('looka_ykid'); localStorage.removeItem('looka_ykid_at'); }catch(e){} };
+  const tokNow = ()=>{ try{ return (JSON.parse(get('looka_session')||'null')||{}).token || ''; }catch(e){ return ''; } };
+  const clean = ()=>history.replaceState(null,'',location.pathname);
+  const check = async (id, tok)=>{
+    const r = await fetch(PAY_API()+'/pay/check', { method:'POST',
+      headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+tok }, body: JSON.stringify({ id }) });
+    return r.json().catch(()=>({}));
+  };
+  const done = j=>{
+    forget(); clean();
+    if(j.plan==='unlim') payNote('ok','Оплата прошла','Безлимит на 30 дней включён. Чек придёт на почту.','Собрать образ','closePay();goQuiz()');
+    else payNote('ok','Оплата прошла', (j.bal!=null ? 'Подборов на счету: <b>' + (+j.bal) + '</b>. ' : 'Подборы зачислены. ') + 'Они не сгорают. Чек придёт на почту.','Собрать образ','closePay();goQuiz()');
+    if(window.lkGoal) lkGoal('paid');
+    if(window.authState) try{ authState(); }catch(e){}
+  };
+  window.payRecheck = async ()=>{
+    const id = get('looka_ykid'), tok = tokNow();
+    if(!id) return;
+    if(!tok){ window.__payBack = true; closePay(); if(window.openAuth) openAuth('Войдите, чтобы увидеть оплату'); return; }
+    payNote('wait','Проверяю оплату','Это займёт несколько секунд.','Проверяю…','');
+    for(let i=0;i<4;i++){
+      try{ const j = await check(id, tok); if(j && j.paid){ done(j); return; } }catch(e){}
       await new Promise(r=>setTimeout(r, 2500));
     }
+    payNote('wait','Банк ещё подтверждает','Обычно это пара минут. Подборы зачислятся сами — платить второй раз не нужно. Если через час их нет, напишите нам.','Проверить ещё раз','payRecheck()');
+  };
+  const run = async ()=>{
+    if(location.search.indexOf('payfail=1') >= 0){
+      forget(); clean();
+      payNote('bad','Оплата не прошла','Подборы не куплены. Если деньги всё же списались, напишите нам — разберёмся.','Попробовать ещё раз',"payStep('pay')");
+      return;
+    }
+    const id = get('looka_ykid'), back = location.search.indexOf('paid=1') >= 0;
+    if(!id){ if(back) clean(); return; }
+    if(back){
+      clean();
+      if(!tokNow()){ payNote('wait','Осталось войти','Подборы зачислены на аккаунт, с которого вы платили. Войдите в него — и они появятся.','Войти',"payRecheck()"); return; }
+      payRecheck(); return;
+    }
+    /* обычный заход: тихо спрашиваем про незавершённую оплату не старше суток */
+    const at = +get('looka_ykid_at') || 0;
+    if(!at || Date.now() - at > 864e5){ forget(); return; }
+    const tok = tokNow(); if(!tok) return;
+    try{ const j = await check(id, tok); if(j && j.paid) done(j); }catch(e){}
   };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(run,1200));
   else setTimeout(run,1200);
@@ -4240,7 +4271,7 @@ window.renderPassport = ()=>{
   if(window.fxZone) fxZone(box); if(window.fxGlow) fxGlow(box);
 };
 window.printDocs = ()=>{ document.body.dataset.print = 'docs'; window.print(); setTimeout(()=>{ delete document.body.dataset.print; }, 500); };
-window.printPassport = ()=>{ document.body.dataset.print = 'pass'; window.print(); setTimeout(()=>{ delete document.body.dataset.print; }, 500); };
+window.printPassport = ()=>{ document.body.dataset.print = 'pass'; const off = ()=>{ if(document.body.dataset.print === 'pass') delete document.body.dataset.print; window.removeEventListener('afterprint', off); }; window.addEventListener('afterprint', off); window.print(); setTimeout(off, 60000); };
 window.sharePassport = async ()=>{
   const p = PAL(); const txt = 'Мой стиль-паспорт LOOKA: цветотип '+S.hair+' · '+S.eyes+' · '+S.skin+'; акценты — '+p.accents.slice(0,3).join(', ')+'; база — '+p.neutrals.slice(0,2).join(', ')+'; размер '+S.clothSize+' · обувь '+S.shoeSize+'. '+location.href.split('#')[0];
   try{ if(navigator.share){ await navigator.share({title:'Мой стиль-паспорт LOOKA', text:txt}); return; } }catch(e){}
@@ -12615,7 +12646,8 @@ window.authApply = async (j, via)=>{
   if(window.closeAuth) closeAuth();
   if(j.isNew || !Object.keys(j.data||{}).length){ await authSync(true); if(window.renderAcc) renderAcc(); if(window.accGreet) accGreet(); if(window.navAccDraw) navAccDraw(); myToast('Добро пожаловать! Профиль привязан к '+via); }
   else await authPull();
-  if(window.__payResume){ window.__payResume = false; setTimeout(()=>{ if(window.openPay){ openPay(); if(window.payStep) payStep('pay'); } }, 500); }
+  if(window.__payBack){ window.__payBack = false; setTimeout(()=>payRecheck(), 500); }
+  else if(payResumeTake()){ setTimeout(()=>{ if(window.openPay){ openPay(); if(window.payStep) payStep('pay'); } }, 500); }
 };
 let tgPoll=null;
 window.authTg = async ()=>{
