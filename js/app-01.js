@@ -1088,6 +1088,10 @@ const SEASON_RULES = {
   'Лето':{ ex:/пуховик|пальто|шуб|дублён|свитер|водолазк|ботин|сапог|утепл|шерст|кашемир|тренч|куртк|лонгслив|ботильон|челси|вязан|бини|шарф|меринос/i, outer:0 },
   'Осень':{ ex:/босонож|сандал|шорт|сарафан|топ-бра|топ бра|бермуд|слипон|эспадриль|пуховик|шуб|на меху|утепл|бини|зимние/i, outer:.8 }
 };
+/* потолок бюджета на образ — по порядку BUDGETS; у «30 тыс +» потолка нет */
+const LOOK_CAP = [3000, 7000, 15000, 30000, 0];
+/* цена бывает и вилкой «1 500–2 000 ₽» — считаем по нижней границе */
+const lookSum = items => (items||[]).reduce((a,x)=>{ const m = String((x && x.p) || '').match(/\d[\d\s]*/); return a + (m ? parseInt(m[0].replace(/\s/g,''),10) : 0); }, 0);
 function localGen(){
   const male = S.gender==='Мужчина';
   const SR = SEASON_RULES[S.season||seasonNow()] || SEASON_RULES['Осень'];
@@ -1103,13 +1107,16 @@ function localGen(){
   { const hr = HEIGHT_RULE(S.height); if(hr) rules.push(hr); }
   const styleRe = STYLE_KW[S.style];
   const nvRe = window.neverRe ? neverRe() : null;
-  const pick = (cat, used)=>{
+  const pick = (cat, used, cheap)=>{
     let pool = db.filter(it=>it[3]===cat && !used.has(it[0]));
     /* стоп-лист — жёстко: лучше не предложить вещь, чем предложить запрещённую */
     if(nvRe) pool = pool.filter(it=>!nvRe.test(it[0]+' '+it[1]));
     const safe = pool.filter(it=>!rules.some(r=>r.ex && r.ex.test(it[0]+' '+it[1])));
     if(safe.length) pool = safe;
     if(!pool.length) return null;
+    /* не влезаем в бюджет — берём из самых доступных вещей, вкус уже вторичен */
+    if(cheap){ if(typeof MY!=='undefined'){ const nd = pool.filter(it=>!MY.dislike.includes(baseName(it[0]))); if(nd.length) pool = nd; }
+      const lo = Math.min.apply(null, pool.map(it=>it[2])); return rand(pool.filter(it=>it[2] <= lo*1.15)); }
     if(styleRe){ const fav = pool.filter(it=>styleRe.test(it[0]+' '+it[1])); if(fav.length && Math.random()<.7) pool = fav; }
     if(typeof MY!=='undefined'){ const noDis = pool.filter(it=>!MY.dislike.includes(baseName(it[0]))); if(noDis.length) pool = noDis;
       const liked = pool.filter(it=>MY.like.includes(baseName(it[0]))); if(liked.length && Math.random()<.65) pool = liked; }
@@ -1119,7 +1126,9 @@ function localGen(){
   const EYE_OK = ['Прогулка / кэжуал','Свидание','Спорт-шик','Вечеринка'].includes(S.event);
   const usedTitles = new Set();
   const looks = [];
-  for(let i=0;i<3;i++){
+  const cap = LOOK_CAP[tier] || 0;   /* 0 — без потолка */
+  const taken = new Set();           /* чтобы три образа не повторяли друг друга */
+  const compose = cheap=>{
     const used = new Set(); const items=[];
     const ac = rand(pal.accents), nu = rand(pal.neutrals), sh = rand(pal.shoes);
     /* решение «платье или верх+низ» принимаем ПОСЛЕ стоп-листа: иначе, если платья
@@ -1132,7 +1141,7 @@ function localGen(){
     if(SR.outer>=1 || (SR.outer>0 && (['Торжество','Деловая встреча','Офис / работа'].includes(S.event) || Math.random()<SR.outer))) cats.push('outer');
     if(EYE_OK && Math.random()<.6) cats.push('eye');
     for(const c of cats){
-      const it = pick(c, used); if(!it) continue;
+      const it = pick(c, used, cheap); if(!it) continue;
       used.add(it[0]);
       let color = null;
       if(S.event==='Свадьба'){ /* свадьба — без цветовых экспериментов */ }
@@ -1150,8 +1159,33 @@ function localGen(){
         p: '~'+(Math.round(it[2]*mult/100)*100).toLocaleString('ru-RU')+' ₽'
       });
     }
+    return { items, meta:{ac, nu, sh, useDress} };
+  };
+  /* укладываем образ в бюджет: сначала целиком, потом без очков, без аксессуара и, если иначе никак, со своей верхней одеждой и обувью */
+  const TRIM = [[], ['eye'], ['eye','acc'], ['eye','acc','outer'], ['eye','outer','shoes'], ['eye','acc','outer','shoes']];
+  const build = ()=>{
+    if(!cap) return compose(false);
+    let best = null, low = null;
+    for(let n=0; n<60; n++){
+      const c = compose(n >= 25);
+      const again = taken.has(c.items.map(x=>x.n).join('|')) ? 10 : 0;
+      for(let lv=0; lv<TRIM.length; lv++){
+        const left = c.items.filter(x=>TRIM[lv].indexOf(x.cat) < 0), sum = lookSum(left), r = lv + again;
+        const gone = cat => c.items.some(x=>x.cat===cat) && !left.some(x=>x.cat===cat);
+        const own = [gone('outer')?'верхнюю одежду':'', gone('shoes')?'обувь':''].filter(Boolean).join(' и ');
+        if(sum <= cap){ if(!best || r < best.r) best = { r, items:left, meta:c.meta, own }; break; }
+        if(lv === 1 && (!low || sum < low.sum)) low = { sum, items:left, meta:c.meta, over:true };
+      }
+      if(best && best.r === 0) break;
+    }
+    return best || low;
+  };
+  for(let i=0;i<3;i++){
+    const L = build(), items = L.items;
+    taken.add(items.map(x=>x.n).join('|'));
     let t; do{ t=TITLES[Math.floor(Math.random()*TITLES.length)] }while(usedTitles.has(t)); usedTitles.add(t);
-    looks.push({t, v: pal.note+'; '+(FIGN[S.figure]||'силуэт по фигуре')+'; обувь и сумка — в одной гамме', items, meta:{ac, nu, sh, useDress}});
+    looks.push({t, v: pal.note+'; '+(FIGN[S.figure]||'силуэт по фигуре')+(L.own ? '; чтобы уложиться в бюджет, ' + L.own + ' возьмите из своего гардероба' : '; обувь и сумка — в одной гамме')
+      + (L.over ? (S.event==='Свадьба' ? '; это выше вашего бюджета — ' + (male?'костюм':'платье') + ' можно взять напрокат, так выйдет дешевле' : '; это самый доступный вариант — он чуть выше бюджета') : ''), items, meta:L.meta});
   }
   return looks;
 }
@@ -1721,7 +1755,7 @@ function renderLooks(looks){
     return `<div class="look"><div class="look-in">
       <h3>${l.t}</h3><div class="vibe">${l.v}</div>${items}
       <div class="tips"><div class="tips-h">✦ СОВЕТЫ СТИЛИСТА</div><ul>${tips.map(x=>'<li>'+x+'</li>').join('')}</ul></div>
-      <div class="total">✦ ${[S.budget?'бюджет: '+S.budget:'', S.event?String(S.event).toLowerCase():''].filter(Boolean).join(' · ')||'цены ориентировочные'}</div>
+      <div class="total">✦ ${[lookSum(l.items)?'всего примерно '+lookSum(l.items).toLocaleString('ru-RU')+' ₽':'', S.budget?'бюджет: '+S.budget:'', S.event?String(S.event).toLowerCase():''].filter(Boolean).join(' · ')||'цены ориентировочные'}</div>
       <button class="btn ghost to-btn" onclick="openTryOn(${li})">✦ Примерить на себе</button>
     </div></div>`;
   }).join('');
@@ -3664,6 +3698,12 @@ window.saveProfile = ()=>{
 })();
 
 /* ================= ВОЗВРАЩЕНИЕ: попап «Образ дня» ================= */
+/* «Образ дня» не закрывает варианты, пока анкета на экране (прячется стилем только на телефоне) */
+(function(){
+  const st = document.querySelector('.stage');
+  if(!st || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(es=>{ document.body.classList.toggle('quiz-view', es[es.length-1].isIntersecting); }).observe(st);
+})();
 window.forgetLS = ()=>{ try{ ['looka_profile','looka_city','looka_event','looka_day_shown'].forEach(k=>localStorage.removeItem(k)); }catch(e){} document.getElementById('dayFab').style.display='none'; };
 window.goTodayLook = ()=>{ if(window.closeDayLook) closeDayLook(); setTimeout(()=>openTool('today'), 200); };
 window.openDayLook = ()=>{ const ov = document.getElementById('dayOv'); ov.classList.remove('closing'); ov.classList.add('on'); document.body.style.overflow='hidden'; };
