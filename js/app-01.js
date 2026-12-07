@@ -9018,11 +9018,11 @@ window.openBra = ()=>{ openPage('braPage'); renderBra(); };
 /* ================= УХОД ЗА ВЕЩАМИ: ярлык, ткани, SOS-пятно ================= */
 (function(){
 const sym = (svg)=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${svg}</svg>`;
-const TAZ = 'M8 16 H40 L36 36 Q35 40 30 40 H18 Q13 40 12 36 Z M8 16 Q10 12 14 14 M40 16 Q38 12 34 14';
+const TAZ = '<path d="M5 14 L9 36 Q10 40 14 40 H34 Q38 40 39 36 L43 14 M7 20 Q11 16 15 20 T23 20 T31 20 T41 20"/>';
 const SYMS = [
- ['Стирка 30°', sym(TAZ+'<text x="24" y="33" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">30</text>'), 'Машинка, вода не выше 30°. Одна чёрточка под тазом — деликатный режим, две — особо деликатный.'],
- ['Стирка 40°', sym(TAZ+'<text x="24" y="33" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">40</text>'), 'Обычная стирка до 40°. Для повседневного хлопка и синтетики.'],
- ['Только рука', sym(TAZ+'<path d="M24 10 Q28 14 26 20" stroke-width="2"/>'), 'Ручная стирка до 30°, не тереть и не выкручивать. Шёлк, кружево, шерсть.'],
+ ['Стирка 30°', sym(TAZ+'<text x="24" y="35" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">30</text>'), 'Машинка, вода не выше 30°. Одна чёрточка под тазом — деликатный режим, две — особо деликатный.'],
+ ['Стирка 40°', sym(TAZ+'<text x="24" y="35" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">40</text>'), 'Обычная стирка до 40°. Для повседневного хлопка и синтетики.'],
+ ['Только рука', sym(TAZ+'<path d="M18 32 V10 M22 30 V7 M26 30 V7 M30 32 V11 M18 32 Q24 37 30 32" stroke-width="2"/>'), 'Ручная стирка до 30°, не тереть и не выкручивать. Шёлк, кружево, шерсть.'],
  ['Не стирать', sym(TAZ+'<path d="M6 8 L42 42"/>'), 'Только химчистка. Вода убьёт вещь — форму, клеевые слои или цвет.'],
  ['Не отбеливать', sym('<path d="M24 8 L40 38 H8 Z"/><path d="M6 6 L42 42"/>'), 'Никаких средств с хлором и «отбеливателей», даже для белого.'],
  ['Утюг · 1 точка', sym('<path d="M10 34 H40 Q40 22 28 22 H18 Q14 22 12 28 Z"/><circle cx="25" cy="29" r="1.5" fill="currentColor"/>'), 'До 110° без пара: синтетика, ацетат. Через ткань.'],
@@ -13931,20 +13931,20 @@ if(document.readyState!=='loading') heroMoodDraw(); else document.addEventListen
 /* ================= ЖИВОЙ ПРИМЕР НА ГЛАВНОЙ ================= */
 (function(){
 const PEOPLE=[
- {n:'Аня', a:'27 · груша · 164 см', ini:'А', p:['#F2A6C6','#C79DF2'], S:{gender:'Женщина', body:'Груша', height:'160–169', event:'Свидание', budget:'2 000–5 000 ₽', style:'Романтичный', focus:[], season:null}, why:'бёдра шире плеч — акцент вверх, низ спокойный'},
- {n:'Дана', a:'34 · яблоко · 171 см', ini:'Д', p:['#19C6F7','#37E08A'], S:{gender:'Женщина', body:'Яблоко', height:'170–179', event:'Офис / работа', budget:'5 000–12 000 ₽', style:'Минимализм', focus:[], season:null}, why:'вертикали и V-вырез, ничего не давит на талию'},
- {n:'Лиза', a:'22 · песочные часы · 158 см', ini:'Л', p:['#FFB84C','#F2A6C6'], S:{gender:'Женщина', body:'Песочные часы', height:'до 159', event:'Прогулка / кэжуал', budget:'до 2 000 ₽', style:'Спорт-шик', focus:[], season:null}, why:'талия подчёркнута, пропорции вверх — рост визуально больше'},
- {n:'Мария', a:'41 · прямоугольник · 176 см', ini:'М', p:['#C79DF2','#19C6F7'], S:{gender:'Женщина', body:'Прямоугольник', height:'170–179', event:'Торжество', budget:'12 000 ₽ +', style:'Классика', focus:[], season:null}, why:'создаём талию поясом и линиями, длина — сила'}
+ {n:'Аня', a:'27 · груша · 164 см', ini:'А', p:['#F2A6C6','#C79DF2'], S:{gender:'Женщина', figure:'Груша', height:164, hair:'Русый', eyes:'Голубые', skin:'Светлый', event:'Свидание', budget:BUDGETS[1], style:'Романтика', focus:[], season:null}, why:'бёдра шире плеч — акцент вверх, низ спокойный'},
+ {n:'Дана', a:'34 · яблоко · 171 см', ini:'Д', p:['#19C6F7','#37E08A'], S:{gender:'Женщина', figure:'Яблоко', height:171, hair:'Чёрный', eyes:'Карие', skin:'Оливковый', event:'Офис / работа', budget:BUDGETS[2], style:'Минимализм', focus:[], season:null}, why:'вертикали и V-вырез, ничего не давит на талию'},
+ {n:'Лиза', a:'22 · песочные часы · 158 см', ini:'Л', p:['#FFB84C','#F2A6C6'], S:{gender:'Женщина', figure:'Песочные часы', height:158, hair:'Блонд', eyes:'Серые', skin:'Фарфоровый', event:'Прогулка / кэжуал', budget:BUDGETS[0], style:'Спорт', focus:[], season:null}, why:'талия подчёркнута, пропорции вверх — рост визуально больше'},
+ {n:'Мария', a:'41 · прямоугольник · 176 см', ini:'М', p:['#C79DF2','#19C6F7'], S:{gender:'Женщина', figure:'Прямоугольник', height:176, hair:'Каштановый', eyes:'Зелёные', skin:'Средний', event:'Торжество', budget:BUDGETS[3], style:'Классика', focus:[], season:null}, why:'создаём талию поясом и линиями, длина — сила'}
 ];
 let cur=0;
 window.demoPick=i=>{ cur=i; demoDraw(); };
 window.demoDraw=()=>{
   const pp=document.getElementById('demoPeople'), out=document.getElementById('demoOut'); if(!pp||!out) return;
-  pp.innerHTML=PEOPLE.map((p,i)=>`<button class="dp ${i===cur?'on':''}" onclick="demoPick(${i})"><i style="background:linear-gradient(135deg,${p.p[0]},${p.p[1]})">${p.ini}</i><b>${p.n}</b><span>${p.a}</span><em>${p.S.event.toLowerCase()} · ${p.S.budget}</em></button>`).join('');
+  pp.innerHTML=PEOPLE.map((p,i)=>`<button class="dp ${i===cur?'on':''}" onclick="demoPick(${i})"><i style="background:linear-gradient(135deg,${p.p[0]},${p.p[1]})">${p.ini}</i><b>${p.n}</b><span>${p.a}</span><em>${p.S.event.toLowerCase()} · ${p.S.budget.replace(/ /g,' ')}</em></button>`).join('');
   const P=PEOPLE[cur]; const saved=Object.assign({},S); Object.assign(S,P.S); S.season=null;
   let looks=[]; try{ looks=localGen(); }catch(e){ looks=[]; } Object.assign(S,saved);
   out.innerHTML=`<div class="demo-why">✦ Почему так: <b>${P.why}</b> · регион: ${REGIONS[REGION].n}</div>
-    <div class="demo-grid">${looks.slice(0,3).map((l,li)=>HUB.pop(`<div class="demo-look"><div class="dl-h"><b>${l.t}</b><span>${l.v||''}</span></div><ul>${l.items.slice(0,4).map(it=>`<li><span>${it.n}</span><em>${it.p||''}</em></li>`).join('')}</ul>${l.items[0]?(()=>{ const d=document.createElement('div'); d.innerHTML=shopButtons(l.items[0]); const mp=d.querySelector('.mp'); if(!mp) return ''; [...mp.querySelectorAll('a')].slice(3).forEach(a=>a.remove()); mp.classList.add('mp-demo'); d.querySelectorAll('.ig-row,.igs').forEach(x=>x.remove()); return mp.outerHTML; })():''}</div>`,li)).join('')}</div>
+    <div class="demo-grid">${looks.slice(0,3).map((l,li)=>HUB.pop(`<div class="demo-look"><div class="dl-h"><b>${l.t}</b><span>${l.v||''}</span></div><ul>${l.items.map(it=>`<li><span>${it.n}</span><em>${it.p||''}</em></li>`).join('')}</ul>${l.items[0]?(()=>{ const d=document.createElement('div'); d.innerHTML=shopButtons(l.items[0]); const mp=d.querySelector('.mp'); if(!mp) return ''; [...mp.querySelectorAll('a')].slice(3).forEach(a=>a.remove()); mp.classList.add('mp-demo'); d.querySelectorAll('.ig-row,.igs').forEach(x=>x.remove()); return mp.outerHTML; })():''}</div>`,li)).join('')}</div>
     <div class="to-row" style="justify-content:center;margin-top:16px"><button class="btn primary" onclick="goQuiz()">Хочу так же — про меня →</button><span class="to-q">2 минуты · первые 5 подборов бесплатно</span></div>`;
 };
 if(document.readyState!=='loading') setTimeout(demoDraw,50); else document.addEventListener('DOMContentLoaded', ()=>setTimeout(demoDraw,50));

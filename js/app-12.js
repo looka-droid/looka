@@ -39,7 +39,7 @@ if ('serviceWorker' in navigator && swOk) {
     if (document.getElementById('instHint')) return;
     /* пока висит баннер про cookie или открыто окно — не лезем поверх, ждём */
     const ck = document.getElementById('ckBar');
-    const busy = (ck && ck.getBoundingClientRect().height > 0 && getComputedStyle(ck).visibility !== "hidden") || document.querySelector('.modal.open,.sheet.open,[aria-modal="true"]');
+    const busy = (ck && ck.getBoundingClientRect().height > 0 && getComputedStyle(ck).visibility !== "hidden") || document.querySelector('.modal.open,.sheet.open,[aria-modal="true"]') || document.body.classList.contains('quiz-view');
     if (busy) { setTimeout(() => box(html, onOk), 15000); return; }
     const d = document.createElement('div');
     d.id = 'instHint';
