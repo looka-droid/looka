@@ -663,7 +663,7 @@
   const chipsHtml = () => `<button type="button" class="${MS.sv ? '' : 'on'}" onclick="msSv('')">Все услуги</button>`
     + Object.keys(SV).map(s => `<button type="button" class="${MS.sv === s ? 'on' : ''}" onclick="msSv('${s}')">${SV[s]}</button>`).join('');
   const citiesHtml = cities => cities.length > 1 || (cities.length && !MS.city)
-    ? `<div class="mst-cities"><span>Уже есть мастера:</span>${cities.slice(0, 10).map(c => `<button type="button" class="${MS.city.toLowerCase() === c.city.toLowerCase() ? 'on' : ''}" onclick="msCity('${esc(c.city).replace(/'/g, '')}')">${esc(c.city)}<em>${c.n}</em></button>`).join('')}</div>` : '';
+    ? `<div class="mst-cities"><span>Уже есть мастера:</span>${cities.slice(0, 10).map(c => `<button type="button" class="${MS.city.toLowerCase() === c.city.toLowerCase() ? 'on' : ''}" onclick="window.msCity('${esc(c.city).replace(/'/g, '')}')">${esc(c.city)}<em>${c.n}</em></button>`).join('')}</div>` : '';
   /* форма рисуется один раз — иначе догрузка списка стирала бы то, что человек уже вводит в поле города */
   function msRender(){
     const b = msBox(); if(!b) return;
