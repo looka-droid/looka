@@ -137,7 +137,7 @@
 
   /* F.step: 0 — картинки, 1..6 — вопросы, 7 — результат */
   const F = { step:0, pics:[], ans:[], res:null };
-  const load = () => { try{ const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if(o && ST[o.main]) return o; }catch(e){} return null; };
+  const load = () => { try{ const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if(o && ST[o.main] && ST[o.sec]) return o; }catch(e){} return null; };
   const save = r => { try{ localStorage.setItem(KEY, JSON.stringify(r)); }catch(e){} };
 
   const score = () => {
@@ -185,6 +185,138 @@
     return '<a class="ys-shop" href="https://www.wildberries.ru/catalog/0/search.aspx?search=' + e + '" target="_blank" rel="noopener">WB</a>' +
       '<a class="ys-shop" href="https://www.ozon.ru/search/?text=' + e + '" target="_blank" rel="noopener">Ozon</a>'; };
 
+  /* ---------- карточка «Мой стиль» для сторис: 1080×1920 ----------
+     Важное держим между 250 и 1580 px: сверху и снизу сторис закрыты именем и полем ответа.
+     Картинку готовим заранее: телефон разрешает «Поделиться» только сразу после нажатия. */
+  const LINK = 'https://lookastyle.ru/?utm_source=share&utm_medium=style#style';
+  const CARD = { key:'', blob:null, url:'', file:null, busy:'', err:'' };
+  /* в приложении Android (WebView) нет ни сохранения файлов, ни «Поделиться» — там показываем карточку на весь экран */
+  const inApp = () => /; wv\)/.test(navigator.userAgent);
+  const cardKey = r => r.main + '+' + r.sec;
+  const pic = n => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = IMG(n); });
+
+  const cardCanvas = async r => {
+    const s = ST[r.main], s2 = ST[r.sec], W = 1080, H = 1920, P = 90;
+    const FN = ['800 80px Unbounded', '600 40px Unbounded', '500 32px Manrope', '700 32px Manrope'];
+    try{ if(document.fonts && document.fonts.load) await Promise.race([
+      Promise.all(FN.map(f => document.fonts.load(f, 'LOOKA Мой стиль').catch(() => 0))), new Promise(z => setTimeout(z, 4000)) ]); }catch(e){}
+    const im = await Promise.all(s.img.map(pic));
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    const UNB = "Unbounded, 'Golos Text', Arial, sans-serif", MAN = "Manrope, 'Golos Text', Arial, sans-serif";
+    const lin = (x0, x1, cs) => { const g = x.createLinearGradient(x0, 0, x1, 0); cs.forEach((c, i) => g.addColorStop(i / (cs.length - 1), c)); return g; };
+    const glow = (cx, cy, rad, hex, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, hex); g.addColorStop(1, hex + '00');
+      x.globalAlpha = a; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; };
+    const rr = (a, b, w, h, q) => { x.beginPath(); x.moveTo(a + q, b); x.arcTo(a + w, b, a + w, b + h, q); x.arcTo(a + w, b + h, a, b + h, q); x.arcTo(a, b + h, a, b, q); x.arcTo(a, b, a + w, b, q); x.closePath(); };
+    /* шрифт уменьшаем, пока строка не влезет */
+    const fit = (t, wgt, fs, fam, max) => { x.font = wgt + ' ' + fs + 'px ' + fam; while(x.measureText(t).width > max && fs > 22){ fs -= 2; x.font = wgt + ' ' + fs + 'px ' + fam; } };
+    const photo = (i, a, b, w, h) => { x.save(); rr(a, b, w, h, 36); x.clip(); x.fillStyle = lin(a, a + w, s.c); x.fillRect(a, b, w, h);
+      if(i){ const k = Math.max(w / i.width, h / i.height), iw = i.width * k, ih = i.height * k;
+        x.drawImage(i, a - (iw - w) / 2, b - (ih - h) * .22, iw, ih); }
+      x.restore(); rr(a, b, w, h, 36); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.16)'; x.stroke(); };
+
+    const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#6A2BEA'); bg.addColorStop(.4, '#3B1786'); bg.addColorStop(.72, '#1D114C'); bg.addColorStop(1, '#0B5688');
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    glow(W, 120, 900, '#FF2E9A', .6); glow(W, 1250, 760, s.c[0], .3); glow(100, H, 800, '#00E5FF', .4);
+
+    x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+    x.font = '800 46px ' + UNB; x.fillStyle = '#FFFFFF'; x.fillText('LOO', P, 296);
+    const lw = x.measureText('LOO').width; x.fillStyle = '#7FE6FF'; x.fillText('KA', P + lw, 296);
+    x.textAlign = 'right'; x.font = '700 32px ' + MAN; x.fillStyle = '#EEE8FF'; x.fillText('тест на стиль', W - P, 294);
+
+    const top0 = 340, hh = 590, gap = 22, w1 = 558, w2 = W - P * 2 - w1 - gap, h2 = (hh - gap) / 2;
+    photo(im[0], P, top0, w1, hh);
+    photo(im[1], P + w1 + gap, top0, w2, h2);
+    photo(im[2], P + w1 + gap, top0 + h2 + gap, w2, h2);
+
+    x.textAlign = 'left';
+    x.font = '700 42px ' + MAN; x.fillStyle = '#EEE8FF'; x.fillText('Мой стиль', P, 1008);
+    /* название: последнее слово своей строкой, цветом стиля */
+    const wd = s.n.split(' '), l2 = wd.pop(), l1 = wd.join(' ');
+    const longer = l1.length > l2.length ? l1 : l2;
+    fit(longer, 800, 88, UNB, W - P * 2);
+    let f1 = x.font;
+    [l1, l2].forEach(t => { if(x.measureText(t).width > W - P * 2) { fit(t, 800, 88, UNB, W - P * 2); f1 = x.font; } });
+    x.font = f1; x.fillStyle = '#FFFFFF'; x.fillText(l1, P, 1112);
+    x.fillStyle = lin(P, P + x.measureText(l2).width, s.c); x.fillText(l2, P, 1210);
+    fit(s.t, 700, 46, MAN, W - P * 2); x.fillStyle = '#FFFFFF'; x.fillText(s.t, P, 1292);
+    const nt = 'и нотка: ' + s2.n.toLowerCase();
+    fit(nt, 500, 40, MAN, W - P * 2); x.fillStyle = '#EEE8FF'; x.fillText(nt, P, 1356);
+    s.col.forEach((c, i) => { x.beginPath(); x.arc(P + 34 + i * 88, 1428, 34, 0, Math.PI * 2); x.fillStyle = c[0]; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.4)'; x.stroke(); });
+
+    rr(P, 1508, W - P * 2, 92, 46); x.fillStyle = lin(P, W - P, ['#19C6F7', '#C79DF2', '#F2A6C6']); x.fill();
+    const ct = 'А какой у вас? lookastyle.ru/#style';
+    x.textAlign = 'center'; fit(ct, 700, 44, MAN, W - P * 2 - 80); x.fillStyle = '#0B0C12'; x.fillText(ct, W / 2, 1569);
+    return cv;
+  };
+
+  /* вставляем готовую карточку, не перерисовывая весь результат */
+  const cardShow = () => {
+    const b = document.getElementById('ysCard'); if(!b || !F.res) return;
+    const k = cardKey(F.res), ready = CARD.key === k && CARD.url, err = CARD.err === k;
+    b.innerHTML = ready ? '<button type="button" onclick="sfCardOpen()" aria-label="Открыть карточку целиком"><img src="' + CARD.url + '" alt="Карточка «Мой стиль: ' + esc(ST[F.res.main].n) + '»"></button>'
+      : '<span>' + (err ? 'Не получилось нарисовать карточку' : 'Рисую карточку…') + '</span>';
+    [].forEach.call(document.querySelectorAll('.ys-share [data-card]'), e => { e.disabled = !ready; });
+    const sh = document.getElementById('ysShareBtn');
+    if(sh) sh.hidden = !(ready && CARD.file);
+  };
+  const cardMake = async () => {
+    if(!F.res) return;
+    const r = F.res, k = cardKey(r);
+    cardShow();
+    if(CARD.key === k || CARD.busy === k) return;
+    CARD.busy = k; CARD.err = '';
+    let blob = null;
+    try{ const cv = await cardCanvas(r); blob = await new Promise(res => cv.toBlob(res, 'image/png')); }catch(e){}
+    if(CARD.busy !== k) return;           /* пока рисовали, тест прошли заново */
+    CARD.busy = '';
+    if(!blob){ CARD.err = k; cardShow(); return; }
+    if(CARD.url) URL.revokeObjectURL(CARD.url);
+    CARD.key = k; CARD.blob = blob; CARD.url = URL.createObjectURL(blob); CARD.file = null;
+    try{ const f = new File([blob], 'LOOKA-moy-stil.png', { type:'image/png' });
+      if(navigator.share && navigator.canShare && navigator.canShare({ files:[f] })) CARD.file = f; }catch(e){}
+    cardShow();
+  };
+  const drawShare = () => '<div class="ys-share"><div class="ys-mini" id="ysCard"></div><div class="ys-share-t">' +
+    '<div class="ys-lb">Карточка для сторис</div><h4>Покажите подругам свой стиль</h4>' +
+    '<p>' + (inApp() ? 'Откройте карточку на весь экран, сделайте скриншот и выложите в сторис.' : 'Выложите картинку в сторис или отправьте подруге: пусть тоже узнает свой стиль.') + '</p>' +
+    '<div class="ys-share-b">' +
+      (inApp() ? '<button type="button" class="btn primary" data-card onclick="sfCardOpen()" disabled>Открыть карточку</button>'
+        : '<button type="button" class="btn primary" id="ysShareBtn" onclick="sfCardShare()" hidden>Поделиться</button>' +
+          '<button type="button" class="btn ghost" data-card onclick="sfCardSave()" disabled>Скачать</button>') +
+      '<button type="button" class="btn ghost" onclick="sfCardLink()">Ссылка</button>' +
+    '</div></div></div>';
+
+  window.sfCardSave = () => {
+    if(!CARD.url) return;
+    const a = document.createElement('a'); a.href = CARD.url; a.download = 'LOOKA-moy-stil.png'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove(); goal('style_png');
+  };
+  window.sfCardShare = async () => {
+    if(!CARD.file || !F.res) return;
+    try{ await navigator.share({ files:[CARD.file], text:'Мой стиль: ' + ST[F.res.main].n.toLowerCase() + '. А какой у вас? ' + LINK }); goal('style_share'); }
+    catch(e){ if(!e || e.name !== 'AbortError') window.sfCardSave(); }
+  };
+  window.sfCardLink = async () => {
+    let ok = false;
+    try{ await navigator.clipboard.writeText(LINK); ok = true; }catch(e){
+      try{ const t = document.createElement('textarea'); t.value = LINK; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
+        document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e2){} }
+    if(window.myToast) myToast(ok ? 'Ссылка на тест скопирована' : 'Не скопировалось. Адрес теста: lookastyle.ru/#style');
+    if(ok) goal('style_link');
+  };
+  window.sfCardOpen = () => {
+    if(!CARD.url || document.getElementById('ysFull')) return;
+    const was = document.activeElement, d = document.createElement('div');
+    d.id = 'ysFull'; d.className = 'ys-full'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Карточка «Мой стиль»');
+    d.innerHTML = '<img src="' + CARD.url + '" alt=""><button type="button" aria-label="Закрыть">✕</button>';
+    const esc2 = e => { if(e.key === 'Escape') shut(); };
+    const shut = () => { d.remove(); removeEventListener('keydown', esc2); removeEventListener('hashchange', shut); removeEventListener('popstate', shut); try{ was.focus(); }catch(e){} };
+    d.onclick = e => { if(e.target.tagName !== 'IMG') shut(); };
+    addEventListener('keydown', esc2); addEventListener('hashchange', shut); addEventListener('popstate', shut);
+    document.body.appendChild(d); d.querySelector('button').focus();
+  };
+
   const drawRes = () => {
     const r = F.res, s = ST[r.main], s2 = ST[r.sec];
     return '<div class="ys-res" style="--c1:' + s.c[0] + ';--c2:' + s.c[1] + '">' +
@@ -194,14 +326,15 @@
         '<p class="ys-note"><b>Вторая нотка — ' + esc(s2.n.toLowerCase()) + '.</b> ' + esc(s2.t) + '. Берите из этого стиля одну вещь в образ, когда хочется разнообразия.</p></div>' +
         '<div class="ys-shots">' + s.img.map(n => '<img src="' + IMG(n) + '" alt="" loading="lazy" decoding="async">').join('') + '</div>' +
       '</div>' +
+      drawShare() +
       '<div class="ys-cards">' +
-        '<div class="ys-card"><div class="ys-lb">Готовые формулы образа</div><ol class="ys-ol">' + s.f.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div>' +
-        '<div class="ys-card"><div class="ys-lb">База, с которой начать</div><ul class="ys-ul">' + s.b.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
-        '<div class="ys-card"><div class="ys-lb">Ваши цвета</div><div class="ys-cols">' + s.col.map(c => '<span><i style="background:' + c[0] + '"></i>' + esc(c[1]) + '</span>').join('') + '</div>' +
+        '<div class="ys-card k1"><div class="ys-lb"><i>✦</i>Готовые формулы образа</div><ol class="ys-ol">' + s.f.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div>' +
+        '<div class="ys-card k2"><div class="ys-lb"><i>✓</i>База, с которой начать</div><ul class="ys-ul">' + s.b.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
+        '<div class="ys-card k3"><div class="ys-lb"><i>◐</i>Ваши цвета</div><div class="ys-cols">' + s.col.map(c => '<span><i style="background:' + c[0] + '"></i>' + esc(c[1]) + '</span>').join('') + '</div>' +
           '<p class="ys-small">Точные оттенки под кожу и глаза — в «Цветотипе».</p></div>' +
-        '<div class="ys-card"><div class="ys-lb">Что лучше не брать</div><ul class="ys-ul no">' + s.no.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
+        '<div class="ys-card k4"><div class="ys-lb"><i>✕</i>Что лучше не брать</div><ul class="ys-ul no">' + s.no.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
       '</div>' +
-      '<div class="ys-card ys-buy"><div class="ys-lb">С чего начать покупки</div>' + s.wb.map(q => '<div class="ys-row"><span>' + esc(q) + '</span><span class="ys-shops">' + shopLinks(q) + '</span></div>').join('') + '</div>' +
+      '<div class="ys-card ys-buy"><div class="ys-lb"><i>♡</i>С чего начать покупки</div>' + s.wb.map(q => '<div class="ys-row"><span>' + esc(q) + '</span><span class="ys-shops">' + shopLinks(q) + '</span></div>').join('') + '</div>' +
       '<div class="ys-acts">' +
         '<button type="button" class="btn primary" onclick="sfQuiz()">Подобрать образы в этом стиле →</button>' +
         '<button type="button" class="btn ghost" onclick="sfGo(\'color\')">Мои цвета</button>' +
@@ -215,7 +348,8 @@
   const render = () => {
     const b = box(); if(!b) return;
     if(F.step === 0 && !F.res){ const o = load(); if(o){ F.res = o; F.step = QS.length + 1; } }
-    b.innerHTML = '<div class="ys-wrap">' + (F.step === 0 ? drawPics() : F.step <= QS.length ? drawQ() : drawRes()) + '</div>';
+    b.innerHTML = '<div class="ys-wrap' + (F.step > QS.length ? ' res' : '') + '">' + (F.step === 0 ? drawPics() : F.step <= QS.length ? drawQ() : drawRes()) + '</div>';
+    if(F.step > QS.length) cardMake();
   };
 
   window.sfPic = i => {
