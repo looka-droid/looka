@@ -4620,7 +4620,7 @@ ov.innerHTML = `<div class="to-box">
       <button class="btn primary" id="toGo" ${(!hasPhoto||T.busy)?'disabled':''} onclick="runTryOn()">${T.busy?'Генерируем… 20–40 секунд':'✦ Примерить'}</button>
       <span class="to-q">${api?(srvQuota()?quotaLine():`осталось примерок в этом месяце: ${left}`):'примерка включится после подключения ИИ-ключа'}</span>
     </div>
-    <div class="b-priv">Хочется без своего фото — в <b style="cursor:pointer;color:#19C6F7" onclick="closeTryOn();openStudio()">Студии</b> есть манекен с вашими пропорциями, ракурсы и раскладка. Фото отправляется в генеративную модель только на время обработки и не сохраняется ни у нас, ни у провайдера. Результат — ориентир по посадке и сочетанию, не точная копия товара.</div>
+    <div class="b-priv">Хочется без своего фото — в <b style="cursor:pointer;color:#19C6F7" onclick="closeTryOn();openStudio()">Студии</b> есть манекен с вашими пропорциями, ракурсы и раскладка. Фото обрабатывает нейросеть, у себя мы его не храним. Готовая картинка может лежать у сервиса нейросети до 7 дней. Результат — ориентир по посадке и сочетанию, не точная копия товара.</div>
   </div>`;
 }
 window.toPickPhoto = ()=>{ const i=document.getElementById('upInp'); const h=()=>{ i.removeEventListener('change',h); setTimeout(()=>renderTryOn(),600); }; i.addEventListener('change',h); i.click(); };
