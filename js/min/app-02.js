@@ -197,11 +197,8 @@ else { lkClose(); setTimeout(()=>location.reload(), 500); }
 }catch(e){ busy(false); if(f) f.value=''; errBox(e.message); }
 codeBusy = false;
 };
-const otherWays = ()=>`<details class="lk-more"><summary>Другие способы входа</summary>
-    <button class="btn ghost lk-tg" onclick="authTg()">Войти через Telegram</button>
-    <div id="tgLogin"></div>
-    ${vkBlock()}
-    <div id="gBtn" class="g-slot"></div></details>`;
+const otherWays = ()=>vkBlock() + `<details class="lk-more"><summary>Раньше входили через Google или Telegram?</summary>
+    <p class="lk-tgn"><b>Через Google:</b> введите тот же адрес Gmail — откроется ваш прежний аккаунт.<br><b>Через Telegram:</b> напишите на looka.style@mail.ru, поможем.</p></details>`;
 window.lkAuth = (mode, reason)=>{
 mode = mode || 'reg';
 if(mode === 'pw') mode = 'in';
@@ -242,13 +239,8 @@ else if(mode === 'reg') lkOpen(`
     <div class="lk-err" id="lkErr"></div>
     <button class="btn primary" id="lkGo" data-t="✦ Создать аккаунт" onclick="lkDoReg()">✦ Создать аккаунт</button>
     <div class="lk-alt"><button class="lk-link" onclick="lkAuth('in')">Уже есть аккаунт — войти</button></div>
-        <div class="lk-or">или</div>
-    <button class="btn primary lk-tg" onclick="authTg()"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M21.6 4.2 3.3 11.3c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.4c.3.9 1.4 1.1 2 .4l2.5-2.5 4.7 3.5c.8.6 2 .1 2.2-.9l3-14c.2-1-.8-1.9-1.6-1.5Z" fill="currentColor"/></svg>Войти через Telegram</button>
-    <div id="tgLogin"></div>
-    <div class="lk-tgn">Вход в один тап, пароль придумывать не надо. Telegram передаёт нам только имя — ни телефон, ни переписку мы не видим.</div>
     ${vkBlock()}
-    <div id="gBtn" class="g-slot"></div>
-    <div class="lk-foot">Пароль хранится у нас только в зашифрованном виде — восстановить его нельзя, можно только задать новый. Входя через Telegram, VK или Google, вы также принимаете оферту и даёте согласие на обработку персональных данных.</div>`);
+    <div class="lk-foot">Пароль хранится у нас только в зашифрованном виде — восстановить его нельзя, можно только задать новый.</div>`);
 else if(mode === 'in') lkOpen(`
     <h3>Вход в LOOKA</h3>
     <p>Войдите — и анкеты, гардероб, палитра и планы откроются на любом устройстве.</p>
@@ -262,12 +254,7 @@ else if(mode === 'in') lkOpen(`
       <button class="lk-link" onclick="lkAuth('reg')">Создать аккаунт</button>
       <button class="lk-link" onclick="lkAuth('forgot')">Забыли пароль?</button>
     </div>
-    <div class="lk-or">или</div>
-    <button class="btn primary lk-tg" onclick="authTg()"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M21.6 4.2 3.3 11.3c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.4c.3.9 1.4 1.1 2 .4l2.5-2.5 4.7 3.5c.8.6 2 .1 2.2-.9l3-14c.2-1-.8-1.9-1.6-1.5Z" fill="currentColor"/></svg>Войти через Telegram</button>
-    <div id="tgLogin"></div>
-    <div class="lk-tgn">Вход в один тап, пароль придумывать не надо. Telegram передаёт нам только имя — ни телефон, ни переписку мы не видим.</div>
-    ${vkBlock()}
-    <div id="gBtn" class="g-slot"></div>`);
+    ${vkBlock()}`);
 else if(mode === 'forgot') lkOpen(`
     <h3>Вернуть доступ</h3>
     <p>Укажите почту, на которую регистрировались. Пришлём код — по нему зададите новый пароль.</p>
@@ -289,7 +276,6 @@ return v==='telegram' ? 'Код отправлен вам в Telegram. Дейс�
     <div class="lk-err" id="lkErr"></div>
     <button class="btn primary" id="lkGo" data-t="Задать пароль" onclick="lkDoReset()">Задать пароль</button>
     <div class="lk-alt"><button class="lk-link" onclick="lkAuth('forgot')">Прислать код заново</button></div>`);
-setTimeout(()=>{ if(window.authMount) try{ authMount(); }catch(e){} }, 50);
 const o = document.getElementById('lkOv');
 if(o) o.querySelectorAll('input').forEach(i=>i.addEventListener('keydown', e=>{
 if(e.key==='Enter'){ e.preventDefault(); const g=document.getElementById('lkGo'); if(g && !g.disabled) g.click(); } }));
@@ -311,11 +297,9 @@ const j = await post('/auth/register', {name, email, pw});
 saveSession(j);
 if(window.lkGoal) lkGoal('signup');
 if(window.authApply) await authApply(j, 'вашей почте');
-const tgBtn = `<button class="btn primary" style="margin-top:16px" onclick="lkBindTg()">✈ Привязать Telegram — чтобы вернуть пароль</button>`;
 okScreen('Аккаунт создан', j.mail
 ? 'Доступ уже открыт. На почту ушло письмо с кодом подтверждения — он понадобится, если забудете пароль.'
-: 'Доступ уже открыт. Чтобы не потерять пароль, привяжите Telegram — код восстановления будет приходить туда. Это занимает одно нажатие.',
-j.mail ? '' : tgBtn);
+: 'Доступ уже открыт.', '');
 }catch(e){ busy(false); errBox(e.message); }
 };
 window.lkDoIn = async ()=>{
@@ -348,39 +332,6 @@ try{ const j = await post('/auth/reset', {email, code, pw}); saveSession(j);
 if(window.authApply) await authApply(j, 'вашей почте');
 okScreen('Пароль обновлён', 'Вы вошли под новым паролем. Старый больше не действует.');
 }catch(e){ busy(false); errBox(e.message); }
-};
-window.lkBindTg = async ()=>{
-const t = tokenOf();
-if(!t){ lkAuth('in'); return; }
-const o = document.getElementById('lkOv');
-try{
-const j = await post('/auth/tg/bind', {}, true);
-window.open('https://t.me/'+j.bot+'?start='+j.code, '_blank');
-if(o) o.innerHTML = `<div class="lk-win"><button class="lk-x" onclick="lkClose()">✕</button>
-      <h3>Откройте бота и нажмите Start</h3>
-      <p>Мы открыли переписку с ботом LOOKA в новой вкладке. Нажмите там <b>Start</b> — привязка произойдёт сама, возвращаться сюда не нужно.</p>
-      <div class="lk-tick">код ${esc(j.code)}</div>
-      <div class="lk-err" id="lkErr"></div>
-      <div id="lkTgSt" class="lk-foot">Жду подтверждения…</div>
-      <button class="btn ghost" onclick="lkClose()">Закрыть</button></div>`;
-let n = 0;
-const poll = setInterval(async ()=>{
-n++;
-if(n > 60){ clearInterval(poll); const st=document.getElementById('lkTgSt'); if(st) st.textContent = 'Не дождалась. Нажмите «Привязать Telegram» ещё раз.'; return; }
-try{
-const r = await fetch(API()+'/auth/tg/bound', { headers:{ Authorization:'Bearer '+tokenOf() } });
-const q = await r.json();
-if(q.bound){
-clearInterval(poll);
-const w = document.getElementById('lkOv');
-if(w) w.innerHTML = `<div class="lk-win"><button class="lk-x" onclick="lkClose()">✕</button>
-            <div class="lk-ok"><div class="tick">✓</div><b>Telegram привязан</b>
-            <p>Теперь, если забудете пароль, код восстановления придёт вам в Telegram — почта для этого не нужна.</p></div>
-            <button class="btn primary" onclick="lkClose();location.reload()">Готово</button></div>`;
-}
-}catch(e){}
-}, 2000);
-}catch(e){ const el=document.getElementById('lkErr'); if(el){ el.textContent = e.message; el.classList.add('on'); } else toast('Не получилось: '+e.message); }
 };
 window.lkRefreshAccess = async ()=>{
 const t = tokenOf(); if(!t || !API()) return;

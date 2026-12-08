@@ -12436,7 +12436,6 @@ window.renderDash = ()=>{
 };
 window.renderAcc = ()=>{
   const box = document.getElementById('accBox'); if(!box) return;
-  setTimeout(()=>{ if(window.authMount) authMount(); }, 30);
   setTimeout(()=>{ if(window.accPubDraw) accPubDraw(); }, 80);
   /* подсказки городов в профиле — тот же справочник, что и в поездках */
   setTimeout(()=>{
@@ -12479,9 +12478,8 @@ window.renderAcc = ()=>{
   <div class="look badv mk-wide acc-auth"><div class="look-in">
     ${(()=>{ const A2 = window.authState ? authState() : {in:false};
       if(!A2.in) return `<h3>Вход и синхронизация</h3>
-        <div class="tip">Войдите через Google — профиль, гардероб и планы будут доступны на любом устройстве, а вход занимает один тап. Без входа сайт работает как раньше: всё хранится только на этом устройстве.</div>
-        <div id="gBtn" class="g-slot"></div>
-        <div class="b-priv">Мы получаем от Google только имя, почту и аватар. Пароль Google нам не передаётся и не хранится.</div>`;
+        <div class="tip">Войдите по коду из письма — профиль, гардероб и планы будут доступны на любом устройстве. Без входа сайт работает как раньше: всё хранится только на этом устройстве.</div>
+        <div class="act-row"><button class="btn primary" onclick="openAuth()">Войти по почте</button></div>`;
       return `<h3>Вы вошли</h3>
         <div class="acc-mail">${A2.email||''}</div>
         <label class="acc-toggle"><input type="checkbox" ${A2.sync?'checked':''} onchange="authSyncToggle()"><span>Синхронизировать с облаком — профиль подхватится на другом устройстве</span></label>
@@ -12512,7 +12510,7 @@ window.renderAcc = ()=>{
       <div class="act-row"><button class="btn danger" onclick="accWipe()">⌫ Удалить все данные на устройстве</button></div>
       <p>Профиль, гардероб, пройденные анкеты и палитра сотрутся из этого браузера без возможности вернуть. Сначала сохраните файл профиля.</p>
     </div>
-    <div class="b-priv">${(window.authState && authState().in) ? 'Вы вошли — профиль уже синхронизируется с облаком. Файл пригодится как запасная копия: он работает всегда, даже без интернета.' : 'Перенос файлом работает всегда и никому не передаёт ваши данные. Если войти через Google, профиль будет подхватываться на любом устройстве сам.'}</div>
+    <div class="b-priv">${(window.authState && authState().in) ? 'Вы вошли — профиль уже синхронизируется с облаком. Файл пригодится как запасная копия: он работает всегда, даже без интернета.' : 'Перенос файлом работает всегда и никому не передаёт ваши данные. Если войти в аккаунт, профиль будет подхватываться на любом устройстве сам.'}</div>
   </div></div>`;
 };
 window.accGreet = ()=>{
@@ -12526,9 +12524,8 @@ window.accGreet = ()=>{
 document.addEventListener('DOMContentLoaded', ()=>{ if(window.accGreet) accGreet(); });
 if(document.readyState !== 'loading' && window.accGreet) accGreet();
 
-/* ================= ВХОД ЧЕРЕЗ GOOGLE + ОБЛАЧНЫЙ ПРОФИЛЬ ================= */
+/* ================= ВХОД И ОБЛАЧНЫЙ ПРОФИЛЬ ================= */
 (function(){
-const CLIENT_ID = '485514192792-hbbgde4cen2mp816hvm82tjarm129i47.apps.googleusercontent.com';
 /* Синхронизация с аккаунтом.
    Раньше здесь был список из 27 ключей — и в него не попали ни профиль (looka_profile),
    ни прогресс курсов (looka_course), ни сохранённые образы. Человек платил, заходил
@@ -12649,59 +12646,6 @@ window.authApply = async (j, via)=>{
   if(window.__payBack){ window.__payBack = false; setTimeout(()=>payRecheck(), 500); }
   else if(payResumeTake()){ setTimeout(()=>{ if(window.openPay){ openPay(); if(window.payStep) payStep('pay'); } }, 500); }
 };
-let tgPoll=null;
-window.authTg = async ()=>{
-  const consent = document.getElementById('lkConsent');
-  if(consent && !consent.checked){
-    const e = document.getElementById('lkErr');
-    if(e){ e.textContent = 'Отметьте согласие с офертой и на обработку персональных данных'; e.classList.add('on'); }
-    return;
-  }
-  try{
-    const r = await fetch(api('/auth/tg/start'), {method:'POST'}); const j = await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
-    const box=document.getElementById('tgLogin'); if(box) box.innerHTML=`<div class="tip">Откройте бота и нажмите <b>Start</b> — вход произойдёт сам. Код: <b>${j.code}</b></div><div class="st-load"><i></i><i></i><i></i></div>`;
-    window.open('https://t.me/'+j.bot+'?start='+j.code, '_blank');
-    clearInterval(tgPoll); let n=0;
-    tgPoll = setInterval(async ()=>{ n++; if(n>90){ clearInterval(tgPoll); if(box) box.innerHTML='<div class="tip">Время вышло — нажмите ещё раз.</div>'; return; }
-      try{ const p = await fetch(api('/auth/tg/poll?code='+j.code)); const q = await p.json();
-        if(q.status==='ok'){ clearInterval(tgPoll); await authApply(q, 'Telegram'); }
-        if(q.status==='expired'){ clearInterval(tgPoll); if(box) box.innerHTML='<div class="tip">Код устарел — нажмите ещё раз.</div>'; }
-      }catch(e){} }, 2000);
-  }catch(e){ myToast(failTxt(e)); }
-};
-async function onCredential(resp){
-  if(S2.busy) return; S2.busy = true;
-  try{
-    const r = await fetch(api('/auth/google'), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({credential: resp.credential})});
-    const j = await r.json();
-    if(!r.ok) throw new Error(j.error||'вход не удался');
-    await authApply(j, 'вашему Google');
-  }catch(e){ myToast('Вход не удался: '+errPlain(e)); }
-  S2.busy = false;
-}
-
-let gisReady = false;
-window.authMount = ()=>{
-  const slot = document.getElementById('gBtn'); if(!slot) return;
-  const draw = ()=>{
-    try{
-      google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential, auto_select:false, cancel_on_tap_outside:true });
-      slot.innerHTML='';
-      google.accounts.id.renderButton(slot, {theme:'filled_black', size:'large', shape:'pill', text:'signin_with', locale:'ru', width:260});
-    }catch(e){ slot.innerHTML = '<div class="tip">Вход через Google сейчас недоступен. Профиль работает и без него — данные хранятся на устройстве.</div>'; }
-  };
-  const fallback=()=>{ if(slot.querySelector('iframe, div[role=button], .g-fb')) return;
-    slot.innerHTML='<button class="btn g-fb" onclick="authGoogleTry()"><i class="g-ico"></i>Войти через Google</button>'; };
-  setTimeout(fallback, 2500);
-  if(gisReady && window.google && google.accounts) return draw();
-  const s = document.createElement('script');
-  s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
-  s.onload = ()=>{ gisReady = true; draw(); };
-  s.onerror = ()=>{ slot.innerHTML = '<div class="tip">Google не отвечает — возможно, он заблокирован в вашей сети. Профиль работает и без входа: данные хранятся на этом устройстве, перенести можно файлом ниже.</div>'; };
-  document.head.appendChild(s);
-};
-window.authGoogleTry = ()=>{ try{ if(window.google && google.accounts){ google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential }); google.accounts.id.prompt(n=>{ if(n.isNotDisplayed && n.isNotDisplayed()) myToast('Google не открылся — возможно, заблокирован в вашей сети. Войдите через Telegram.'); }); return; } }catch(e){}
-  myToast('Google недоступен в вашей сети — войдите через Telegram'); };
 /* автосинхронизация раз в минуту, если включена */
 setInterval(()=>{ if(S2.token && S2.sync) authSync(true); }, 60000);
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden' && S2.token && S2.sync){
@@ -12969,37 +12913,7 @@ window.dataDownload = ()=>{
 };
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAccPop(); });
 
-window.openAuth = (reason)=>{
-  let ov = document.getElementById('auOv');
-  if(!ov){
-    ov = document.createElement('div'); ov.id='auOv'; ov.className='au-ov';
-    ov.onclick = e=>{ if(e.target===ov) closeAuth(); };
-    document.body.appendChild(ov);
-  }
-  ov.innerHTML = `<div class="au-box">
-    <div class="au-aura"></div>
-    <button class="au-x" onclick="closeAuth()">✕</button>
-    <div class="au-in">
-      <div class="au-mark">✦</div>
-      <div class="cs-k">вход и регистрация</div>
-      <h3>${reason || 'Сохраните результат в свой профиль'}</h3>
-      <p>Один вход — и ваши анкеты, гардероб, палитра и планы будут открываться на любом устройстве. Регистрация отдельная не нужна: аккаунт создаётся автоматически при первом входе.</p>
-      <ul class="au-list">
-        <li>Всё сохранённое подтянется на новом телефоне</li>
-        <li>Стиль-паспорт и «Мой LOOKA» станут доступны</li>
-        <li>Пароль придумывать не надо</li>
-      </ul>
-      <div id="gBtn" class="g-slot au-g"></div>
-      <div class="au-or">или</div>
-      <button class="btn primary au-tg" onclick="authTg()"><svg class="au-tg-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 4.2 3.3 11.3c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.4c.3.9 1.4 1.1 2 .4l2.5-2.7 4.6 3.4c.7.5 1.7.1 1.9-.8l3-14.3c.2-1-.7-1.8-1.6-1.4z"/><path class="au-tg-f" d="m8.1 14.9 9.8-6.6-7.6 7.9-.3 3.6z"/></svg><span>Войти через Telegram</span></button>
-      <div id="tgLogin"></div>
-      <div class="au-note">Google даёт нам только имя, почту и аватар; Telegram — только имя. Пароли нам не передаются. Вход по номеру телефона и почте появится, когда подключим отправку кодов.</div>
-      <button class="btn ghost au-skip" onclick="closeAuth()">Продолжить без входа</button>
-    </div>
-  </div>`;
-  ov.classList.add('open'); document.body.style.overflow='hidden';
-  setTimeout(()=>{ if(window.authMount) authMount(); }, 40);
-};
+window.openAuth = (reason)=>{ if(window.lkAuth) lkAuth('reg', reason); };
 window.closeAuth = ()=>{ const o=document.getElementById('auOv'); if(o){ o.classList.remove('open'); document.body.style.overflow=''; } };
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAuth(); });
 
