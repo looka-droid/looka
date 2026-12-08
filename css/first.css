@@ -2816,3 +2816,13 @@ details.faq.q + details.faq.q{margin-top:10px!important}
 #payOv .pay-x{top:16px;right:16px}
 #payOv .pw-track{display:none}
 #payOv .pw-plan{color:#D6D8EA;font-size:13px}
+#invSec .inv-b{display:grid;gap:18px;padding:22px 20px;border-radius:26px;border:1px solid rgba(255,62,165,.75);background:radial-gradient(90% 130% at 0% 0%,rgba(255,62,165,.5),transparent 62%),radial-gradient(90% 130% at 100% 100%,rgba(25,198,247,.42),transparent 62%),linear-gradient(#2a1a4a,#2a1a4a)}
+.inv-t{min-width:0}
+.inv-t span{display:inline-block;padding:5px 12px;border-radius:99px;font:700 13px/1.2 'Golos Text',sans-serif;color:#0B0C18;background:#7CF0B2}
+.inv-t h2{margin:12px 0 8px;font:800 clamp(24px,3vw,36px)/1.15 'Golos Text',sans-serif;color:#fff;text-wrap:balance}
+.inv-t h2 em{font-style:normal;color:#7CF0B2}
+.inv-t p{margin:0;max-width:60ch;font:500 16px/1.5 'Golos Text',sans-serif;color:#EDEBFA;text-wrap:pretty}
+#invSec .btn{width:100%;min-height:54px;margin:0}
+@media(min-width:800px){#invSec .inv-b{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:32px;padding:32px 36px}
+#invSec .btn{width:auto;padding-inline:32px}
+}

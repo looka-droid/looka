@@ -81,7 +81,7 @@ localStorage.setItem('looka_session', JSON.stringify(Object.assign(prev, {
 token:j.token, email:j.email||prev.email||'', sync:true, paid: !!(j.access&&j.access.paid),
 bal: j.access ? (+j.access.bal||0) : prev.bal, unlimUntil: j.access ? (+j.access.unlimUntil||0) : (prev.unlimUntil||0)
 })));
-if(j.access && j.access.paid && window.unlockAccess) unlockAccess();
+if(j.access && (j.access.paid || +j.access.bal > 0) && window.unlockAccess) unlockAccess();
 const acc = JSON.parse(localStorage.getItem('looka_acc')||'{}');
 if(j.profile && j.profile.name && !acc.name){ acc.name = j.profile.name; localStorage.setItem('looka_acc', JSON.stringify(acc)); }
 }catch(e){}
@@ -188,7 +188,7 @@ if(codeBusy) return;
 if(code.length < 6) return errBox('Введите шесть цифр из письма');
 codeBusy = true; busy(true, 'Проверяю…');
 try{
-const j = await post('/auth/code/check', {email: codeMail, code});
+const j = await post('/auth/code/check', {email: codeMail, code, inv: window.invCode ? invCode() : ''});
 saveSession(j);
 if(j.isNew && window.lkGoal) lkGoal('signup');
 if(!j.isNew) toast('С возвращением!');
@@ -293,7 +293,7 @@ if(!(document.getElementById('lkConsent')||{}).checked) return errBox('Отме�
 if(!API()) return errBox('Сервер LOOKA не подключён — вход пока недоступен');
 busy(true,'Создаю аккаунт…');
 try{
-const j = await post('/auth/register', {name, email, pw});
+const j = await post('/auth/register', {name, email, pw, inv: window.invCode ? invCode() : ''});
 saveSession(j);
 if(window.lkGoal) lkGoal('signup');
 if(window.authApply) await authApply(j, 'вашей почте');
@@ -345,6 +345,7 @@ const was = !!prev.paid;
 prev.paid = paid; prev.bal = +(j.access && j.access.bal) || 0; prev.unlimUntil = +(j.access && j.access.unlimUntil) || 0;
 localStorage.setItem('looka_session', JSON.stringify(prev));
 try{ if(window.updFree) updFree(); }catch(e){}
+if(!paid && prev.bal > 0 && window.unlockAccess) unlockAccess();
 if(paid){ if(window.unlockAccess) unlockAccess(); if(!was) toast('Оплата прошла — доступ открыт ✦'); }
 else { try{ if(!localStorage.getItem('looka_owner')) localStorage.removeItem('looka_access'); }catch(e){} }
 try{ if(window.pgDraw) pgDraw(); }catch(e){}

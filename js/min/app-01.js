@@ -3213,7 +3213,8 @@ if(st==='plan'){
 const unlNow = window.lkUnlimUntil ? lkUnlimUntil() : 0; const why = window.__payWhy || ''; window.__payWhy = '';
 b.innerHTML=`${why ? `<div class="pw-why">${why} — выберите пакет, чтобы продолжить</div>` : ''}<div class="pw-h"><b>Сколько подборов?</b><span>${unlNow ? 'у вас безлимит до ' + new Date(unlNow).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) + ' · пакеты пригодятся после' : 'подписки нет · ничего не продлевается само'}</span></div>
       <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" data-plan="${kk}" onclick="pickPlan('${kk}');window.payGeoKey='ru';payStep('pay')"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT||{})[kk]||''}</span></button>`).join('')}</div>
-      <div class="pw-tip">Подборы не сгорают. Кончились — купите ещё, когда понадобится.</div>`;
+      <div class="pw-tip">Подборы не сгорают. Кончились — купите ещё, когда понадобится.</div>
+      <button class="pw-code" onclick="openInvite()">Или бесплатно: приведи подругу — +10 подборов</button>`;
 }
 if(st==='geo'){
 b.innerHTML=`${back('pay')}<div class="pw-h"><b>Откуда платите?</b><span>от страны зависит способ</span></div>
@@ -3353,7 +3354,8 @@ b.innerHTML = '<div class="pa-now ' + (t.on?'on':'') + '"><span>' + (t.on?'✓ �
 + (L.length ? '<div class="pa-h">Покупки</div><ul class="pa-l">' + L.map(x=>'<li><div><b>' + ((PLANS[x.plan]||{}).t || 'Пакет') + '</b><span>' + new Date(+x.at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) + ' · ' + st(x) + '</span></div><strong>' + (+x.sum).toLocaleString('ru-RU') + ' ₽</strong></li>').join('') + '</ul>' : '')
 + (j && j.bad ? '<div class="pa-st">Не получилось сверить оплату с банком. Напишите нам — зачислим вручную.</div>' : '')
 + '<button class="btn primary pw-next" onclick="openPay()">' + (t.on ? 'Купить ещё' : 'Выбрать пакет') + '</button>'
-+ '<button class="btn ghost pw-next" ' + (busy?'disabled ':'') + 'onclick="openAccess()">Проверить ещё раз</button>';
++ '<button class="btn ghost pw-next" ' + (busy?'disabled ':'') + 'onclick="openAccess()">Проверить ещё раз</button>'
++ '<button class="pw-code" onclick="openInvite()">Приведи подругу — получи 10 подборов</button>';
 };
 draw(null, true);
 draw(await accessSync(true), false);
@@ -3394,6 +3396,46 @@ try{ const j = await check(id, tok); if(j && j.paid) done(j); }catch(e){}
 };
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(run,1200));
 else setTimeout(run,1200);
+})();
+(function(){
+try{
+const m = location.search.match(/[?&]inv=([a-z0-9]{4,12})/i);
+if(m){
+const code = m[1].toLowerCase();
+if(localStorage.getItem('looka_invme') !== code) localStorage.setItem('looka_inv', JSON.stringify({ code, ts: Date.now() }));
+history.replaceState(null, '', location.pathname + location.hash);
+setTimeout(()=>{ try{ if(!(JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token && window.myToast) myToast('Вас пригласили в LOOKA — первые подборы бесплатно'); }catch(e){} }, 2500);
+}
+}catch(e){}
+window.invCode = ()=>{ try{ const r = JSON.parse(localStorage.getItem('looka_inv')||'null');
+return r && Date.now() - r.ts < 30*864e5 && r.code !== localStorage.getItem('looka_invme') ? r.code : ''; }catch(e){ return ''; } };
+window.invRules = ()=>{ openDocFromModal('offer'); setTimeout(()=>{ const x = document.getElementById('offerInv'); if(x) x.scrollIntoView({ block:'start' }); }, 900); };
+window.openInvite = async ()=>{
+let tok = ''; try{ tok = (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token || ''; }catch(e){}
+if(!tok){ if(window.openAuth) openAuth('Войдите, чтобы получить свою ссылку'); return; }
+const o = document.getElementById('payOv'), b = document.getElementById('pwBody'); if(!o || !b) return;
+window.PW = 'invite'; o.classList.add('on','pw-res');
+const nm = document.getElementById('payPlanName'); if(nm) nm.textContent = 'ПРИВЕДИ ПОДРУГУ';
+const cl = document.getElementById('pwCodeLink'); if(cl) cl.style.display = 'none';
+b.innerHTML = '<div class="pa-st">Готовлю вашу ссылку…</div>';
+let j = null;
+try{ const r = await fetch(PAY_API()+'/auth/invite', { headers:{ Authorization:'Bearer '+tok } }); if(r.ok) j = await r.json(); }catch(e){}
+if(window.PW !== 'invite') return;
+if(!j || !j.code){ b.innerHTML = '<div class="pa-st">Не получилось загрузить ссылку. Проверьте интернет и попробуйте ещё раз.</div><button class="btn primary pw-next" onclick="openInvite()">Попробовать ещё раз</button>'; return; }
+try{ localStorage.setItem('looka_invme', j.code); }catch(e){}
+const link = 'https://lookastyle.ru/?inv=' + j.code, full = j.n >= j.max;
+window.__invLink = link;
+let dots = ''; for(let i=0;i<j.max;i++) dots += '<i class="' + (i < j.n ? 'on' : '') + '">' + (i < j.n ? '✓' : i+1) + '</i>';
+b.innerHTML = '<div class="pa-now on"><span>' + (full ? '✓ все награды получены' : 'подарок за подругу') + '</span><b>' + (full ? 'Вам начислено ' + j.n*j.picks + ' подборов' : '+' + j.picks + ' подборов за каждую') + '</b><em>'
++ (full ? 'Спасибо! Ссылкой можно делиться и дальше, но подарки закончились.' : 'Подруга, сестра или мама заходит по вашей ссылке и подтверждает почту — подборы сразу ваши.') + '</em>'
++ '<div class="iv-dots">' + dots + '<u>' + (j.n ? 'пришли: ' + j.n + ' из ' + j.max : 'можно пригласить троих') + '</u></div></div>'
++ '<button type="button" class="iv-link" onclick="invCopy()"><span>' + link.replace('https://','') + '</span><b>Копировать</b></button>'
++ (navigator.share ? '<button class="btn primary pw-next" onclick="invShare()">Отправить подруге</button>' : '<button class="btn primary pw-next" onclick="invCopy()">Скопировать ссылку</button>')
++ '<button class="pw-code" onclick="invRules()">Правила акции</button>';
+};
+window.invCopy = ()=>{ const ok = ()=>{ if(window.myToast) myToast('Ссылка скопирована — отправьте подруге'); };
+try{ navigator.clipboard.writeText(window.__invLink).then(ok, ()=>window.prompt('Скопируйте ссылку', window.__invLink)); }catch(e){ window.prompt('Скопируйте ссылку', window.__invLink); } };
+window.invShare = ()=>{ try{ navigator.share({ title:'LOOKA', text:'Нашла ИИ-стилиста: подбирает образы под фигуру и цветотип. Первые подборы бесплатно', url: window.__invLink }).catch(()=>{}); }catch(e){ invCopy(); } };
 })();
 window.openDocFromModal = doc=>{
 if(window.lkClose) lkClose();
@@ -11897,6 +11939,7 @@ return stats + (T?`<div class="ap-tags">✦ ${T}</div>`:''); })()}
     </div><div class="ap-scroll">
     <div class="ap-grp">Профиль</div>
     <button class="ap-it" onclick="closeAccPop();openAccess()"><i>₽</i><span>Мой доступ и покупки</span><em>подборы, безлимит, проверка оплаты</em></button>
+    <button class="ap-it" onclick="closeAccPop();openInvite()"><i>♥</i><span>Приведи подругу</span><em>+10 подборов за каждую</em></button>
     <button class="ap-it" onclick="closeAccPop();openPage('myPage');setTimeout(()=>myTab('profile'),350)"><i>◆</i><span>Редактировать профиль</span><em>имя, фото, дата рождения, город</em></button>
     <button class="ap-it" onclick="closeAccPop();openPage('passPage')"><i>▤</i><span>Стиль-паспорт</span><em>всё о вас на одной странице</em></button>
     <button class="ap-it" onclick="closeAccPop();openPage('myPage');setTimeout(()=>myTab('results'),350)"><i>✧</i><span>Мои результаты</span><em>все пройденные анкеты и разборы</em></button>
