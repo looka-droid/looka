@@ -39,9 +39,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/first.css?v=5b8557a8">
-<link id="cssAll" rel="preload" as="style" href="css/site.min.css?v=60681373" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="css/site.min.css?v=60681373"></noscript>
+<link rel="stylesheet" href="css/first.css?v=4e92cb29">
+<link id="cssAll" rel="preload" as="style" href="css/site.min.css?v=b00865ad" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="css/site.min.css?v=b00865ad"></noscript>
 <script>
 /* старые браузеры без preload — обычная загрузка стилей */
 (function(){ var l=document.getElementById('cssAll'); try{ if(!l.relList.supports('preload')) l.rel='stylesheet'; }catch(e){ l.rel='stylesheet'; }
@@ -184,6 +184,19 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){
   <p class="lead">Выберите пример — LOOKA прямо сейчас соберёт три образа по её параметрам, теми же правилами, что и для вас. Девушки условные, вещи — из магазинов вашего региона.</p>
   <div class="demo-people" id="demoPeople"></div>
   <div class="demo-out" id="demoOut"></div>
+</section>
+
+<section class="sec" id="whySec">
+  <div class="eyebrow">честный вопрос</div>
+  <h2 class="big">Почему не спросить <span class="holo">обычный чат с ИИ?</span></h2>
+  <p class="lead">Можно. Если вопрос простой — он ответит. LOOKA нужна, когда хочется готового ответа про вас, а не переписки.</p>
+  <div class="why-grid">
+    <div class="why-c"><h3>Проверить вещь до заказа</h3><p class="why-no"><b>В обычном чате</b>опишите вещь словами и сами найдите отзывы</p><p class="why-yes"><b>В LOOKA</b>ссылка с WB — и LOOKA сама смотрит состав, отзывы и размер</p></div>
+    <div class="why-c"><h3>Собрать образ</h3><p class="why-no"><b>В обычном чате</b>придумайте, что спросить и как рассказать о себе</p><p class="why-yes"><b>В LOOKA</b>нажимаете на варианты — 3 минуты, под фигуру и бюджет</p></div>
+    <div class="why-c"><h3>Найти эти вещи</h3><p class="why-no"><b>В обычном чате</b>получите совет, дальше ищите сами</p><p class="why-yes"><b>В LOOKA</b>сразу кнопки в магазины вашего региона</p></div>
+    <div class="why-c"><h3>Не потерять</h3><p class="why-no"><b>В обычном чате</b>совет останется где-то в переписке</p><p class="why-yes"><b>В LOOKA</b>гардероб, палитра и паспорт стиля в одном месте</p></div>
+  </div>
+  <div class="to-row why-row"><button class="btn primary" onclick="openCheck()">Проверить вещь до заказа</button><span class="to-q">вставьте ссылку на вещь, в которой сомневаетесь</span></div>
 </section>
 
 <section class="sec reveal" id="subSec">
