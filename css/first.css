@@ -2826,3 +2826,11 @@ details.faq.q + details.faq.q{margin-top:10px!important}
 @media(min-width:800px){#invSec .inv-b{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:32px;padding:32px 36px}
 #invSec .btn{width:auto;padding-inline:32px}
 }
+header .nav-dd .dd,#topbar .nav-dd .dd{border:1px solid rgba(199,166,255,.7)!important;border-radius:22px!important;padding:16px!important;background:linear-gradient(155deg,rgba(123,44,255,.36),rgba(255,46,154,.15) 52%,rgba(25,198,247,.22)),linear-gradient(#17182d,#17182d)!important;box-shadow:0 30px 80px rgba(0,0,0,.7)!important}
+.nav-dd .dd::after{display:none}
+.nav-dd .dd button{border-color:rgba(199,166,255,.35)!important;background:rgba(255,255,255,.07)!important;color:#fff!important;font-size:15px!important}
+.nav-dd .dd button em{font:500 13px/1.35 'Golos Text',sans-serif!important;letter-spacing:0!important;color:#D9D4F2!important;white-space:normal!important}
+.nav-dd .dd button:hover{background:rgba(150,110,255,.32)!important;border-color:#C7A6FF!important}
+.nav-dd .dd button{align-content:center}
+@media(min-width:1180px){.topnav>.nav-dd:nth-of-type(2) .dd,.topnav>.nav-dd:nth-of-type(2) .dd.open{width:820px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:1fr}
+}

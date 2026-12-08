@@ -448,6 +448,7 @@ out.innerHTML = `
           <i class="wt-sw" style="${trSw(n, d.take)}"></i>
           <span class="wt-nm">${esc(n)}</span><em class="wt-ok">✓</em></div>`).join('')}</div>
         ${L.why?`<p class="wt-why">${esc(L.why)}</p>`:''}
+        ${window.picBtn?picBtn(L.t, L.items):''}
       </div></div>`).join('')}`;
 try{ out.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){}
 }

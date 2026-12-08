@@ -581,6 +581,7 @@ window.wtPick = async key=>{
               <div class="wt-miss-h"><i>+</i><div><b>${esc(wtCap(L.add.n))}</b><span>этого в шкафу нет — без него образ не собрать</span></div>${L.add.p?`<em>${esc(L.add.p)}</em>`:''}</div>
               ${sb(L.add)}</div>`:''}
           ${(L.items||[]).map(it=>`<div class="item"><div class="nm">${esc(it.n)}</div>${it.p?`<div class="pr">${esc(it.p)}</div>`:''}${sb(it)}</div>`).join('')}
+          ${window.picBtn?picBtn(L.t, (L.own||[]).map(n=>{ const q = wtSplit(n); return [q.n, q.col].filter(Boolean).join(' '); }).concat(L.add||[], L.items||[])):''}
           ${L._clash?`<div class="wt-warn"><i>!</i><div>
             <b>Похоже на ошибку подбора: ${esc(wtSplit(L._clash[0]).n)} и ${esc(wtSplit(L._clash[1]).n)} в одном образе.</b>
             <span>Платье и комбинезон закрывают и верх, и низ — второй верх к ним не надевают. Если у вещи в гардеробе указана не та категория, поправьте её, и подбор станет точнее.</span>

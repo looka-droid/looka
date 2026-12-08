@@ -1761,7 +1761,7 @@ function todayLookHTML(band, wet, ev){
   S.event = prevEv; S.budget = prevB;
   return `<div class="look td-look"><div class="look-in"><h3>Образ на сегодня · ${look.t}</h3>
     <div class="td-prof">${prof.map(p=>'<span>'+p+'</span>').join('')}</div>
-    <div class="vibe">${look.v}</div>${ownLine}${items}
+    <div class="vibe">${look.v}</div>${ownLine}${items}${window.picBtn?picBtn(look.t, look.items):''}
     <div class="tips"><div class="tips-h">✦ СОВЕТЫ СТИЛИСТА</div><ul>${tips.map(x=>'<li>'+x+'</li>').join('')}</ul></div>
     <div class="total">✦ под погоду и ваш профиль · ${ev.toLowerCase()}</div></div></div>`;
 }
@@ -1812,6 +1812,7 @@ function tripCapsuleHTML(band, wet, fmt, days, budget){
 
 function renderLooks(looks){
   window._lastLooks = looks;
+  try{ localStorage.setItem('looka_last_looks', JSON.stringify(looks.slice(0,3).map(l=>({t:l.t, v:l.v, items:(l.items||[]).map(i=>({n:i.n, q:i.q, p:i.p}))})))); }catch(e){}
   const wrap = document.getElementById('looks');
   wrap.innerHTML = looks.map((l,li)=>{
     const items = l.items.map(it=>{
@@ -2405,31 +2406,21 @@ window.goQuiz = ()=>{
   const ldg = document.getElementById('loading');
   if(st.style.display === 'none' && !(ldg && ldg.style.display === 'block')){ st.style.display = 'grid'; if(window.quizHideDone) quizHideDone(); }
   st.classList.remove('stage-pop'); void st.offsetWidth; st.classList.add('stage-pop');
-  /* плавно подъезжаем к анкете и держим цель, пока страница доверстывается
-     (картинки догружаются и сдвигают разметку — без этого уносит обратно наверх) */
+  /* Сразу встаём на анкету. Плавная прокрутка здесь пролетала до футера: блоки выше ещё не
+     отрисованы, их высота меняется на ходу, и цель уезжала. Потом секунду держим место. */
   if(window.QZ_SCROLL) clearInterval(window.QZ_SCROLL);
-  const target = ()=> Math.max(0, st.getBoundingClientRect().top + window.scrollY - 96);
-  let userMoved = false;
-  const stop = ()=>{ userMoved = true; };
-  window.addEventListener('wheel', stop, {passive:true});
-  window.addEventListener('touchstart', stop, {passive:true});
-  window.addEventListener('keydown', stop);
+  const root = document.documentElement;
+  const jump = ()=>{ const y = Math.max(0, Math.round(st.getBoundingClientRect().top + window.scrollY - 96));
+    if(Math.abs(window.scrollY - y) < 4) return true;
+    const was = root.style.scrollBehavior; root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, y); root.style.scrollBehavior = was; return false; };
+  const EV = ['wheel','touchstart','keydown','mousedown'];
   const done = ()=>{ clearInterval(window.QZ_SCROLL); window.QZ_SCROLL = null;
-    window.removeEventListener('wheel', stop); window.removeEventListener('touchstart', stop);
-    window.removeEventListener('keydown', stop); };
-  requestAnimationFrame(()=>{ try{ window.scrollTo({ top: target(), behavior: 'smooth' }); }
-    catch(e){ window.scrollTo(0, target()); } });
-  let last = -1, still = 0, tries = 0;
-  window.QZ_SCROLL = setInterval(()=>{
-    if(userMoved || ++tries > 18){ done(); return; }
-    const y = Math.round(window.scrollY);
-    if(y === last) still++; else { still = 0; last = y; }
-    if(still < 2) return;
-    const want = target();
-    if(Math.abs(y - want) > 10){ still = 0;
-      try{ window.scrollTo({ top: want, behavior: 'smooth' }); }catch(e){ window.scrollTo(0, want); }
-    } else done();
-  }, 170);
+    EV.forEach(e=>window.removeEventListener(e, done)); };
+  EV.forEach(e=>window.addEventListener(e, done, {passive:true}));
+  jump(); requestAnimationFrame(jump);
+  let still = 0, tries = 0;
+  window.QZ_SCROLL = setInterval(()=>{ still = jump() ? still + 1 : 0; if(still > 8 || ++tries > 40) done(); }, 60);
 };
 
 /* ---- интерактив конвейера v4: цвет + живые подзначения ---- */
@@ -5040,44 +5031,42 @@ function lookDesc(l){
 }
 window.openTryOn = idx=>{
   const looks = window._lastLooks||[]; T.look = looks[idx]; if(!T.look) return;
-  T.refs = [];
+  T.refs = []; T.err = '';
   let ov = document.getElementById('toOv');
   if(!ov){ ov = document.createElement('div'); ov.id='toOv'; ov.className='to-ov'; ov.onclick = e=>{ if(e.target===ov) closeTryOn(); }; document.body.appendChild(ov); }
   renderTryOn();
-  ov.classList.add('open'); document.body.style.overflow='hidden';
+  ov.classList.add('open'); document.body.classList.add('to-open'); document.body.style.overflow='hidden';
 };
-window.closeTryOn = ()=>{ const ov=document.getElementById('toOv'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; };
+window.closeTryOn = ()=>{ document.body.classList.remove('to-open'); const ov=document.getElementById('toOv'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; };
 function renderTryOn(result){
   const ov = document.getElementById('toOv'); const {left} = quotaLeft();
   const hasPhoto = !!S.photo;
   const api = LOOKA_API || GEMINI_KEY;
-  ov.innerHTML = `<div class="to-box">
-    <button class="to-x" onclick="closeTryOn()">✕</button>
-    <div class="eyebrow">примерка · ${T.look.t}</div>
-    <h3>Как этот образ сядет именно на вас</h3>
-    <p class="to-lead">Нейросеть переносит весь комплект на ваше фото: лицо, причёска и фигура сохраняются, одежда — из образа. Фон студийный.</p>
-    <div class="to-grid">
-      <div class="to-col">
-        <div class="to-k">1 · Ваше фото ${hasPhoto?'<b class="ok">✓ из анкеты</b>':''}</div>
-        ${hasPhoto?`<img class="to-ph" src="data:image/jpeg;base64,${S.photo}" alt="">`:`<div class="to-drop" onclick="toPickPhoto()">Загрузите фото в полный рост<br><span>ровный свет, без фильтров, одежда по фигуре</span></div>`}
-        <button class="chip" onclick="toPickPhoto()">${hasPhoto?'заменить фото':'выбрать файл'}</button>
+  const note = api ? (srvQuota() ? '1 примерка — 1 подбор · ' + quotaLine() : 'осталось примерок в этом месяце: ' + left) : 'примерка скоро включится';
+  const go = `<button class="btn primary" id="toGo" ${T.busy?'disabled':''} onclick="${hasPhoto?(result?'runTryOn(1)':'runTryOn()'):'toPickPhoto()'}">${T.busy?'Примеряю… 20–40 секунд':!hasPhoto?'Загрузить фото':result?'Ещё вариант':'✦ Примерить на себе'}</button>`;
+  ov.innerHTML = `<div class="to-box" role="dialog" aria-modal="true" aria-label="Примерка образа">
+    <button class="to-x" onclick="closeTryOn()" aria-label="Закрыть">✕</button>
+    <div class="to-top"><span>Примерка на себе</span><h3>${T.look.t}</h3>
+    <p class="to-lead">${result?'Готово! Вот как образ смотрится на вас.':'Надену этот образ на ваше фото. Лицо, причёска и фигура останутся вашими.'}</p></div>
+    ${result?`<div class="to-res"><div><img src="${S.photo?'data:image/jpeg;base64,'+S.photo:''}" alt="Ваше фото"><em>Было</em></div><div><img src="${result}" alt="Вы в этом образе"><em>Стало</em></div></div><a class="btn ghost to-save" download="looka-tryon.png" href="${result}">Сохранить фото</a>`:`<div class="to-grid">
+      <div class="to-card">
+        <div class="to-k"><i>1</i>Ваше фото</div>
+        ${hasPhoto?`<div class="to-phw"><img class="to-ph" src="data:image/jpeg;base64,${S.photo}" alt="Ваше фото"><button onclick="toPickPhoto()">Заменить фото</button></div>`:`<button class="to-drop" onclick="toPickPhoto()"><i>＋</i><b>Загрузите фото в полный рост</b><span>При ровном свете, без фильтров</span></button>`}
       </div>
-      <div class="to-col">
-        <div class="to-k">2 · Одежда</div>
-        <div class="to-desc">${T.look.items.map(i=>'<span>'+i.n+'</span>').join('')}</div>
-        <div class="to-k" style="margin-top:12px">Точнее — с фото вещей <span class="to-opt">по желанию, до 4</span></div>
-        <div class="to-refs" id="toRefs">${T.refs.map((r,i)=>`<div class="to-ref"><img src="${r}"><button onclick="toDelRef(${i})">✕</button></div>`).join('')}
-          ${T.refs.length<4?'<label class="to-add">+ фото с WB / Ozon<input type="file" accept="image/*" multiple onchange="toAddRefs(this.files)"></label>':''}</div>
-        <div class="b-priv">Откройте вещь на маркетплейсе, сохраните её фото и добавьте сюда — нейросеть перенесёт именно её, а не «похожую».</div>
+      <div class="to-card">
+        <div class="to-k"><i>2</i>Что наденем<u>${T.look.items.length}</u></div>
+        <ul class="to-desc">${T.look.items.map(i=>'<li>'+i.n+'</li>').join('')}</ul>
+        <div class="to-more"><b>Хотите именно те вещи?</b><span>По желанию: добавьте до 4 фото товаров с WB или Ozon, и я надену их, а не похожие.</span>
+          <div class="to-refs" id="toRefs">${T.refs.map((r,i)=>`<div class="to-ref"><img src="${r}" alt="Вещь ${i+1}"><button onclick="toDelRef(${i})" aria-label="Убрать фото">✕</button></div>`).join('')}
+          ${T.refs.length<4?'<label class="to-add"><i>＋</i>фото вещи<input type="file" accept="image/*" multiple onchange="toAddRefs(this.files)"></label>':''}</div></div>
       </div>
-    </div>
-    ${result?`<div class="to-res"><img src="${result}" alt="примерка"><div class="to-row"><a class="btn primary" download="looka-tryon.png" href="${result}">Сохранить</a><button class="btn ghost" onclick="runTryOn(1)">Ещё вариант</button></div></div>`:''}
-    <div class="to-row">
-      <button class="btn primary" id="toGo" ${(!hasPhoto||T.busy)?'disabled':''} onclick="runTryOn()">${T.busy?'Генерируем… 20–40 секунд':'✦ Примерить'}</button>
-      <span class="to-q">${api?(srvQuota()?quotaLine():`осталось примерок в этом месяце: ${left}`):'примерка включится после подключения ИИ-ключа'}</span>
-    </div>
-    <div class="b-priv">Хочется без своего фото — в <b style="cursor:pointer;color:#19C6F7" onclick="closeTryOn();openStudio()">Студии</b> есть манекен с вашими пропорциями, ракурсы и раскладка. Фото обрабатывает нейросеть, у себя мы его не храним. Готовая картинка может лежать у сервиса нейросети до 7 дней. Результат — ориентир по посадке и сочетанию, не точная копия товара.</div>
+    </div>`}
+    ${T.err?`<div class="pt-err pt-fail" role="alert"><b>Примерка не получилась</b><span>${T.err}</span></div>`:''}
+    <div class="to-foot">${go}<span>${note}</span></div>
+    <p class="to-priv">Фото обрабатывает нейросеть, у себя мы его не храним; готовая картинка может лежать у сервиса нейросети до 7 дней. Результат показывает посадку и сочетание, это не точная копия товара. Без своего фото — <button onclick="closeTryOn();openStudio()">примерка на манекене</button>.</p>
   </div>`;
+  if(result) ov.scrollTop = 0;
+  else if(T.err){ const er = ov.querySelector('.pt-fail'); if(er) er.scrollIntoView({block:'center'}); }
 }
 window.toPickPhoto = ()=>{ const i=document.getElementById('upInp'); const h=()=>{ i.removeEventListener('change',h); setTimeout(()=>renderTryOn(),600); }; i.addEventListener('change',h); i.click(); };
 window.toAddRefs = async files=>{ for(const f of Array.from(files).slice(0, 4-T.refs.length)) T.refs.push(await fileToB64(f, 900)); renderTryOn(); };
@@ -5087,7 +5076,7 @@ window.runTryOn = async fresh=>{
   if(!api && !key){ if(window.myToast) myToast('Примерка включится после подключения ИИ-ключа'); return; }
   if(!S.photo) return;
   if(!srvQuota() && quotaLeft().left<=0){ if(window.myToast) myToast('Лимит примерок на этот месяц исчерпан'); return; }
-  T.busy = true; renderTryOn();
+  T.busy = true; T.err = ''; renderTryOn();
   try{
     const refs = T.refs.map(d=>d.split(',')[1]);
     let img = null, mime = 'image/png';
@@ -5116,8 +5105,8 @@ window.runTryOn = async fresh=>{
     quotaUse(); T.busy = false;
     renderTryOn(`data:${mime};base64,${img}`);
   }catch(e){
-    T.busy = false; renderTryOn();
-    if(window.myToast) myToast(failTxt(e));
+    T.busy = false; T.err = e && (e.pay || e.login) ? '' : String(failTxt(e)||'попробуйте ещё раз').replace(/[<>&]/g,''); renderTryOn();
+    if(T.err && window.myToast) myToast(T.err);
   }
 };
 })();
@@ -6336,7 +6325,7 @@ window.evAiPlan = async ()=>{ const box=document.getElementById('evAi'); if(!box
   try{ const r=await aiFetch({ body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1500, messages:[{role:'user',content:prompt}] }) }); const j=await r.json(); const txt=(j.content||[]).map(c=>c.text||'').join(''); const m=txt.match(/\{[\s\S]*\}/); const R=JSON.parse(m?m[0]:txt);
     box.innerHTML=`<div class="lc-one"><div class="cs-k">ОБРАЗ ПОД ${(E.where||'МЕСТО').toUpperCase()}${E.when?' · '+E.when.toUpperCase():''}</div><b>${R.look.title}</b><span>${R.look.why}</span>
       ${(R.look.items||[]).map((it,i)=>HUB.pop(`<div class="item"><div class="nm">${it.n}</div><div class="tip">${it.why||''}</div>${shopButtons({n:it.n,q:it.q||it.n})}</div>`,i)).join('')}
-      <div class="cs-k" style="margin-top:12px">КРАСОТА ПОД СВЕТ И ВРЕМЯ</div><div class="cs-row"><b>Макияж</b><span>${R.beauty.mk}</span></div><div class="cs-row"><b>Волосы</b><span>${R.beauty.hair}</span></div><div class="cs-row"><b>Аромат</b><span>${R.beauty.scent}</span></div>
+      ${window.picBtn?picBtn(R.look.title, R.look.items):''}<div class="cs-k" style="margin-top:12px">КРАСОТА ПОД СВЕТ И ВРЕМЯ</div><div class="cs-row"><b>Макияж</b><span>${R.beauty.mk}</span></div><div class="cs-row"><b>Волосы</b><span>${R.beauty.hair}</span></div><div class="cs-row"><b>Аромат</b><span>${R.beauty.scent}</span></div>
       <div class="cs-k" style="margin-top:12px">ПРАКТИЧНО</div><ul class="lc-list">${(R.practical||[]).map(x=>`<li>${x}</li>`).join('')}</ul>
       <div class="cs-k" style="margin-top:12px">НЕ НАДЕВАТЬ СЮДА</div><ul class="lc-list no">${(R.dont||[]).map(x=>`<li>${x}</li>`).join('')}</ul>
       ${R.line?`<div class="lf-say" style="margin-top:12px;font-size:15px">${R.line}</div>`:''}</div>`;
@@ -9074,11 +9063,23 @@ const bodyEn = ()=>{
   if(S.clothSize) p.push('RU size '+S.clothSize);
   return p.join(', ') || 'average female proportions';
 };
-const outfit = ()=>{ const l = (window._lastLooks||[])[ST.lookIdx]; return (l ? l.items.map(i=>i.n).join(', ') : ST.desc || '').trim(); };
+/* последние образы из анкеты: после перезагрузки страницы берём сохранённые */
+const myLooks = ()=>{
+  if(window._lastLooks && window._lastLooks.length) return window._lastLooks;
+  try{ const a = JSON.parse(localStorage.getItem('looka_last_looks')||'[]'); return Array.isArray(a) ? a.filter(l=>l && l.t && Array.isArray(l.items)) : []; }catch(e){ return []; }
+};
+const SAMPLES = [
+  ['Город', 'бежевый тренч, белая рубашка, прямые синие джинсы, коричневые лоферы, сумка через плечо'],
+  ['Офис', 'серый приталенный жакет, шёлковая молочная блуза, чёрные брюки со стрелками, чёрные лодочки'],
+  ['Свидание', 'платье-комбинация цвета бордо миди, чёрный жакет, босоножки на каблуке, маленькая сумка'],
+  ['Выходные', 'объёмный молочный свитер, широкие джинсы, белые кроссовки, шерстяной шарф']
+];
+const escS = t => String(t==null?'':t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const outfit = ()=>{ const l = myLooks()[ST.lookIdx]; return (l ? l.items.map(i=>i.n).join(', ') : ST.desc || '').trim(); };
 
 const MODES = {
   mannequin:{ t:'Манекен с моими пропорциями', ic:'▧', d:'Образ на манекене вашего телосложения — без загрузки своего фото', face:0,
-    tip:'Манекен строится по росту, весу и типу фигуры из анкеты — посадка видна честно, а лицо не нужно.',
+    tip:'Покажу одежду на манекене с вашим ростом, весом и фигурой. Фото не нужно.',
     prompt:o=>`Premium boutique display photo: a realistic matte light-grey female fashion mannequin with THESE exact body proportions: ${bodyEn()}. The mannequin is dressed in the complete outfit: ${o}. Depict every listed item, do not add or invent clothing. Elegant minimalist studio, soft warm spotlight, neutral dark backdrop, high-end product photography, sharp fabric detail, no face features, no text, no watermarks.` },
   views:{ t:'Со всех сторон', ic:'◑', d:'Один образ в четырёх ракурсах: спереди, сбоку, сзади, 3/4', face:0, faceOpt:1,
     tip:'Отвечает на главный вопрос примерочной: «а как это сзади?». С вашим фото — на вас, без фото — на манекене с вашими пропорциями.',
@@ -9097,8 +9098,12 @@ const MODES = {
 async function fileB64(f, max){ return new Promise(res=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); const k=Math.min(1,max/Math.max(img.width,img.height)); c.width=img.width*k; c.height=img.height*k; c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',.88)); }; img.src=URL.createObjectURL(f); }); }
 
 window.stPick = m=>{ ST.mode = m; renderStudio(); };
-window.stLook = i=>{ ST.lookIdx = i===ST.lookIdx?null:i; renderStudio(); };
-window.stDesc = v=>{ ST.desc = v; const b = document.getElementById('stGo'); if(b) b.disabled = !stReady(); };
+window.stLook = i=>{ ST.lookIdx = i===ST.lookIdx?null:i; ST.desc = ''; renderStudio(); };
+window.stSample = i=>{ ST.lookIdx = null; ST.desc = SAMPLES[i][1]; renderStudio(); };
+window.stBody = (k, el)=>{ const L = k==='height' ? [145,205] : [40,140]; const v = Math.round(+el.value);
+  if(!v){ el.value = S[k]; return; } S[k] = Math.min(L[1], Math.max(L[0], v)); el.value = S[k]; if(window.saveLS) saveLS(); };
+window.stFig = i=>{ S.figure = FIG_F[i]; if(window.saveLS) saveLS(); renderStudio(); };
+window.stDesc = v=>{ ST.desc = v; if(v && ST.lookIdx!=null){ ST.lookIdx = null; document.querySelectorAll('#stBox .st-src .chip.on').forEach(x=>x.classList.remove('on')); } const b = document.getElementById('stGo'); if(b) b.disabled = !stReady(); };
 window.stAddRefs = async fs=>{ for(const f of Array.from(fs).slice(0,4-ST.refs.length)) ST.refs.push(await fileB64(f,900)); renderStudio(); };
 window.stDelRef = i=>{ ST.refs.splice(i,1); renderStudio(); };
 window.stPhoto = ()=>{ const i=document.getElementById('upInp'); const h=()=>{ i.removeEventListener('change',h); setTimeout(renderStudio,600); }; i.addEventListener('change',h); i.click(); };
@@ -9137,22 +9142,27 @@ window.stGen = async ()=>{
 window.renderStudio = ()=>{
   const box = document.getElementById('stBox'); if(!box) return;
   const M = MODES[ST.mode];
-  const looks = window._lastLooks||[];
+  const looks = myLooks();
   const ready = stReady();
   box.innerHTML = `
     <div class="st-modes">${Object.entries(MODES).map(([k,m],i)=>`<button class="st-mode pop ${ST.mode===k?'on':''}" style="animation-delay:${(i*0.05).toFixed(2)}s" onclick="stPick('${k}')"><i>${m.ic}</i><b>${m.t}</b><span>${m.d}</span></button>`).join('')}</div>
     <div class="look badv mk-wide st-panel"><div class="look-in">
       <h3>${M.ic} ${M.t}</h3><div class="tip">${M.tip}</div>
-      <div class="grp"><label class="t">Какой образ показать</label>
-        ${looks.length ? '<div class="chips">'+looks.map((l,i)=>`<button class="chip ${ST.lookIdx===i?'on':''}" onclick="stLook(${i})">${l.t}</button>`).join('')+'</div>' : '<div class="tip">Пройдите анкету — образы появятся здесь кнопками. Или опишите словами:</div>'}
-        <textarea aria-label="Опишите вещь словами" class="st-ta" rows="2" placeholder="…или своими словами: бежевый тренч, белая рубашка, прямые джинсы, лоферы" oninput="stDesc(this.value)">${ST.desc}</textarea>
+      <div class="grp st-src"><label class="t">1. Что надеть</label>
+        ${looks.length ? '<div class="st-h">Ваши образы из анкеты</div><div class="chips">'+looks.map((l,i)=>`<button class="chip ${ST.lookIdx===i?'on':''}" onclick="stLook(${i})">${escS(l.t)}</button>`).join('')+'</div>'
+          : `<div class="st-quiz"><div><b>Хотите образ под себя?</b><span>Ответьте на несколько вопросов — LOOKA соберёт три образа, и они появятся здесь кнопками.</span></div><button class="btn primary" onclick="goQuiz()">Подобрать мне образ →</button></div>`}
+        <div class="st-h">Готовый пример</div><div class="chips">${SAMPLES.map((x,i)=>`<button class="chip ${ST.lookIdx==null&&ST.desc===x[1]?'on':''}" onclick="stSample(${i})">${x[0]}</button>`).join('')}</div>
+        <div class="st-h">Или напишите сами</div>
+        <textarea aria-label="Опишите вещь словами" class="st-ta" rows="2" placeholder="Например: бежевый тренч, белая рубашка, прямые джинсы, лоферы" oninput="stDesc(this.value)">${escS(ST.desc)}</textarea>
       </div>
       <div class="st-two">
-        <div class="grp"><label class="t">${M.face?'Ваше фото — обязательно':'Ваше фото'+(M.faceOpt?' — по желанию':' — не нужно')}</label>
+        ${ST.mode==='mannequin' ? `<div class="grp st-body"><label class="t">2. Ваши пропорции</label>
+          <div class="st-nums"><label>Рост, см<input type="number" inputmode="numeric" min="145" max="205" value="${S.height||''}" onchange="stBody('height',this)"></label><label>Вес, кг<input type="number" inputmode="numeric" min="40" max="140" value="${S.weight||''}" onchange="stBody('weight',this)"></label></div>
+          <div class="st-h">Фигура</div><div class="chips">${FIG_F.map((x,i)=>`<button class="chip ${S.figure===x?'on':''}" onclick="stFig(${i})">${x}</button>`).join('')}</div></div>` : `<div class="grp"><label class="t">${'2. '+(M.face?'Ваше фото — обязательно':'Ваше фото'+(M.faceOpt?' — по желанию':' — не нужно'))}</label>
           ${M.face||M.faceOpt ? (S.photo?`<div class="st-ph-ok">✓ фото из анкеты загружено <button class="chip" onclick="stPhoto()">заменить</button></div>`:`<button class="chip" onclick="stPhoto()">+ загрузить фото в полный рост</button>`) : '<div class="tip" style="margin:0">Этот режим работает без вашего фото — идеально, если не хочется его загружать.</div>'}
-        </div>
-        <div class="grp"><label class="t">Фото вещей с WB/Ozon — точнее перенос <span class="to-opt">до 4</span></label>
-          <div class="to-refs">${ST.refs.map((r,i)=>`<div class="to-ref"><img src="${r}"><button onclick="stDelRef(${i})">✕</button></div>`).join('')}${ST.refs.length<4?'<label class="to-add">+ фото<input type="file" accept="image/*" multiple onchange="stAddRefs(this.files)"></label>':''}</div>
+        </div>`}
+        <div class="grp"><label class="t">3. Фото вещей с WB или Ozon <span class="to-opt">по желанию, до 4</span></label>
+          <div class="to-refs">${ST.refs.map((r,i)=>`<div class="to-ref"><img src="${r}"><button onclick="stDelRef(${i})">✕</button></div>`).join('')}${ST.refs.length<4?'<label class="to-add"><i>＋</i>фото вещи<input type="file" accept="image/*" multiple onchange="stAddRefs(this.files)"></label>':''}</div>
         </div>
       </div>
       <div class="to-row"><button class="btn primary" id="stGo" ${(!ready||ST.busy)?'disabled':''} onclick="stGen()">${ST.busy?'Создаю… 20–40 секунд':'✦ Создать'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?(srvQuota()?'1 картинка — 1 подбор · '+quotaLine():'1 картинка — 1 подбор · первая бесплатно после входа'):'включится вместе с примеркой — после подключения генерации'}</span></div>
@@ -11433,7 +11443,7 @@ window.lrGo = async ()=>{
         <div class="cs-k">ВАШ ВАРИАНТ ЭТОГО ОБРАЗА</div>
         <h3>${d.vibe||'Образ'}</h3>
         ${(d.items||[]).map((it,i)=>HUB.pop(`<div class="item"><div class="nm">${it.n}</div><div class="tip" style="margin:2px 0 6px">${it.why||''}</div><div class="pr">${it.p||''}</div>${shopButtons({n:it.n,q:it.q||it.n})}</div>`,i)).join('')}
-        ${total?`<div class="total">✦ примерно ${total.toLocaleString('ru-RU')} ₽ за весь образ</div>`:''}
+        ${total?`<div class="total">✦ примерно ${total.toLocaleString('ru-RU')} ₽ за весь образ</div>`:''}${window.picBtn?picBtn(d.vibe, d.items):''}
         ${d.adapt?'<div class="hp-sub" style="margin-top:14px">АДАПТИРОВАНО ПОД ВАС</div><div class="tip">'+d.adapt+'</div>':''}
         ${d.skip?'<div class="mr-warn">⚠ '+d.skip+'</div>':''}
       </div></div>` + igShopsBlock('одежда');
@@ -12256,7 +12266,7 @@ window.cartComplete = async ()=>{
   try{ const r=await aiFetch({ body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1500, messages:[{role:'user',content:prompt}] }) }); const j=await r.json(); const txt=(j.content||[]).map(c=>c.text||'').join(''); const m=txt.match(/\{[\s\S]*\}/); const R=JSON.parse(m?m[0]:txt);
     out.innerHTML=`<div class="chk-res"><div class="cs-k">ИЗ ВАШЕЙ КОРЗИНЫ · ${items.length} ВЕЩЕЙ</div>
       ${(R.keep||[]).length?`<div class="cs-row"><b>Оставить</b><span>${R.keep.join(' · ')}</span></div>`:''}${(R.drop||[]).length?`<div class="cs-row" style="color:#FF9DB0"><b>Убрать</b><span>${R.drop.join(' · ')}</span></div>`:''}
-      ${(R.looks||[]).map(L=>`<div class="lc-one"><b>${L.t}</b><span>из корзины: ${(L.from||[]).join(', ')}</span>${(L.add||[]).map(a=>`<div class="item"><div class="nm">+ ${a.n}</div><div class="tip">${a.why||''}${a.price?' · '+a.price:''}</div>${shopButtons({n:a.n,q:a.q||a.n})}</div>`).join('')}</div>`).join('')}
+      ${(R.looks||[]).map(L=>`<div class="lc-one"><b>${L.t}</b><span>из корзины: ${(L.from||[]).join(', ')}</span>${(L.add||[]).map(a=>`<div class="item"><div class="nm">+ ${a.n}</div><div class="tip">${a.why||''}${a.price?' · '+a.price:''}</div>${shopButtons({n:a.n,q:a.q||a.n})}</div>`).join('')}${window.picBtn?picBtn(L.t, (L.from||[]).concat(L.add||[])):''}</div>`).join('')}
       ${R.total?`<div class="tip" style="margin-top:10px">Итого: ${R.total}</div>`:''}</div>`;
   }catch(e){ clearInterval(window.__buyT); out.innerHTML='<div class="wt-err"><b>Не получилось</b><p>'+errTxt(e)+'</p></div>'; } };
 window.renderCart = ()=>{ const box=document.getElementById('cartBox'); if(!box) return;
@@ -14264,7 +14274,7 @@ window.nightDraw = ()=>{
   const order = mood && N.looks[mood] ? [mood].concat(Object.keys(N.looks).filter(k=>k!==mood)) : Object.keys(N.looks);
   box.innerHTML=`<div class="night"><div class="nt-h"><div class="cs-k">СОБРАНО НОЧЬЮ · ИЗ ВАШЕГО ГАРДЕРОБА${N.wx&&N.wx.t!=null?' · '+(N.wx.t>0?'+':'')+N.wx.t+'°'+(typeof N.wx.f==='number'&&N.wx.f!==N.wx.t?', ОЩУЩАЕТСЯ КАК '+(N.wx.f>0?'+':'')+N.wx.f+'°':'')+' '+(N.wx.w||''):''}</div><h3>${mood?'Вы сегодня — '+mood.toLowerCase()+'. Вот ваш образ':'Три образа на сегодня — выберите настроение'}</h3></div>
     <div class="nt-grid">${order.map((m,i)=>{ const L=N.looks[m]; const M=(window.MOODS||[]).find(x=>x[1]===m)||['✦']; return HUB.pop(`<div class="nt-look ${m===mood?'on':''}"><div class="nt-m"><i>${M[0]}</i><b>${m}</b>${m===mood?'<em>ваше сегодня</em>':''}</div><ul>${L.items.map(it=>`<li><span class="sw" style="background:${(window.wtDot&&wtDot(it.color))||'#8B92AA'}"></span>${it.name}<em>${it.cat}</em></li>`).join('')}</ul>${L.noOuter?`<div class="nt-warn">В гардеробе нет верхней одежды на такую погоду — образ без неё будет холодным. <button class="lnk" onclick="openWardrobe()">Добавить</button></div>`:''}<div class="nt-tip">${L.tip}</div><div class="nt-act"><button class="nt-go" onclick="nightWear('${m}')">Надену это</button><button class="nt-ask" onclick="voteNight('${m}')"><i>♥</i>Оценит подруга</button><button class="nt-re" onclick="nightPlan(true);nightDraw()" title="Собрать другой вариант" aria-label="Собрать другой вариант">↻</button></div>
-          <button class="nt-beauty" onclick="lookBeauty('${m}')">✦ Макияж и укладка под этот образ</button>
+          ${window.picBtn?picBtn(m, L.items):''}<button class="nt-beauty" onclick="lookBeauty('${m}')">✦ Макияж и укладка под этот образ</button>
           <div class="nt-bo" id="ntB-${esc0(m)}">${beautyCache(m)}</div></div>`,i); }).join('')}</div>
     <div class="tip" style="margin-top:12px">Образы обновляются каждую ночь и приходят утром в Telegram, если он подключён. Чем больше вещей в гардеробе и полнее Стиль-ДНК — тем точнее.</div></div>`;
 };
@@ -14542,7 +14552,7 @@ window.scanGo = async ()=>{
         <div class="next-row"><span>дальше →</span><button onclick="openMakeup()">◉ Полный макияж-гид</button><button onclick="openBeauty()">✦ Бьюти-скан</button></div></div>`;
     } else {
       out.innerHTML=`<div class="sc-res"><div class="cs-k">ВЕЩЬ · ОБРАЗЫ С НЕЙ</div><h3>${R.fits||''}</h3><p>${R.read||''}</p>
-        ${(R.looks||[]).map((L,i)=>HUB.pop(`<div class="lc-one"><b>${L.t}</b><span>${L.where||''}</span>${(L.items||[]).map(it=>`<div class="item"><div class="nm">${it.n}</div><div class="tip">${it.why||''}</div>${shopButtons({n:it.n,q:it.q||it.n})}</div>`).join('')}</div>`,i)).join('')}
+        ${(R.looks||[]).map((L,i)=>HUB.pop(`<div class="lc-one"><b>${L.t}</b><span>${L.where||''}</span>${(L.items||[]).map(it=>`<div class="item"><div class="nm">${it.n}</div><div class="tip">${it.why||''}</div>${shopButtons({n:it.n,q:it.q||it.n})}</div>`).join('')}${window.picBtn?picBtn(L.t, L.items):''}</div>`,i)).join('')}
         ${(R.avoid||[]).length?`<div class="cs-k" style="margin-top:12px">С ЭТИМ НЕ НОСИТЬ</div><ul class="lc-list no">${R.avoid.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
         ${R.line?`<div class="lf-say" style="margin-top:12px;font-size:15px">${R.line}</div>`:''}
         <div class="next-row"><span>дальше →</span><button onclick="openWardrobe()">▣ В гардероб</button><button onclick="goQuiz()">▤ Ещё образы</button></div></div>`;

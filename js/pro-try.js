@@ -201,11 +201,21 @@
   /* ========================= ОБРАЗ КАРТИНКОЙ ========================= */
   /* Раскладка вещей образа, как подборки в Pinterest. Рисуем только по нажатию: картинка стоит денег. */
   let picBusy = false;
-  window.lookPic = async (i, btn) => {
-    const l = (window._lastLooks || [])[i]; if(!l || !btn) return;
+  /* Кнопка под готовым образом у любого помощника. Вещи — строки или объекты {n} / {name, color}. */
+  const cut = t => String(t == null ? '' : t).replace(/<[^>]*>/g, '').trim();
+  const attr = t => cut(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  window.picBtn = (title, items) => {
+    const list = (items || []).map(x => typeof x === 'string' ? x : (x && (x.n || [x.name, x.color].filter(Boolean).join(' '))) || '').map(cut).filter(Boolean);
+    if(list.length < 2) return '';
+    return '<button type="button" class="btn ghost to-btn" data-t="' + attr(title || 'Образ') + '" data-n="' + attr(list.join('|')) + '" onclick="outfitPic(this)">▦ Показать картинкой · 1 подбор</button><div class="lk-pic"></div>';
+  };
+  window.outfitPic = btn => drawPic({ t: btn.dataset.t, items: btn.dataset.n.split('|').map(n => ({ n })) }, btn);
+  window.lookPic = (i, btn) => drawPic((window._lastLooks || [])[i], btn);
+  async function drawPic(l, btn){
+    if(!l || !btn) return;
     if(picBusy) return toast('Уже рисую — подождите полминуты');
     if(!tok()) return window.openAuth && openAuth('Войдите, чтобы увидеть образ картинкой');
-    const box = btn.parentNode.querySelector('.lk-pic'); if(!box) return;
+    const box = btn.nextElementSibling; if(!box || !box.classList.contains('lk-pic')) return;
     const was = btn.textContent;
     picBusy = true; btn.disabled = true; btn.textContent = 'Рисую… 15–40 секунд';
     box.innerHTML = '<div class="pt-wait"><i></i><span>Раскладываю вещи образа на одной картинке</span></div>';
@@ -228,7 +238,7 @@
       else if(!e.pay) box.innerHTML = '<div class="pt-err pt-fail" role="alert"><b>Картинка не получилась</b><span>' + esc(plain(e)) + '</span></div>';
     }
     picBusy = false; btn.disabled = false; btn.textContent = was;
-  };
+  }
   window.openTryLink = () => { if(window.openPage) openPage('tryLinkPage'); setTimeout(tlRender, 60); };
   window.tlRender = tlRender;
 
