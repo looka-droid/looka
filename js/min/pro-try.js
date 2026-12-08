@@ -17,7 +17,7 @@ const r = await (window.imgFetch || fetch)(API() + '/tryon', { method:'POST', he
 let j = {}; try{ j = await r.json(); }catch(e){}
 if(r.status === 401) { const e = new Error(j.error || 'нужен вход'); e.login = true; throw e; }
 if(r.status === 402) { const e = new Error(j.error || 'подборы закончились'); e.pay = true; throw e; }
-if(!r.ok || !j.image) throw new Error((j.error || 'генератор не ответил') + (j.detail ? ' · ' + j.detail : ''));
+if(!r.ok || !j.image){ const e = new Error((j.error || 'генератор не ответил') + (j.detail ? ' · ' + j.detail : '')); e.srv = !!j.error; throw e; }
 return 'data:' + (j.mime || 'image/png') + ';base64,' + j.image;
 }
 window.ptShare = async (src, name) => {
@@ -27,7 +27,7 @@ if(navigator.canShare({ files:[f] })){ await navigator.share({ files:[f], title:
 }catch(e){ if(e && e.name === 'AbortError') return; }
 const a = document.createElement('a'); a.href = src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
 };
-const T = { face:'', items:[], bg:'studio', busy:false, res:[], err:'', adding:false };
+const T = { face:'', items:[], bg:'studio', busy:false, res:[], err:'', fail:'', adding:false };
 const BG = [
 ['studio','Студия','clean light-grey photo studio backdrop, soft even light'],
 ['street','Улица','city street on a bright day, soft natural light, shallow depth of field'],
@@ -43,21 +43,23 @@ box.innerHTML =
 '<div class="pt-card"><div class="pt-n">1</div><h3>Ваше фото в полный рост</h3>' +
 (face ? '<div class="pt-face"><img src="data:image/jpeg;base64,' + face + '" alt="ваше фото"><button type="button" class="pt-chg" onclick="tlFace()">Другое фото</button></div>'
 : '<button type="button" class="pt-drop" onclick="tlFace()"><i>◉</i><b>Загрузить фото</b><span>в полный рост, прямо, при хорошем свете</span></button>') +
-'<p class="pt-tip">Фото нужно только на время примерки и нигде не хранится.</p></div>' +
-'<div class="pt-card"><div class="pt-n">2</div><h3>Вещи — до трёх</h3>' +
+'<p class="pt-tip">Фото нужно только на время примерки, LOOKA его не хранит.</p></div>' +
+'<div class="pt-card"><div class="pt-n">2</div><h3>Вещи или целый образ</h3>' +
 '<div class="pt-url"><input id="tlUrl" type="url" inputmode="url" placeholder="Ссылка на товар: wildberries.ru/catalog/…" onkeydown="if(event.key===\'Enter\')tlAdd()">' +
 '<button type="button" class="btn primary" onclick="tlAdd()"' + (T.adding ? ' disabled' : '') + '>' + (T.adding ? '…' : 'Добавить') + '</button></div>' +
-'<button type="button" class="pt-shot" onclick="tlShot()">или загрузить скриншот вещи</button>' +
+'<div class="pt-pics"><button type="button" onclick="tlShot()"><b>Скриншот вещи</b><span>одна вещь: с Ozon, из Pinterest, откуда угодно</span></button>' +
+'<button type="button" onclick="tlOutfit()"><b>Весь образ картинкой</b><span>подборка или лук целиком — наденем всё сразу</span></button></div>' +
 (T.err ? '<div class="pt-err">' + esc(T.err) + '</div>' : '') +
-'<div class="pt-items">' + T.items.map((it, i) => '<div class="pt-it"><img src="data:' + it.mime + ';base64,' + it.b64 + '" alt=""><span>' + esc(it.name || 'вещь ' + (i + 1)) + '</span><button type="button" onclick="tlDel(' + i + ')" aria-label="Убрать">✕</button></div>').join('') +
+'<div class="pt-items">' + T.items.map((it, i) => '<div class="pt-it"><img src="data:' + it.mime + ';base64,' + it.b64 + '" alt=""><span>' + esc(it.name || (it.kind === 'outfit' ? 'весь образ' : 'вещь ' + (i + 1))) + '</span><button type="button" onclick="tlDel(' + i + ')" aria-label="Убрать">✕</button></div>').join('') +
 (T.items.length < 3 && T.items.length ? '<div class="pt-it pt-more">+ ещё вещь: верх, низ, обувь</div>' : '') + '</div>' +
-'<div class="pt-shops">Работает с Wildberries, Lamoda, Pinterest и большинством магазинов. Ozon не отдаёт фото по ссылке — с ним загрузите скриншот.</div></div>' +
+'<div class="pt-shops">По ссылке — Wildberries, Lamoda, Pinterest и большинство магазинов. Ozon — по скриншоту: сам магазин не отдаёт фото по ссылке. Картинку можно и просто вставить: Ctrl + V.</div></div>' +
 '</div>' +
 '<div class="pt-card pt-go"><div class="pt-n">3</div><h3>Где показать</h3>' +
 '<div class="pt-bg">' + BG.map(b => '<button type="button" class="' + (T.bg === b[0] ? 'on' : '') + '" onclick="tlBg(\'' + b[0] + '\')">' + b[1] + '</button>').join('') + '</div>' +
 (signed ? '<button type="button" class="btn primary pt-big" onclick="tlGo()"' + ((!face || !T.items.length || T.busy) ? ' disabled' : '') + '>' +
 (T.busy ? 'Примеряю… 20–40 секунд' : '✦ Примерить на себе') + '</button><div class="pt-q">' + esc(quota()) + '</div>'
 : needLogin('Примерки сохраняются за аккаунтом, а первая — бесплатно.')) +
+(T.fail && !T.busy ? '<div class="pt-err pt-fail" role="alert"><b>Картинка не получилась</b><span>' + esc(T.fail) + '</span></div>' : '') +
 '</div>' +
 (T.busy ? '<div class="pt-wait"><i></i><span>Переношу вещи на ваше фото: цвет, ткань и длина — как на снимке товара</span></div>' : '') +
 (T.res.length ? '<div class="pt-res"><h3>Ваши примерки</h3><div class="pt-grid tl-grid">' + T.res.map((src, i) =>
@@ -68,8 +70,25 @@ box.innerHTML =
 }
 window.T_RES = i => T.res[i];
 window.tlFace = () => pickFile('image/*', async f => { try{ T.face = await shrink(f, 1100); tlRender(); }catch(e){ toast('Фото не принято: ' + plain(e)); } });
-window.tlShot = () => { if(T.items.length >= 3) return toast('Уже три вещи — уберите одну');
-pickFile('image/*', async f => { try{ const b = await shrink(f, 900); T.items.push({ b64:b, mime:'image/jpeg', name:'' }); T.err = ''; tlRender(); }catch(e){ toast('Не вышло: ' + plain(e)); } }); };
+const addPic = async (f, kind) => {
+if(T.items.length >= 3) return toast('Уже три картинки — уберите одну');
+try{ const b = await shrink(f, kind ? 1200 : 900); T.items.push({ b64:b, mime:'image/jpeg', name:'', kind: kind || '' }); T.err = ''; tlRender(); }
+catch(e){ toast('Не вышло: ' + plain(e)); } };
+window.tlShot = () => pickFile('image/*', f => addPic(f));
+window.tlOutfit = () => pickFile('image/*', f => addPic(f, 'outfit'));
+document.addEventListener('paste', e => {
+const pg = document.getElementById('tryLinkPage'), box = document.getElementById('tlBox');
+if(!pg || !box || !box.offsetHeight || document.querySelector('#payOv.on')) return;
+const it = Array.prototype.find.call((e.clipboardData && e.clipboardData.items) || [], x => x.kind === 'file' && /^image\//.test(x.type));
+const f = it && it.getAsFile(); if(f){ e.preventDefault(); addPic(f); } });
+const toJpeg = (b64, mime) => new Promise(ok => {
+const im = new Image();
+im.onload = () => { try{ const k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d');
+x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+ok({ b64: c.toDataURL('image/jpeg', .9).split(',')[1], mime:'image/jpeg' }); }catch(e){ ok({ b64, mime }); } };
+im.onerror = () => ok({ b64, mime });
+im.src = 'data:' + mime + ';base64,' + b64; });
 window.tlDel = i => { T.items.splice(i, 1); tlRender(); };
 window.tlBg = k => { T.bg = k; tlRender(); };
 window.tlAdd = async () => {
@@ -81,7 +100,8 @@ try{
 const r = await fetch(API() + '/img', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ url: u }) });
 const j = await r.json().catch(() => ({}));
 if(!r.ok || !j.b64) throw new Error(j.error || 'не удалось взять фото по ссылке');
-T.items.push({ b64: j.b64, mime: j.mime || 'image/jpeg', name: j.name || '' });
+const pic = await toJpeg(j.b64, j.mime || 'image/jpeg');
+T.items.push({ b64: pic.b64, mime: pic.mime, name: j.name || '' });
 }catch(e){ T.err = plain(e); }
 T.adding = false; tlRender();
 };
@@ -90,26 +110,33 @@ const face = T.face || myPhoto();
 if(!face) return toast('Сначала ваше фото');
 if(!T.items.length) return toast('Добавьте хотя бы одну вещь');
 if(T.busy) return;
-T.busy = true; tlRender();
+T.busy = true; T.fail = ''; tlRender();
 const bg = (BG.find(b => b[0] === T.bg) || BG[0])[2];
 const names = T.items.map(x => x.name).filter(Boolean).join('; ');
 const many = T.items.length > 1;
+const outfit = T.items.some(x => x.kind === 'outfit');
+const sets = T.items.map((x, i) => x.kind === 'outfit' ? 'IMAGE ' + (i + 2) : '').filter(Boolean).join(' and ');
 const prompt = 'Virtual try-on. Edit IMAGE 1: dress this exact person in the ' + (many ? T.items.length + ' garments' : 'garment') + ' from the product photo' + (many ? 's' : '') + (names ? ' (' + names + ')' : '') + '. ' +
+(outfit ? 'WHOLE OUTFIT: ' + sets + ' shows a complete look made of several items. Put on ALL of its wearable items together — every clothing layer, shoes, bag, jewellery and accessories; each item in its natural place. Do not skip layers; a vest or jacket goes open over the top. Ignore app buttons, prices and any other person in that picture. ' : '') +
 'GARMENTS: copy each item exactly — colour and shade, print and its scale, fabric texture and sheen, length, neckline, sleeves, buttons, zips and other details; fit it naturally to this body with realistic folds and drape, in the size that fits this person. ' +
 'If the items do not cover the whole body, add plain neutral basics and simple shoes that do not draw attention. Whatever the person wears where a new item goes is replaced by that item. ' +
 'PERSON: same face, expression, skin tone, hair, height, weight and body proportions as in IMAGE 1 — do not slim, lengthen the legs, enlarge or retouch. ' +
 'FRAME: one single full-body photo, head to toe in frame, the same pose and camera angle as IMAGE 1 where possible. Setting: ' + bg + '; lighting and shadows consistent with it. ' +
 'Looks like a real photo from a good camera. No collage, no split screen, no text, no logos, no watermark.';
 try{
-const src = await gen({ face, refs: T.items.map(x => x.b64), desc: names || 'clothing items from the photos', prompt, cache: fresh ? 0 : 1 });
+const src = await gen({ face, refs: T.items.map(x => x.b64), kinds: T.items.map(x => x.kind || ''), desc: names || 'clothing items from the photos', prompt, cache: fresh ? 0 : 1 });
 T.res.unshift(src); T.res = T.res.slice(0, 6);
 if(window.lkGoal) try{ lkGoal('tryon_link'); }catch(e){}
 }catch(e){
 if(e.login && window.openAuth) openAuth('Войдите, чтобы примерять на себе');
-else if(!e.pay) toast(window.failTxt ? failTxt(e) : 'Не получилось: ' + plain(e));
+else if(!e.pay){
+T.fail = plain(e) + (/подбор/i.test(plain(e)) ? '' : (e.srv ? ' Подбор за это не списан.' : ' Если подбор списался, он вернётся на счёт.'));
+window.__aiLeft = null;
+}
 }
 T.busy = false; tlRender();
-const g = document.querySelector('#tlBox .pt-res'); if(g && T.res.length) g.scrollIntoView({ behavior:'smooth', block:'start' });
+const g = document.querySelector(T.fail ? '#tlBox .pt-fail' : '#tlBox .pt-res'); if(g && T.fail) g.scrollIntoView({ behavior:'smooth', block:'center' });
+else if(g && T.res.length) g.scrollIntoView({ behavior:'smooth', block:'start' });
 };
 window.openTryLink = () => { if(window.openPage) openPage('tryLinkPage'); setTimeout(tlRender, 60); };
 window.tlRender = tlRender;
