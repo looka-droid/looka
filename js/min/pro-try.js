@@ -105,6 +105,41 @@ T.items.push({ b64: pic.b64, mime: pic.mime, name: j.name || '' });
 }catch(e){ T.err = plain(e); }
 T.adding = false; tlRender();
 };
+const asImg = b64 => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'data:image/jpeg;base64,' + b64; });
+const px = (b, im) => ({ y: b[0] / 1000 * im.height, x: b[1] / 1000 * im.width, h: (b[2] - b[0]) / 1000 * im.height, w: (b[3] - b[1]) / 1000 * im.width });
+async function hideFaces(b64, boxes){
+const im = await asImg(b64), c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+boxes.forEach(b => { const r = px(b, im);
+if(r.w * r.h > im.width * im.height * .3) return;
+const d = g.getImageData(Math.max(0, r.x | 0), Math.max(0, r.y | 0), Math.max(1, r.w | 0), Math.max(1, r.h | 0)).data;
+let R = 0, G = 0, B = 0, n = 0; for(let i = 0; i < d.length; i += 64){ R += d[i]; G += d[i+1]; B += d[i+2]; n++; }
+g.fillStyle = 'rgb(' + [R, G, B].map(v => Math.round(v / n)).join(',') + ')';
+g.beginPath(); g.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w * .54, r.h * .54, 0, 0, 7); g.fill(); });
+return c.toDataURL('image/jpeg', .9).split(',')[1];
+}
+async function faceClose(b64, box){
+const im = await asImg(b64), r = px(box, im), k = Math.max(r.w, r.h) * 1.7;
+if(k < 40 || k > Math.max(im.width, im.height)) return '';
+const x = Math.max(0, Math.min(im.width - 1, r.x + r.w / 2 - k / 2)), y = Math.max(0, Math.min(im.height - 1, r.y + r.h / 2 - k / 2));
+const w = Math.min(k, im.width - x), h = Math.min(k, im.height - y), z = 640 / Math.max(w, h);
+const c = document.createElement('canvas'); c.width = Math.round(w * z); c.height = Math.round(h * z);
+c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
+return c.toDataURL('image/jpeg', .92).split(',')[1];
+}
+const PREP = { key:'', val:null };
+async function tryPrep(face, items){
+const key = [face].concat(items.map(x => x.b64)).map(v => v.length + v.slice(-60)).join('|');
+if(PREP.key === key) return PREP.val;
+try{
+const r = await window.imgFetch(API() + '/tryon/prep', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + tok() },
+body: JSON.stringify({ face, refs: items.map(x => x.b64) }) }, 30000);
+const j = await r.json(); if(!r.ok || !Array.isArray(j.items)) return null;
+const refs = await Promise.all(items.map((x, i) => (j.items[i].faces || []).length ? hideFaces(x.b64, j.items[i].faces) : x.b64));
+const val = { refs, descs: j.items.map(x => x.desc || ''), closeup: j.client ? await faceClose(face, j.client).catch(() => '') : '' };
+PREP.key = key; PREP.val = val; return val;
+}catch(e){ return null; }
+}
 window.tlGo = async fresh => {
 const face = T.face || myPhoto();
 if(!face) return toast('Сначала ваше фото');
@@ -112,6 +147,8 @@ if(!T.items.length) return toast('Добавьте хотя бы одну вещ
 if(T.busy) return;
 T.busy = true; T.fail = ''; tlRender();
 const bg = (BG.find(b => b[0] === T.bg) || BG[0])[2];
+const pre = await tryPrep(face, T.items);
+const descs = pre ? pre.descs.map((d, i) => d ? 'IMAGE ' + (i + 2) + ': ' + d : '').filter(Boolean).join(' ') : '';
 const names = T.items.map(x => x.name).filter(Boolean).join('; ');
 const many = T.items.length > 1;
 const outfit = T.items.some(x => x.kind === 'outfit');
@@ -119,12 +156,14 @@ const sets = T.items.map((x, i) => x.kind === 'outfit' ? 'IMAGE ' + (i + 2) : ''
 const prompt = 'Virtual try-on. Edit IMAGE 1: dress this exact person in the ' + (many ? T.items.length + ' garments' : 'garment') + ' from the product photo' + (many ? 's' : '') + (names ? ' (' + names + ')' : '') + '. ' +
 (outfit ? 'WHOLE OUTFIT: ' + sets + ' shows a complete look made of several items. Put on ALL of its wearable items together — every clothing layer, shoes, bag, jewellery and accessories; each item in its natural place. Do not skip layers; a vest or jacket goes open over the top. Ignore app buttons, prices and any other person in that picture. ' : '') +
 'GARMENTS: copy each item exactly — colour and shade, print and its scale, fabric texture and sheen, length, neckline, sleeves, buttons, zips and other details; fit it naturally to this body with realistic folds and drape, in the size that fits this person. ' +
+'Every detail stays where it is on the real item: heels, zips and fastenings at the back stay at the back and are not moved to the front; a logo or a decoration is never relocated, enlarged or duplicated. Shoes keep their exact toe shape, straps, heel shape and height, seen from the camera angle of this photo. ' +
+(descs ? 'WHAT THE ITEMS ARE — ' + descs + ' ' : '') +
 'If the items do not cover the whole body, add plain neutral basics and simple shoes that do not draw attention. Whatever the person wears where a new item goes is replaced by that item. ' +
 'PERSON: same face, expression, skin tone, hair, height, weight and body proportions as in IMAGE 1 — do not slim, lengthen the legs, enlarge or retouch. ' +
 'FRAME: one single full-body photo, head to toe in frame, the same pose and camera angle as IMAGE 1 where possible. Setting: ' + bg + '; lighting and shadows consistent with it. ' +
 'Looks like a real photo from a good camera. No collage, no split screen, no text, no logos, no watermark.';
 try{
-const src = await gen({ face, refs: T.items.map(x => x.b64), kinds: T.items.map(x => x.kind || ''), desc: names || 'clothing items from the photos', prompt, cache: fresh ? 0 : 1 });
+const src = await gen({ face, refs: pre ? pre.refs : T.items.map(x => x.b64), closeup: pre ? pre.closeup : '', kinds: T.items.map(x => x.kind || ''), desc: names || 'clothing items from the photos', prompt, cache: fresh ? 0 : 1 });
 T.res.unshift(src); T.res = T.res.slice(0, 6);
 if(window.lkGoal) try{ lkGoal('tryon_link'); }catch(e){}
 }catch(e){
@@ -137,6 +176,35 @@ window.__aiLeft = null;
 T.busy = false; tlRender();
 const g = document.querySelector(T.fail ? '#tlBox .pt-fail' : '#tlBox .pt-res'); if(g && T.fail) g.scrollIntoView({ behavior:'smooth', block:'center' });
 else if(g && T.res.length) g.scrollIntoView({ behavior:'smooth', block:'start' });
+};
+let picBusy = false;
+window.lookPic = async (i, btn) => {
+const l = (window._lastLooks || [])[i]; if(!l || !btn) return;
+if(picBusy) return toast('Уже рисую — подождите полминуты');
+if(!tok()) return window.openAuth && openAuth('Войдите, чтобы увидеть образ картинкой');
+const box = btn.parentNode.querySelector('.lk-pic'); if(!box) return;
+const was = btn.textContent;
+picBusy = true; btn.disabled = true; btn.textContent = 'Рисую… 15–40 секунд';
+box.innerHTML = '<div class="pt-wait"><i></i><span>Раскладываю вещи образа на одной картинке</span></div>';
+const man = typeof S !== 'undefined' && S && /муж/i.test(String(S.gender || ''));
+const prompt = 'Fashion outfit collage, Pinterest style, vertical 3:4. Separate product cut-outs of one complete ' + (man ? "men's" : "women's") + ' outfit arranged neatly on a plain light-grey background: ' +
+l.items.map(x => x.n).join('; ') + '. Show EVERY listed item exactly once, front view, whole and not cropped, realistic catalogue product photos with true colours and fabrics; top garments at the top, trousers or skirt below, shoes at the bottom, bag and accessories at the side, with air between items. ' +
+'Do not add other items. No people, no mannequins, no hangers, no text, no prices, no brand logos, no watermark.';
+try{
+const src = await gen({ prompt, desc: l.t, board: true, cache: 1 });
+box.innerHTML = '';
+const fig = document.createElement('figure'), im = document.createElement('img'), cap = document.createElement('figcaption'), sv = document.createElement('button');
+im.src = src; im.alt = 'Образ: ' + l.t;
+sv.type = 'button'; sv.className = 'btn ghost'; sv.textContent = 'Сохранить'; sv.onclick = () => ptShare(src, 'looka-obraz.png');
+cap.textContent = 'Нарисовано по описанию: вещи в магазине могут немного отличаться.';
+fig.appendChild(im); fig.appendChild(cap); fig.appendChild(sv); box.appendChild(fig);
+btn.style.display = 'none';
+}catch(e){
+box.innerHTML = '';
+if(e.login && window.openAuth) openAuth('Войдите, чтобы увидеть образ картинкой');
+else if(!e.pay) box.innerHTML = '<div class="pt-err pt-fail" role="alert"><b>Картинка не получилась</b><span>' + esc(plain(e)) + '</span></div>';
+}
+picBusy = false; btn.disabled = false; btn.textContent = was;
 };
 window.openTryLink = () => { if(window.openPage) openPage('tryLinkPage'); setTimeout(tlRender, 60); };
 window.tlRender = tlRender;

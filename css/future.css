@@ -231,6 +231,10 @@
 .pt-url input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;font:inherit;font-size:15px;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);margin-right:8px}
 .pt-url input:focus{outline:none;border-color:#19C6F7;box-shadow:0 0 0 3px rgba(25,198,247,.18)}
 .pt-shot{display:block;margin:10px 0 0;padding:0;background:none;border:0;cursor:pointer;font:inherit;font-size:13.5px;color:#9FE7FF;text-decoration:underline;text-underline-offset:3px}
+.lk-pic figure{margin:12px 0 0}
+.lk-pic img{display:block;width:100%;max-width:520px;margin:0 auto;aspect-ratio:3/4;object-fit:cover;border-radius:18px;background:#E9E9EB}
+.lk-pic figcaption{margin:10px 0;font-size:13px;line-height:1.45;text-align:center;color:#D9D4F2}
+.lk-pic .btn{display:block;width:100%;max-width:520px;margin:0 auto;text-align:center}
 .pt-pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 @media(max-width:480px){.pt-pics{grid-template-columns:minmax(0,1fr)}}
 .pt-pics button{min-width:0;padding:13px 14px;border-radius:14px;cursor:pointer;font:inherit;text-align:left;color:#fff;border:1px solid rgba(199,166,255,.55);background:linear-gradient(160deg,#3a3170,#23264f)}

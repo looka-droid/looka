@@ -1825,6 +1825,8 @@ function renderLooks(looks){
       <h3>${l.t}</h3><div class="vibe">${l.v}</div>${items}
       <div class="tips"><div class="tips-h">✦ СОВЕТЫ СТИЛИСТА</div><ul>${tips.map(x=>'<li>'+x+'</li>').join('')}</ul></div>
       <div class="total">✦ ${[lookSum(l.items)?'всего примерно '+lookSum(l.items).toLocaleString('ru-RU')+' ₽':'', S.budget?'бюджет: '+S.budget:'', S.event?String(S.event).toLowerCase():''].filter(Boolean).map(x=>'<span>'+x+'</span>').join(' · ')||'цены ориентировочные'}</div>
+      <button class="btn ghost to-btn" onclick="lookPic(${li},this)">▦ Показать картинкой · 1 подбор</button>
+      <div class="lk-pic"></div>
       <button class="btn ghost to-btn" onclick="openTryOn(${li})">✦ Примерить на себе</button>
     </div></div>`;
   }).join('');
