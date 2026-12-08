@@ -939,22 +939,27 @@ const TITLES = ['Тихая роскошь','Сити-шик','Смелый ак
 const SEASONS_Q = ['Зима','Весна','Лето','Осень'];
 window.seasonNow = ()=>{ const m = new Date().getMonth(); return m<=1||m===11 ? 'Зима' : m<=4 ? 'Весна' : m<=7 ? 'Лето' : 'Осень'; };
 const SEASON_RULES = {
-'Зима':{ ex:/босонож|сандал|шорт|сарафан|топ-бра|топ бра|атласный топ|майк|льнян|бермуд|слипон|эспадриль|балетк|кеды|кроссовки массивные|белые кроссовки|лодочки|тренч|косух|бомбер|ветровк|болеро/i, outer:1, warm:true },
-'Весна':{ ex:/пуховик|шуб|дублён|босонож|сандал|утепл|бермуд|на меху|бини|сапоги-трубы|зимние/i, outer:.6 },
+'Зима':{ ex:/босонож|сандал|шорт|сарафан|топ-бра|топ бра|атласный топ|майк|льнян|бермуд|слипон|эспадриль|балетк|кеды|кроссовки массивные|белые кроссовки|лодочки|тренч|косух|бомбер|ветровк|болеро|футболк|поло мужское|мюли|лофер|туфли|комбинац|кружевной топ|топ с драпировкой|топ бельевой|жакет|пиджак|плащ|накидк|кардиган женский длинный|кюлот|стёганая|солнцезащитн|очки/i, outer:1, warm:true },
+'Весна':{ ex:/пуховик|шуб|дублён|босонож|сандал|утепл|бермуд|на меху|бини|сапоги-трубы|зимние/i, outer:1 },
 'Лето':{ ex:/пуховик|пальто|шуб|дублён|свитер|водолазк|ботин|сапог|утепл|шерст|кашемир|тренч|куртк|лонгслив|ботильон|челси|вязан|бини|шарф|меринос/i, outer:0 },
-'Осень':{ ex:/босонож|сандал|шорт|сарафан|топ-бра|топ бра|бермуд|слипон|эспадриль|пуховик|шуб|на меху|утепл|бини|зимние/i, outer:.8 }
+'Осень':{ ex:/босонож|сандал|шорт|сарафан|топ-бра|топ бра|бермуд|слипон|эспадриль|пуховик|шуб|на меху|утепл|бини|зимние|мюли|льнян/i, outer:1 }
 };
 const LOOK_CAP = [3000, 7000, 15000, 30000, 0];
 const lookSum = items => (items||[]).reduce((a,x)=>{ const m = String((x && x.p) || '').match(/\d[\d\s]*/); return a + (m ? parseInt(m[0].replace(/\s/g,''),10) : 0); }, 0);
+const WARM_ACC = /бини|шарф|берет|перчатк/i;
 function localGen(){
 const male = S.gender==='Мужчина';
-const SR = SEASON_RULES[S.season||seasonNow()] || SEASON_RULES['Осень'];
+const wed = S.event==='Свадьба';
+const SR0 = SEASON_RULES[S.season||seasonNow()] || SEASON_RULES['Осень'];
+const SR = SR0;
 const DR = window.dnaRules ? dnaRules() : {ex:[],pref:[]};
 const dnaOk = it => !DR.ex.some(r=>r.test(it[0]+' '+it[1]));
-let db = (male?W_M:W_F).filter(it=>it[4].includes(S.event) && !SR.ex.test(it[0]+' '+it[1]) && dnaOk(it));
+let db = (male?W_M:W_F).filter(it=>it[4].includes(S.event) && (wed || !SR.ex.test(it[0]+' '+it[1])) && dnaOk(it));
 if(DR.pref.length){ const score = it => DR.pref.reduce((a,p)=>a+((it[0]+' '+it[1]).toLowerCase().includes(String(p).toLowerCase().split(' ')[0])?1:0),0); db = db.slice().sort((x,y)=>score(y)-score(x)); }
-if(db.length<8) db = (male?W_M:W_F).filter(it=>it[4].includes(S.event));
-const tier = BUDGETS.indexOf(S.budget), mult=[.55,.85,1.3,2.1,3.4][tier<0?1:tier];
+if(db.length<8) db = (male?W_M:W_F).filter(it=>it[4].includes(S.event) && (wed || !SR.ex.test(it[0]+' '+it[1])));
+if(!wed) ['top','bottom','shoes','outer'].forEach(c=>{ if((c!=='outer' || SR.outer) && !db.some(it=>it[3]===c))
+db = db.concat((male?W_M:W_F).filter(it=>it[3]===c && !it[4].includes('Свадьба') && !SR.ex.test(it[0]+' '+it[1]))); });
+const tier = BUDGETS.indexOf(S.budget), multBase=[.55,.85,1.3,2.1,3.4][tier<0?1:tier];
 const pal = PAL();
 const rand = a=>a[Math.floor(Math.random()*a.length)];
 const rules = (S.focus||[]).map(f=>FOCUS_RULES[f]).filter(Boolean);
@@ -962,13 +967,15 @@ const rules = (S.focus||[]).map(f=>FOCUS_RULES[f]).filter(Boolean);
 const styleRe = STYLE_KW[S.style];
 const nvRe = window.neverRe ? neverRe() : null;
 const pick = (cat, used, cheap)=>{
-let pool = db.filter(it=>it[3]===cat && !used.has(it[0]));
+let pool = cat==='hat'
+? (male?W_M:W_F).filter(it=>it[3]==='acc' && WARM_ACC.test(it[0]) && !used.has(it[0]))
+: db.filter(it=>it[3]===cat && !used.has(it[0]));
 if(nvRe) pool = pool.filter(it=>!nvRe.test(it[0]+' '+it[1]));
 const safe = pool.filter(it=>!rules.some(r=>r.ex && r.ex.test(it[0]+' '+it[1])));
 if(safe.length) pool = safe;
 if(!pool.length) return null;
 if(cheap){ if(typeof MY!=='undefined'){ const nd = pool.filter(it=>!MY.dislike.includes(baseName(it[0]))); if(nd.length) pool = nd; }
-const lo = Math.min.apply(null, pool.map(it=>it[2])); return rand(pool.filter(it=>it[2] <= lo*1.15)); }
+const lo = Math.min.apply(null, pool.map(it=>it[2])); return rand(pool.filter(it=>it[2] <= lo*(/outer|shoes|hat/.test(cat) ? 1.35 : 1.4))); }
 if(styleRe){ const fav = pool.filter(it=>styleRe.test(it[0]+' '+it[1])); if(fav.length && Math.random()<.7) pool = fav; }
 if(typeof MY!=='undefined'){ const noDis = pool.filter(it=>!MY.dislike.includes(baseName(it[0]))); if(noDis.length) pool = noDis;
 const liked = pool.filter(it=>MY.like.includes(baseName(it[0]))); if(liked.length && Math.random()<.65) pool = liked; }
@@ -980,7 +987,8 @@ const usedTitles = new Set();
 const looks = [];
 const cap = LOOK_CAP[tier] || 0;
 const taken = new Set();
-const compose = cheap=>{
+const compose = (cheap, thrifty)=>{
+const mult = thrifty && tier>0 ? [.55,.55,.85,1.3,2.1][tier] : multBase;
 const used = new Set(); const items=[];
 const ac = rand(pal.accents), nu = rand(pal.neutrals), sh = rand(pal.shoes);
 const okIt = it => !nvRe || !nvRe.test(it[0]+' '+it[1]);
@@ -989,7 +997,8 @@ let useDress = !male && Math.random()<.45 && hasCat('dress');
 if(!useDress && !(hasCat('top') && hasCat('bottom')) && hasCat('dress')) useDress = true;
 const cats = useDress ? ['dress','shoes','acc'] : ['top','bottom','shoes','acc'];
 if(SR.outer>=1 || (SR.outer>0 && (['Торжество','Деловая встреча','Офис / работа'].includes(S.event) || Math.random()<SR.outer))) cats.push('outer');
-if(EYE_OK && Math.random()<.6) cats.push('eye');
+if(SR.warm && !wed) cats.push('hat');
+else if(EYE_OK && Math.random()<.6) cats.push('eye');
 for(const c of cats){
 const it = pick(c, used, cheap); if(!it) continue;
 used.add(it[0]);
@@ -1003,7 +1012,7 @@ else if(c==='acc'){ if(/сумк/i.test(it[0]) && Math.random()<.7) color = sh; 
 if(color && /(^|\s)(бел|чёрн|черн|бежев|серы|сера|серо|син(ий|яя|ие)|красн|зелён|розов|голуб|коричн|джинсов|леопард|принт)/i.test(it[0])) color = null;
 const cf = color ? formOf(color, genderOf(it[0])) : null;
 items.push({
-cat: c,
+cat: c, b: it[0],
 n: (cf? cf+' ':'') + it[0],
 q: (cf? cf+' ':'') + it[1] + addQ(c),
 p: '~'+String(Math.round(it[2]*mult/100)*100).replace(/\B(?=(\d{3})+$)/g,'\u00a0')+' ₽'
@@ -1011,19 +1020,19 @@ p: '~'+String(Math.round(it[2]*mult/100)*100).replace(/\B(?=(\d{3})+$)/g,'\u00a0
 }
 return { items, meta:{ac, nu, sh, useDress} };
 };
-const TRIM = [[], ['eye'], ['eye','acc'], ['eye','acc','outer'], ['eye','outer','shoes'], ['eye','acc','outer','shoes']];
+const TRIM = !wed ? [[], ['eye'], ['eye','acc'], ['eye','acc','hat']] : [[], ['eye'], ['eye','acc'], ['eye','acc','outer'], ['eye','outer','shoes'], ['eye','acc','outer','shoes']];
 const build = ()=>{
 if(!cap) return compose(false);
 let best = null, low = null;
-for(let n=0; n<60; n++){
-const c = compose(n >= 25);
-const again = taken.has(c.items.map(x=>x.n).join('|')) ? 10 : 0;
+for(let n=0; n<90; n++){
+const c = compose(n >= 25, n >= 40 && !wed);
+const again = taken.has(c.items.map(x=>x.n).join('|')) || c.items.some(x=>/^(dress|top|bottom)$/.test(x.cat) && taken.has(x.b)) ? 10 : 0;
 for(let lv=0; lv<TRIM.length; lv++){
 const left = c.items.filter(x=>TRIM[lv].indexOf(x.cat) < 0), sum = lookSum(left), r = lv + again;
 const gone = cat => c.items.some(x=>x.cat===cat) && !left.some(x=>x.cat===cat);
 const own = [gone('outer')?'верхнюю одежду':'', gone('shoes')?'обувь':''].filter(Boolean).join(' и ');
 if(sum <= cap){ if(!best || r < best.r) best = { r, items:left, meta:c.meta, own }; break; }
-if(lv === 1 && (!low || sum < low.sum)) low = { sum, items:left, meta:c.meta, over:true };
+if(lv === (wed ? 1 : 2) && n >= (wed ? 0 : 40) && (!low || sum < low.sum + again*1e5)) low = { sum: sum + again*1e5, items:left, meta:c.meta, over:true };
 }
 if(best && best.r === 0) break;
 }
@@ -1031,12 +1040,48 @@ return best || low;
 };
 for(let i=0;i<3;i++){
 const L = build(), items = L.items;
-taken.add(items.map(x=>x.n).join('|'));
+taken.add(items.map(x=>x.n).join('|')); items.forEach(x=>taken.add(x.b));
 let t; do{ t=TITLES[Math.floor(Math.random()*TITLES.length)] }while(usedTitles.has(t)); usedTitles.add(t);
 looks.push({t, v: pal.note+'; '+(FIGN[S.figure]||'силуэт по фигуре')+(L.own ? '; чтобы уложиться в бюджет, ' + L.own + ' возьмите из своего гардероба' : '; обувь и сумка — в одной гамме')
-+ (L.over ? (S.event==='Свадьба' ? '; это выше вашего бюджета — ' + (male?'костюм':'платье') + ' можно взять напрокат, так выйдет дешевле' : '; это самый доступный вариант — он чуть выше бюджета') : ''), items, meta:L.meta});
++ (L.over ? (S.event==='Свадьба' ? '; это выше вашего бюджета — ' + (male?'костюм':'платье') + ' можно взять напрокат, так выйдет дешевле' : '; полный образ по сезону дешевле не собрать' + (L.items.some(x=>x.cat==='outer') && lookSum(L.items.filter(x=>x.cat!=='outer'&&x.cat!=='shoes')) <= cap ? ' — если верхняя одежда и обувь у вас уже есть, хватит примерно ' + lookSum(L.items.filter(x=>x.cat!=='outer'&&x.cat!=='shoes')).toLocaleString('ru-RU') + ' ₽' : '')) : ''), items, meta:L.meta});
 }
 return looks;
+}
+function seasonFix(looks){
+const season = S.season||seasonNow(), SR = SEASON_RULES[season];
+if(!SR || !SR.outer || S.event==='Свадьба') return looks;
+const male = S.gender==='Мужчина', nvRe = window.neverRe ? neverRe() : null;
+const txt = x => ((x.n||'')+' '+(x.q||'')).toLowerCase();
+const isWarm = t => /утепл|зимн|на меху|мехов|тёпл|тепл/.test(t);
+const OPEN = /босонож|сандал|шлёпан|эспадрил/, THIN = /мюли|балетк|лодочк|туфл|лофер|кеды|кроссовк|слипон/, THIN_OUT = /тренч|плащ|ветровк|бомбер|косух|джинсовая куртка|джинсовка/;
+const SHOE = /обувь|сапог|ботин|ботильон|угги|дутик|челси|казак|туфл|лофер|кеды|кроссовк|балетк|лодочк|мюли/;
+const OUT = SR.warm ? /пуховик|пальто|дублён|дублен|парка|парку|шуб|аляска|пуховая|куртк/ : /пуховик|пальто|дублён|парка|шуб|куртк|тренч|плащ|ветровк|бомбер|косух|жакет|пиджак/;
+const tier = BUDGETS.indexOf(S.budget), mult = [.55,.85,1.3,2.1,3.4][tier<0?1:tier];
+const add = (l, cat)=>{
+const all = (male?W_M:W_F).filter(it=> (cat==='hat' ? it[3]==='acc' && WARM_ACC.test(it[0]) : it[3]===cat) && !it[4].includes('Свадьба') && !SR.ex.test(it[0]+' '+it[1]) && !(nvRe && nvRe.test(it[0]+' '+it[1])));
+const ev = all.filter(it=>it[4].includes(S.event)), pool = ev.length ? ev : all; if(!pool.length) return;
+const it = pool[Math.floor(Math.random()*pool.length)];
+l.items.push({ n: it[0], q: it[1] + (SR.warm && cat==='shoes' && !isWarm(it[1]) ? ' утеплённые' : ''), p: '~'+String(Math.round(it[2]*mult/100)*100).replace(/\B(?=(\d{3})+$)/g,'\u00a0')+' ₽' });
+};
+looks.forEach(l=>{
+l.items = (l.items||[]).filter(x=>{ const t = txt(x);
+if(OPEN.test(t)) return false;
+return !(SR.warm && !isWarm(t) && (THIN.test(t) || THIN_OUT.test(t))); });
+if(!l.items.some(x=>SHOE.test(txt(x)))) add(l,'shoes');
+if(!l.items.some(x=>OUT.test(txt(x)))) add(l,'outer');
+if(SR.warm && !l.items.some(x=>/шапк|шарф|берет|перчат|варежк|ушанк|капор|балаклав|снуд/.test(txt(x)))) add(l,'hat');
+});
+return looks;
+}
+async function weatherNote(){
+try{
+if((S.season||seasonNow()) !== seasonNow()) return '';
+const c = JSON.parse(localStorage.getItem('looka_city')||'null');
+if(!c || c.lat == null || c.lon == null || !window.wxFetch) return '';
+const j = await Promise.race([ wxFetch('https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+'&current=temperature_2m,apparent_temperature,wind_speed_10m', 2500), new Promise(r=>setTimeout(r, 2500)) ]);
+const t = j && j.current && j.current.apparent_temperature;
+return typeof t === 'number' ? ' Сейчас на улице ощущается как ' + Math.round(t) + '°C — одень так, чтобы было комфортно идти пешком.' : '';
+}catch(e){ return ''; }
 }
 async function generate(regen){
 if(freeLeft<=0){ showPaywall(); return; }
@@ -1048,28 +1093,32 @@ const loadEl = document.getElementById('loading');
 loadEl.style.display='block';
 startLoader();
 loadEl.scrollIntoView({behavior:'smooth', block:'center'});
+const wxn = await weatherNote();
+const seasonQ = S.season||seasonNow(), coldQ = seasonQ==='Зима' && S.event!=='Свадьба', midQ = (seasonQ==='Осень'||seasonQ==='Весна') && S.event!=='Свадьба';
+const needQ = coldQ ? 'В КАЖДОМ образе обязательно: зимняя верхняя одежда (пуховик, тёплое пальто, дублёнка или шуба), утеплённая закрытая обувь, шапка или шарф. Никаких туфель, лоферов, балеток, кед, тренчей и плащей.' : midQ ? 'В КАЖДОМ образе обязательно: верхняя одежда по сезону и закрытая обувь.' : '';
 const prompt = `Ты — профессиональный стилист. Подбери 3 РАЗНЫХ готовых образа (полный комплект одежды/обуви/аксессуаров) для человека:
 пол: ${S.gender}, возраст: ${S.age}, рост ${S.height} см, вес ${S.weight} кг, тип фигуры: ${S.figure}, размер одежды RU ${S.clothSize}, размер обуви ${S.shoeSize}, волосы: ${S.hair}, глаза: ${S.eyes}, тон кожи: ${S.skin}. Что учесть: ${(S.focus||[]).join(', ')||'ничего особенного'}. Любимый стиль: ${S.style||'любой'}.
 ${(window.moodToday&&moodToday())?'НАСТРОЕНИЕ СЕГОДНЯ: '+moodToday().m+' — '+moodToday().rule+'. ':''}${(window.lifeText&&lifeText())?lifeText()+'. ':''}${(window.eventsSoonText&&eventsSoonText())?'СКОРО У НЕЁ: '+eventsSoonText()+'. ':''}${(window.dnaSummary&&dnaSummary())?'СТИЛЬ-ДНК КЛИЕНТКИ (главный источник правды о вкусе, важнее общих правил): '+dnaSummary()+'. Строго соблюдай список «никогда» и не повторяй то, что ей не понравилось.':''}
-Событие: ${S.event}. Сезон за окном: ${S.season||seasonNow()} — подбирай строго по сезону (зимой обязателен тёплый верхний слой и закрытая утеплённая обувь, летом — лёгкие ткани и открытая обувь, в межсезонье — слои). Бюджет на весь образ: ${S.budget}.
+Событие: ${S.event}. Сезон за окном: ${S.season||seasonNow()} — подбирай строго по сезону (зимой обязателен тёплый верхний слой и закрытая утеплённая обувь, летом — лёгкие ткани и открытая обувь, в межсезонье — слои).${wxn} ${needQ} Образ полный: в нём можно сразу выйти на улицу. Бюджет на весь образ: ${S.budget}; если полный комплект не укладывается, бери самые доступные вещи, но комплект не урезай.
 Ты собираешь эффектные законченные образы уровня журнального стилиста. Правила: цвета ВСЕХ вещей — включая обувь, сумку и верхнюю одежду — согласованы между собой и выигрышно смотрятся при этом тоне кожи, волос и глаз; обувь и сумка сочетаются по цвету; в каждом образе есть стильный аксессуар под формат (очки, украшение, ремень, платок); учитывай коррекцию фигуры. Вещи должны реально продаваться на Wildberries/Ozon/Lamoda.
 ${regen && lastTitles.length ? 'Пользователю НЕ понравились прошлые образы: '+lastTitles.join(', ')+'. Собери СОВЕРШЕННО другие — иные стили, цвета и вещи.' : ''}
 Ответь ТОЛЬКО валидным JSON без markdown, формат:
 {"looks":[{"t":"название образа","v":"почему идёт этому человеку","items":[{"n":"вещь: цвет/фасон","q":"поисковый запрос","p":"~1500 ₽"}]}]}
 Пиши плотно и без воды: "v" — максимум 110 знаков, каждый совет — максимум 90 знаков, "n" — до 50 знаков. Никаких вступлений и пояснений вне JSON.
-Ровно 3 образа, в каждом 4-5 items, включая обувь и минимум один аксессуар, плюс "tips": 3 коротких профессиональных совета стилиста именно под этот образ (как носить, пропорции, детали). Пиши предельно коротко: n до 5 слов, v одна фраза до 12 слов, q 3-5 слов на русском (напр. "атласная юбка миди шампань"). Ни слова вне JSON.`;
+Ровно 3 образа, в каждом ${coldQ ? '6-7' : midQ ? '5-6' : '4-5'} items, включая обувь и минимум один аксессуар, плюс "tips": 3 коротких профессиональных совета стилиста именно под этот образ (как носить, пропорции, детали). Пиши предельно коротко: n до 5 слов, v одна фраза до 12 слов, q 3-5 слов на русском (напр. "атласная юбка миди шампань"). Ни слова вне JSON.`;
 try{
 let data = null, lastErr = null;
 for(let att = 0; att < 2; att++){
 try{
 const r = await aiFetch({
 method:"POST", headers:{"Content-Type":"application/json"},
-body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:900,
+body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1400,
 messages:[{role:"user",content: S.photo ? [{type:"image",source:{type:"base64",media_type:"image/jpeg",data:S.photo}},{type:"text",text:prompt+"\nНа фото — клиент(ка). Определи по фото цветотип, оттенок кожи, волос и пропорции фигуры и учти это при подборе вещей и цветов. Само фото не описывай, внешность не комментируй — просто подбери то, что человеку с такой внешностью идёт."}] : prompt}]})
 });
 data = await r.json(); lastErr = null; break;
 }catch(fe){
 lastErr = fe;
+if(fe && fe.code) break;
 const st = document.getElementById('loadStep');
 if(st && att === 0) st.textContent = 'сервер не ответил с первого раза — пробую ещё раз…';
 const et = document.getElementById('loadEta');
@@ -1089,6 +1138,7 @@ const m = txt.match(/\{"t":[\s\S]*?\]\s*\}/g);
 if(m){ looks = m.map(s=>{try{return JSON.parse(s)}catch(_){return null}}).filter(Boolean); }
 }
 if(!looks || !looks.length) throw new Error('пустой ответ ИИ');
+looks = seasonFix(looks.filter(l=>l && l.items));
 lastTitles = looks.map(l=>l.t);
 document.getElementById('modeTag').textContent = '✦ подбор нейросетью';
 renderLooks(looks);
@@ -1105,7 +1155,7 @@ if(wrap) wrap.insertAdjacentHTML('afterbegin',
 '<div class="look calm ai-down"><div class="look-in"><h3>Нейросеть сейчас не отвечает</h3>' +
 '<p>Это собрал встроенный стилист — по вашей фигуре, цветотипу и бюджету, но без разбора нейросетью. ' +
 'Бесплатный подбор за это не списан. Попробуйте пересобрать через пару минут.</p>' +
-'<button class="btn primary" onclick="goQuiz()">Пересобрать</button></div></div>');
+'<button class="btn primary" onclick="generate(true)">Пересобрать</button></div></div>');
 return;
 }
 }
@@ -1986,6 +2036,7 @@ if(alias){ id = alias; el = document.getElementById(alias); }
 }
 if(!el) return;
 el.classList.add('active-page','in');
+if(id === 'toolPage') setTimeout(()=>{ if(window.toolHeal) toolHeal(); }, 150);
 el.querySelectorAll('.reveal').forEach(r=>r.classList.add('in'));
 if(window.__vizBind){ setTimeout(window.__vizBind, 40); setTimeout(()=>window.__vizShow(el), 1600); }
 if(id==='devPage' && window.initWorldMap) initWorldMap();
@@ -3082,8 +3133,16 @@ btn.addEventListener('click', ()=>openTool(btn.dataset.t));
 });
 })();
 window.TOOL_CHAR = {"today": "glow", "trip": "wedge", "size": "band", "dress": "dash", "sos": "glow", "life": "band", "return": "wedge", "pair": "dash", "revision": "band", "calendar": "wedge", "smart": "bar", "passport": "glow", "check": "dash", "gift": "wedge", "budget": "band"};
+window.toolHeal = ()=>{
+const tp = document.getElementById('toolPage'), h = document.getElementById('tlHero');
+if(!tp || !h || !tp.classList.contains('active-page') || h.children.length) return;
+let k = window.CUR_TOOL || ''; try{ k = k || sessionStorage.getItem('looka_tool') || ''; }catch(e){}
+try{ if(k && window.renderTool) renderTool(k); }catch(e){}
+if(!h.children.length) openPage('toolsPage');
+else { window.CUR_TOOL = k; tp.dataset.tool = k; tp.dataset.char = (window.TOOL_CHAR[k] || 'bar'); }
+};
 window.openTool = key=>{
-window.CUR_TOOL = key;
+window.CUR_TOOL = key; try{ sessionStorage.setItem('looka_tool', key); }catch(e){}
 try{ const tp = document.getElementById('toolPage');
 if(tp){ tp.dataset.tool = key; tp.dataset.char = (window.TOOL_CHAR[key] || 'bar'); } }catch(e){}
 document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));
@@ -3131,15 +3190,18 @@ io.observe(card);
 const PAY_TG = 'looka_style_bot', PAY_MAIL = 'looka.style@mail.ru';
 window.copyTxt = t=>{ try{ navigator.clipboard.writeText(t.replace(/\s/g,'')); myToast('Скопировано'); }catch(e){ myToast(t); } };
 window.PAY_GEO = [
-['ru','Россия','Картой любого российского банка или через СБП — на защищённой странице Robokassa.'],
+['ru','Россия','Картой любого российского банка или Яндекс Пэй — на защищённой странице Robokassa.'],
 ['by','Беларусь','Оставьте заявку — пришлём ссылку на оплату.'],
 ['kz','Казахстан','Оставьте заявку — пришлём ссылку на оплату.'],
 ['other','Другая страна','Оставьте заявку — подскажем, как оплатить из вашей страны.']
 ];
 window.payStep = st=>{ window.PW = st; payDraw(); };
+window.paySbp = ()=>{ if(window.__sbpAsk) return; window.__sbpAsk = 1;
+fetch(PAY_API()+'/pay/methods').then(r=>r.ok ? r.json() : null).then(j=>{ if(j && j.sbp){ window.__sbp = true; if(window.PW === 'pay' && document.querySelector('#payOv.on')) payDraw(); } }).catch(()=>{}); };
 window.payGeoSet = k=>{ window.payGeoKey=k; payStep(k==='ru'?'pay':'req'); };
 window.payDraw = ()=>{
 const b=document.getElementById('pwBody'); if(!b) return;
+const ov=document.getElementById('payOv'); if(ov) ov.classList.remove('pw-res');
 const st=window.PW||'plan', k=window.payGeoKey||'ru', P=PLANS[window.curPlan] || PLANS.big;
 const G=(PAY_GEO.find(x=>x[0]===k)||PAY_GEO[0]);
 const order=['plan','pay','geo','req'], idx=order.indexOf(st);
@@ -3165,8 +3227,8 @@ b.innerHTML=`${back('plan')}<div class="pw-h"><b>Сначала вход — 20 
         <div class="pw-tip">Нужна только почта. После входа окно оплаты откроется само — выбор пакета сохранится.</div>`;
 return;
 }
-b.innerHTML=`${back('plan')}<div class="pw-h"><b>Оплата ${P.p}</b><span>${G[2]}</span></div>
-      <button class="btn primary pw-next" id="payOnlineBtn" data-label="Оплатить картой или СБП · ${P.p}" style="margin:0 0 12px" onclick="payOnline()">Оплатить картой или СБП · ${P.p}</button>
+b.innerHTML=`${back('plan')}<div class="pw-h"><b>Оплата ${P.p}</b><span>${k==='ru' ? (window.__sbp ? 'Карта любого российского банка, СБП или Яндекс Пэй' : 'Карта любого российского банка или Яндекс Пэй') : G[2]}</span></div>
+      <button class="btn primary pw-next" id="payOnlineBtn" data-label="Оплатить ${P.p}" style="margin:0 0 12px" onclick="payOnline()">Оплатить ${P.p}</button>
       <div class="pay-msg" id="payOnMsg"></div>
       <ul class="pw-facts"><li>Зачислится на аккаунт ${String(ss.email||'').replace(/[<>&"]/g,'')||'вашего входа'} сразу после оплаты</li><li>Передумали — вернём деньги в течение 14 дней, причина не нужна</li><li>Подписки нет: ничего не продлевается и не списывается само</li></ul>
       <div class="pw-tip">Оплату принимает Robokassa — данные карты вводятся на её странице, мы их не видим. Чек из «Мой налог» придёт на почту. Оплачивая, вы принимаете <a href="#" onclick="event.preventDefault();openDocFromModal('offer')" style="color:inherit;text-decoration:underline">оферту</a>.</div>
@@ -3200,7 +3262,7 @@ const plan = window.curPlan || 'big';
 if(btn){ btn.disabled = true; btn.textContent = 'Готовлю оплату…'; }
 try{
 const tok = (JSON.parse(localStorage.getItem('looka_session')||'null')||{}).token;
-const reset = ()=>{ if(btn){ btn.disabled=false; btn.textContent = btn.getAttribute('data-label') || 'Оплатить картой или СБП'; } };
+const reset = ()=>{ if(btn){ btn.disabled=false; btn.textContent = btn.getAttribute('data-label') || 'Оплатить'; } };
 if(!tok){ say('Сначала войдите в аккаунт — подборы зачисляются на него.'); reset();
 payResumeSet(); if(window.openAuth) setTimeout(()=>{ closePay(); openAuth('Войдите — и сразу вернёмся к оплате'); }, 600); return; }
 const r = await fetch(PAY_API()+'/pay/create', { method:'POST',
@@ -3218,16 +3280,16 @@ try{ localStorage.setItem('looka_ykid', j.id); localStorage.setItem('looka_ykid_
 location.href = j.url;
 }catch(e){
 say('Нет связи с сервером — проверьте интернет и попробуйте ещё раз.');
-if(btn){ btn.disabled=false; btn.textContent = btn.getAttribute('data-label') || 'Оплатить картой или СБП'; }
+if(btn){ btn.disabled=false; btn.textContent = btn.getAttribute('data-label') || 'Оплатить'; }
 }
 };
 window.payNote = (kind, title, text, btn, act)=>{
 const o = document.getElementById('payOv'), b = document.getElementById('pwBody'); if(!o || !b) return;
-window.PW = 'note'; o.classList.add('on');
+window.PW = 'note'; o.classList.add('on','pw-res');
 const nm = document.getElementById('payPlanName'); if(nm) nm.textContent = 'ОПЛАТА';
 const bar = document.getElementById('pwBar'); if(bar) bar.style.width = '100%';
 const cl = document.getElementById('pwCodeLink'); if(cl) cl.style.display = 'none';
-b.innerHTML = '<div class="pw-note ' + kind + '"><i>' + (kind==='ok'?'✓':kind==='wait'?'…':'!') + '</i><b>' + title + '</b><p>' + text + '</p></div><button class="btn primary pw-next" onclick="' + act + '">' + btn + '</button>';
+b.innerHTML = '<div class="pw-note ' + kind + '"><i>' + (kind==='ok'?'✓':kind==='wait'?'<u></u><u></u><u></u>':'!') + '</i><b>' + title + '</b><p>' + text + '</p></div>' + (act ? '<button class="btn primary pw-next" onclick="' + act + '">' + btn + '</button>' : '');
 };
 (function(){
 const get = k=>{ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } };
@@ -3245,17 +3307,72 @@ if(j.plan==='unlim') payNote('ok','Оплата прошла','Безлимит 
 else payNote('ok','Оплата прошла', (j.bal!=null ? 'Подборов на счету: <b>' + (+j.bal) + '</b>. ' : 'Подборы зачислены. ') + 'Они не сгорают. Чек придёт на почту.','Собрать образ','closePay();goQuiz()');
 if(window.lkGoal) lkGoal('paid');
 if(window.authState) try{ authState(); }catch(e){}
+if(window.lkRefreshAccess) lkRefreshAccess();
+};
+const ses = ()=>{ try{ return JSON.parse(get('looka_session')||'{}')||{}; }catch(e){ return {}; } };
+let syncing = null;
+window.accessSync = force=>{
+const tok = tokNow(); if(!tok) return Promise.resolve(null);
+let at = 0; try{ at = +sessionStorage.getItem('looka_acsync')||0; }catch(e){}
+if(!force && Date.now() - at < 10*60e3) return Promise.resolve(null);
+if(syncing) return syncing;
+try{ sessionStorage.setItem('looka_acsync', String(Date.now())); }catch(e){}
+syncing = fetch(PAY_API()+'/pay/check', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+tok }, body:'{}' })
+.then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+.then(async j=>{
+if(j.access) lkSetSession({ paid: !!j.access.paid, bal: +j.access.bal||0, unlimUntil: +j.access.unlimUntil||0 });
+if(j.fresh){ forget(); if(window.lkRefreshAccess) lkRefreshAccess();
+if(window.myToast) myToast('Оплата найдена — доступ зачислен ✓'); }
+else if(!j.access && window.lkRefreshAccess) await lkRefreshAccess();
+return j; })
+.catch(()=>({ err:1 }))
+.then(j=>{ syncing = null; return j; });
+return syncing;
+};
+window.accessText = ()=>{
+const u = lkUnlimUntil(), b = ses().bal, d = t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+const n = u ? Math.ceil((u - Date.now()) / 864e5) : 0;
+const pk = typeof b === 'number' && b > 0 ? b + ' ' + plural(b,'подбор','подбора','подборов') : '';
+return u ? { on:1, big:'Безлимит до ' + d(u), sub: (n===1 ? 'остался 1 день' : 'осталось ' + n + ' ' + plural(n,'день','дня','дней')) + (pk ? ' · ещё ' + pk + ' на счету' : '') }
+: pk ? { on:1, big: pk + ' на счету', sub:'не сгорают' }
+: { on:0, big:'Подборов на счету нет', sub:'безлимит не подключён' };
+};
+window.openAccess = async ()=>{
+if(!tokNow()){ if(window.openAuth) openAuth('Войдите, чтобы увидеть свой доступ'); return; }
+const o = document.getElementById('payOv'), b = document.getElementById('pwBody'); if(!o || !b) return;
+window.PW = 'access'; o.classList.add('on','pw-res');
+const nm = document.getElementById('payPlanName'); if(nm) nm.textContent = 'МОЙ ДОСТУП';
+const cl = document.getElementById('pwCodeLink'); if(cl) cl.style.display = 'none';
+const draw = (j, busy)=>{
+if(window.PW !== 'access') return;
+const t = accessText(), L = (j && j.list) || [];
+const line = busy ? 'Проверяю оплаты…' : !j || j.err ? 'Нет связи с сервером — показываю последние данные' : 'Проверено только что';
+const st = x => x.paid ? 'оплачено' : 'ждём банк';
+b.innerHTML = '<div class="pa-now ' + (t.on?'on':'') + '"><span>' + (t.on?'✓ активен':'не активен') + '</span><b>' + t.big + '</b><em>' + t.sub + '</em></div>'
++ '<div class="pa-st ' + (busy?'busy':'') + '">' + line + '</div>'
++ (L.length ? '<div class="pa-h">Покупки</div><ul class="pa-l">' + L.map(x=>'<li><div><b>' + ((PLANS[x.plan]||{}).t || 'Пакет') + '</b><span>' + new Date(+x.at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) + ' · ' + st(x) + '</span></div><strong>' + (+x.sum).toLocaleString('ru-RU') + ' ₽</strong></li>').join('') + '</ul>' : '')
++ (j && j.bad ? '<div class="pa-st">Не получилось сверить оплату с банком. Напишите нам — зачислим вручную.</div>' : '')
++ '<button class="btn primary pw-next" onclick="openPay()">' + (t.on ? 'Купить ещё' : 'Выбрать пакет') + '</button>'
++ '<button class="btn ghost pw-next" ' + (busy?'disabled ':'') + 'onclick="openAccess()">Проверить ещё раз</button>';
+};
+draw(null, true);
+draw(await accessSync(true), false);
 };
 window.payRecheck = async ()=>{
 const id = get('looka_ykid'), tok = tokNow();
 if(!id) return;
 if(!tok){ window.__payBack = true; closePay(); if(window.openAuth) openAuth('Войдите, чтобы увидеть оплату'); return; }
-payNote('wait','Проверяю оплату','Это займёт несколько секунд.','Проверяю…','');
-for(let i=0;i<4;i++){
-try{ const j = await check(id, tok); if(j && j.paid){ done(j); return; } }catch(e){}
-await new Promise(r=>setTimeout(r, 2500));
+payNote('wait','Проверяю оплату','Это займёт несколько секунд.','','');
+const open = ()=>window.PW === 'note' && document.querySelector('#payOv.on');
+let st = '';
+for(let i=0;i<24;i++){
+try{ const j = await check(id, tok); if(j && j.paid){ done(j); return; } st = (j && j.st) || ''; }catch(e){}
+if(st === 'off'){ forget(); if(open()) payNote('bad','Оплата не прошла','Банк отменил платёж. Если деньги списались, они вернутся на карту.','Попробовать ещё раз',"payStep('pay')"); return; }
+if(st === 'sign') break;
+if(i === 3 && open()) payNote('wait','Ждём ответ банка','Обычно это пара минут. Окно можно закрыть — подборы зачислятся сами, платить второй раз не нужно.','Мой доступ','openAccess()');
+await new Promise(r=>setTimeout(r, i < 4 ? 2500 : 10000));
 }
-payNote('wait','Банк ещё подтверждает','Обычно это пара минут. Подборы зачислятся сами — платить второй раз не нужно. Если через час их нет, напишите нам.','Проверить ещё раз','payRecheck()');
+if(open()) payNote('wait','Оплата ещё не подтверждена','Платить второй раз не нужно. Если деньги списались, а подборов нет — напишите нам, зачислим вручную.','Написать нам',"closePay();openPage('contactsPage')");
 };
 const run = async ()=>{
 if(location.search.indexOf('payfail=1') >= 0){
@@ -3264,14 +3381,14 @@ payNote('bad','Оплата не прошла','Подборы не куплен
 return;
 }
 const id = get('looka_ykid'), back = location.search.indexOf('paid=1') >= 0;
-if(!id){ if(back) clean(); return; }
+if(!id){ if(back){ clean(); if(tokNow()) openAccess(); } else accessSync(); return; }
 if(back){
 clean();
 if(!tokNow()){ payNote('wait','Осталось войти','Подборы зачислены на аккаунт, с которого вы платили. Войдите в него — и они появятся.','Войти',"payRecheck()"); return; }
 payRecheck(); return;
 }
 const at = +get('looka_ykid_at') || 0;
-if(!at || Date.now() - at > 864e5){ forget(); return; }
+if(!at || Date.now() - at > 3 * 864e5){ forget(); return; }
 const tok = tokNow(); if(!tok) return;
 try{ const j = await check(id, tok); if(j && j.paid) done(j); }catch(e){}
 };
@@ -3285,7 +3402,7 @@ openPage('docsPage');
 setTimeout(()=>{ const b=[...document.querySelectorAll('#docsNav button')].find(x=>(x.getAttribute('onclick')||'').includes(`'${doc}'`)); if(b) b.click(); }, 350);
 };
 window.openConsentDoc = ()=>openDocFromModal('consent');
-window.openPay = ()=>{ const o=document.getElementById('payOv'); if(!o) return; o.classList.add('on'); window.PW='plan'; payDraw(); };
+window.openPay = ()=>{ const o=document.getElementById('payOv'); if(!o) return; o.classList.add('on'); paySbp(); window.PW='plan'; payDraw(); };
 window.closePay = ()=>{ const o=document.getElementById('payOv'); if(o) o.classList.remove('on'); };
 window.payTab = i=>payStep(i?'code':'plan');
 window.payDetailsDraw = ()=>{};
@@ -11752,6 +11869,8 @@ el.innerHTML = s.in
 el.classList.toggle('in', !!s.in);
 });
 };
+const accBalHtml = busy=>{ const t = accessText();
+return `<div><span>${busy?'проверяю…':'ваш доступ'}</span><b>${t.big}</b><em>${t.on ? t.sub : 'первая примерка — бесплатно'}</em></div><button type="button" onclick="closeAccPop();${t.on?'openAccess()':'openPay()'}">${t.on?'Подробнее':'Пополнить'}</button>`; };
 window.accMenu = (ev)=>{
 if(!st().in){ openAuth(); return; }
 if(ev && ev.stopPropagation) ev.stopPropagation();
@@ -11766,10 +11885,7 @@ m.innerHTML = `
       <div class="ap-ava">${a.ava?`<img src="${a.ava}">`:(initials(a.name)||'✦')}</div>
       <div><b>${a.name||'Ваш профиль'}</b><span>${s.email||''}</span></div>
     </div>
-    ${(()=>{ const u = window.lkUnlimUntil ? lkUnlimUntil() : 0; let bal = null; try{ const ss = JSON.parse(localStorage.getItem('looka_session')||'{}'); if(typeof ss.bal==='number') bal = ss.bal; }catch(e){}
-const big = u ? 'Безлимит до ' + new Date(u).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) : (bal!=null ? bal + ' ' + plural(bal,'подбор','подбора','подборов') : 'Подборов пока нет');
-const sub = u ? 'до 10 примерок в день, без автопродления' : (bal ? 'на примерку, фотосессию и разборы по фото' : 'первая примерка — бесплатно');
-return `<div class="ap-bal"><div><span>ваш доступ</span><b>${big}</b><em>${sub}</em></div><button type="button" onclick="closeAccPop();openPay()">${u?'Продлить':'Пополнить'}</button></div>`; })()}
+    <div class="ap-bal">${accBalHtml()}</div>
     ${(()=>{ let W=0,C='',T=''; try{ W=(JSON.parse(localStorage.getItem('looka_wardrobe')||'{}').items||[]).length; }catch(e){} try{ C=(JSON.parse(localStorage.getItem('looka_cs')||'{}').season)||''; }catch(e){} try{ const D2=JSON.parse(localStorage.getItem('looka_dna')||'{}'); T=(D2.styles||[]).slice(0,2).join(' · '); }catch(e){}
 const tiles = [];
 if(rit) tiles.push(`<div><b>${rit}</b><span>${(n=>{const a=Math.abs(n)%100,b=a%10;return (a>10&&a<20)||b===0||b>4?'дней':b===1?'день':'дня';})(rit)} ритуала</span></div>`);
@@ -11780,6 +11896,7 @@ const stats = tiles.length ? `<div class="ap-stats" style="grid-template-columns
 return stats + (T?`<div class="ap-tags">✦ ${T}</div>`:''); })()}
     </div><div class="ap-scroll">
     <div class="ap-grp">Профиль</div>
+    <button class="ap-it" onclick="closeAccPop();openAccess()"><i>₽</i><span>Мой доступ и покупки</span><em>подборы, безлимит, проверка оплаты</em></button>
     <button class="ap-it" onclick="closeAccPop();openPage('myPage');setTimeout(()=>myTab('profile'),350)"><i>◆</i><span>Редактировать профиль</span><em>имя, фото, дата рождения, город</em></button>
     <button class="ap-it" onclick="closeAccPop();openPage('passPage')"><i>▤</i><span>Стиль-паспорт</span><em>всё о вас на одной странице</em></button>
     <button class="ap-it" onclick="closeAccPop();openPage('myPage');setTimeout(()=>myTab('results'),350)"><i>✧</i><span>Мои результаты</span><em>все пройденные анкеты и разборы</em></button>
@@ -11808,6 +11925,7 @@ const tb = document.getElementById('tabBar'), tq = tb && getComputedStyle(tb).di
 const floor = (tq && tq.top > r.bottom) ? tq.top - 10 : window.innerHeight - 12;
 m.style.maxHeight = Math.max(260, floor - (r.bottom + 10)) + 'px';
 m.classList.add('open');
+if(window.accessSync) accessSync(true).then(()=>{ const x = m.querySelector('.ap-bal'); if(x) x.innerHTML = accBalHtml(); });
 const sc = m.querySelector('.ap-scroll');
 if(sc){
 const upd = ()=>m.classList.toggle('more', sc.scrollHeight - sc.scrollTop - sc.clientHeight > 12);

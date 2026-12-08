@@ -2812,3 +2812,7 @@ details.faq.q + details.faq.q{margin-top:10px!important}
 .why-yes::before{margin:10px 0}
 .why-row .btn{width:100%;white-space:normal}
 }
+#payOv .pw-top{margin:0 56px 18px 0;min-height:40px}
+#payOv .pay-x{top:16px;right:16px}
+#payOv .pw-track{display:none}
+#payOv .pw-plan{color:#D6D8EA;font-size:13px}
