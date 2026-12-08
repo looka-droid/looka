@@ -151,17 +151,23 @@
   };
   const stFromDna = ()=> !(Array.isArray(T.styles) && T.styles.length);
   window.tripStyle = v=>{
-    const a = stArr().slice(); const i = a.indexOf(v);
-    if(i >= 0) a.splice(i,1); else { if(a.length >= 6) a.shift(); a.push(v); }
+    const a = stFromDna() ? [] : stArr().slice(); const i = a.indexOf(v);
+    if(i >= 0) a.splice(i,1); else { if(a.length >= 3) a.shift(); a.push(v); }
     T.styles = a; save(); drawTrip();
   };
-  /* «юбка миди, красный» → заливка кружка. Серый остаётся, только если цвет не назван. */
-  const trSw = txt=>{
-    let c = null;
-    try{ c = window.wtDot ? wtDot(txt) : null; }catch(e){}
-    if(!c) return 'linear-gradient(135deg,#3a3f4d,#6c7488)';
-    /* белое и молочное на тёмном фоне теряется — добавляем обводку через внутреннюю тень */
-    return c;
+  /* Цвет кружка — по названию. Не назван — ищем ту же вещь в чемодане или гардеробе;
+     не нашли — кружка нет: серый вместо настоящего цвета только путает. */
+  const trSw = (txt, take)=>{
+    const dot = v=>{ try{ return window.wtDot ? wtDot(v) : null; }catch(e){ return null; } };
+    let c = dot(txt);
+    if(!c){
+      const w = wNorm(txt).split(' ').filter(x=>x.length > 3).map(x=>x.slice(0,5));
+      const same = v=>{ const n = wNorm(v); return w.length && w.every(x=>n.indexOf(x) >= 0); };
+      const pool = (take||[]).map(x=>String((x && x.n)||'')).concat(wd().map(x=>(x.name||'') + ' ' + (x.color||'')));
+      const f = pool.find(v=>same(v) && dot(v));
+      if(f) c = dot(f);
+    }
+    return c ? 'background:' + c : 'display:none';
   };
   /* Просить ИИ «не клади косуху в жару» бесполезно: он всё равно кладёт и оправдывает
      «прохладными вечерами». Поэтому проверяем сами — по числу градусов, которое он же и назвал. */
@@ -207,17 +213,40 @@
     return d;
   };
   window.tripStyleReset = ()=>{ T.styles = []; save(); drawTrip(); };
-  /* эстетик почти четыре десятка — в анкете это стена; показываем выбранные и немного рядом */
+  /* Эстетик почти четыре десятка, и новичку «Office siren» ничего не говорит.
+     Поэтому сначала шесть понятных вариантов с фото, а весь список — по кнопке. */
+  const ST_EASY = [
+    ['Casual базовый','Просто и удобно','джинсы, футболки, кеды'],
+    ['Спорт-шик','Спортивно','шорты, худи, кроссовки'],
+    ['Романтика','Нежно','юбки, светлые тона, мягкие ткани'],
+    ['Quiet luxury','Спокойно и дорого','бежевое, хороший крой, без логотипов'],
+    ['Классика / офис','Строго','жакет, брюки, рубашка'],
+    ['Glam / вечерний','Нарядно','атлас, блеск, каблуки']
+  ];
+  const stName = n=>{ const e = ST_EASY.find(x=>x[0]===n); return e ? e[1] : n; };
   let stAll = false;
-  window.tripStyleAll = ()=>{ stAll = !stAll; drawTrip(); };
-  const stShown = ()=>{
-    const all = (window.AESTH||[]);
-    if(stAll) return all;
-    const on = stArr();
-    const head = all.filter(a=>on.indexOf(a[0]) >= 0);
-    const rest = all.filter(a=>on.indexOf(a[0]) < 0).slice(0, Math.max(0, 8 - head.length));
-    return head.concat(rest);
+  window.tripStyleAll = ()=>{ stAll = !stAll; drawTrip();
+    /* раскрыли — сразу пролистываем к новым, иначе не видно, что что-то появилось */
+    const el = document.getElementById('trLks'), c = el && el.children[stAll ? ST_EASY.length : 0];
+    if(c) el.scrollLeft = c.offsetLeft - el.offsetLeft - (stAll ? 40 : 0);
+    tripStArr(); };
+  window.tripStMove = k=>{ const el = document.getElementById('trLks'); if(!el) return;
+    const x = el.scrollLeft + k * el.clientWidth * .8;
+    try{ el.scrollTo({ left:x, behavior:'smooth' }); }catch(e){ el.scrollLeft = x; } };
+  window.tripStArr = ()=>{ const el = document.getElementById('trLks'); if(!el) return;
+    const w = el.parentElement, max = el.scrollWidth - el.clientWidth;
+    w.classList.toggle('can-l', el.scrollLeft > 4);
+    w.classList.toggle('can-r', el.scrollLeft < max - 4); };
+  window.addEventListener('resize', ()=>tripStArr());
+  const stCard = (n, title, desc)=>{
+    const on = !stFromDna() && stArr().indexOf(n) >= 0;
+    const f = window.aestFile ? aestFile(n) : '';
+    const p = window.aestPal ? aestPal(n) : ['#888','#aaa','#444'];
+    return `<button type="button" class="tr-lk ${on?'on':''}" aria-pressed="${on}" onclick="tripStyle('${n.replace(/'/g,'’')}')">
+      <i style="background:linear-gradient(135deg,${p[0]},${p[1]} 55%,${p[2]})">${f?`<img src="${f}" alt="" loading="lazy" decoding="async">`:''}</i>
+      <b>${esc(title)}</b><span>${esc(desc)}</span><u>✓</u></button>`;
   };
+  const stRest = ()=> (window.AESTH||[]).filter(a=>!ST_EASY.some(x=>x[0]===a[0]));
   window.tripPurp = v=>{
     const a = purpArr(); const i = a.indexOf(v);
     if(i >= 0) a.splice(i,1); else a.push(v);
@@ -228,6 +257,7 @@
 
   function drawTrip(){
     const box = document.getElementById('tripBox'); if(!box) return;
+    const lks0 = document.getElementById('trLks'), sx = lks0 ? lks0.scrollLeft : 0;
     const items = wd();
     box.innerHTML = `
       <div class="look badv mk-wide"><div class="look-in">
@@ -250,19 +280,18 @@
           <div class="chips">${PURPOSE.map(x=>`<button class="chip ${purpArr().indexOf(x[0])>=0?'on':''}" onclick="tripPurp('${x[0]}')">${x[1]}</button>`).join('')}</div>
           <div class="tr-hint">можно отметить несколько — чемодан соберётся сразу под все цели</div></div>
         <div class="grp"><label class="t">В каком стиле собирать</label>
-          <div class="tr-st">${stShown().map(a=>{
-            const p = (window.aestPal ? aestPal(a[0]) : ['#888','#aaa','#444']);
-            const on = stArr().indexOf(a[0]) >= 0;
-            return `<button class="tr-st-b ${on?'on':''}" onclick="tripStyle('${a[0].replace(/'/g,'’')}')"
-              style="--p1:${p[0]};--p2:${p[1]};--p3:${p[2]}">
-              <i><s style="background:${p[0]}"></s><s style="background:${p[1]}"></s><s style="background:${p[2]}"></s></i>
-              <b>${esc(a[0])}</b><span>${esc((a[1]||'').split(':').slice(-1)[0].trim())}</span><u>✓</u></button>`;
-          }).join('')}</div>
-          <button class="tr-st-more" onclick="tripStyleAll()">${stAll ? 'свернуть' : 'показать все '+(window.AESTH||[]).length+' стилей'}</button>
-          <div class="tr-hint">${stArr().length
-            ? (stFromDna() ? 'взято из вашего Стиль-ДНК — можно поменять на время поездки'
-                           : 'выбрано для этой поездки · <a href="#" onclick="tripStyleReset();return false">вернуть из Стиль-ДНК</a>')
-            : 'пройдите Стиль-ДНК или выберите здесь — до шести'}</div></div>
+          <button type="button" class="tr-au ${stFromDna()?'on':''}" aria-pressed="${stFromDna()}" onclick="tripStyleReset()">
+            <i>✦</i><span><b>${stFromDna()&&stArr().length ? 'Как я обычно одеваюсь' : 'Решите за меня'}</b><em>${stFromDna()&&stArr().length
+              ? 'возьмём стиль из вашего Стиль-ДНК'
+              : 'подберём под страну, погоду и планы'}</em></span><u>✓</u></button>
+          <div class="tr-or">или выберите, что ближе, — до трёх</div>
+          <div class="tr-strip">
+            <button type="button" class="tr-ar l" aria-label="Назад" onclick="tripStMove(-1)">‹</button>
+            <div class="tr-lks" id="trLks" tabindex="0" role="group" aria-label="Стили, листается вбок" onscroll="tripStArr()">${ST_EASY.map(x=>stCard(x[0],x[1],x[2])).join('')}${stAll ? stRest().map(a=>stCard(a[0],a[0],(a[1]||'').split(':').slice(-1)[0].trim())).join('') : ''}</div>
+            <button type="button" class="tr-ar r" aria-label="Дальше" onclick="tripStMove(1)">›</button>
+          </div>
+          <button type="button" class="tr-st-more" onclick="tripStyleAll()">${stAll ? 'Оставить только основные' : 'Показать ещё '+stRest().length+' стилей'}</button>
+          ${stFromDna() ? '' : `<div class="tr-hint">Выбрано: ${stArr().map(n=>esc(stName(n))).join(', ')}</div>`}</div>
         <div class="grp"><label class="t">Сколько влезает</label>
           <div class="chips">${BAG.map(x=>`<button class="chip ${T.bag===x[0]?'on':''}" onclick="tripSet('bag','${x[0]}')">${x[1]}</button>`).join('')}</div></div>
         <label class="tr-f"><span>Что планируете делать</span>
@@ -278,6 +307,9 @@
         </div>
         <div class="tip" style="margin-top:12px">Про погоду в месяце и местные правила одежды LOOKA знает приблизительно — перед вылетом сверьтесь с прогнозом.</div>
       </div></div>`;
+    /* выбор стиля перерисовывает форму — лента не должна отпрыгивать в начало */
+    const lks = document.getElementById('trLks'); if(lks && sx) lks.scrollLeft = sx;
+    tripStArr();
   }
   window.drawTripSoft = ()=>{};   /* число дней не требует перерисовки */
 
@@ -345,6 +377,8 @@
       'В поле why у каждой вещи должно быть видно, что она подходит именно этой температуре.\n'+
       'ПРИНЦИП КАПСУЛЫ: вещи должны сочетаться между собой, чтобы из небольшого набора вышло много образов. '+
       'Обувь — не больше трёх пар, и одна обязательно разношенная, в которой можно ходить весь день.\n'+
+      'ЦВЕТ: у каждой вещи в take, buy и items называй цвет: «синие джинсы», «белые кроссовки», «тельняшка бело-синяя». '+
+      'Вещи из её гардероба переписывай точно, вместе с их цветом.\n'+
       'Ответь ТОЛЬКО валидным JSON без markdown:\n'+
       '{"climate":"погода там в этом месяце, 1-2 фразы с цифрами",'+
       '"tday":число_градусов_днём,"tnight":число_градусов_ночью,'+
@@ -440,7 +474,7 @@
         ${(d._cut&&d._cut.length)?`<div class="tr-cut"><b>Убрала из чемодана:</b> ${esc(d._cut.join(', '))} — ${esc(d._cutWhy||'')}.</div>`:''}
         <div class="tr-take">${d.take.map((x,i)=>`<label class="tr-tk">
           <input type="checkbox" onchange="this.closest('.tr-tk').classList.toggle('done',this.checked)">
-          <i class="tr-dot" style="background:${trSw(x.n)}"></i>
+          <i class="tr-dot" style="${trSw(x.n, d.take)}"></i>
           <span><b>${esc(x.n)}</b>${x.why?`<em>${esc(x.why)}</em>`:''}</span>
           ${x.own===false?'<i class="tr-new">купить</i>':''}</label>`).join('')}</div>
       </div></div>`:''}
@@ -456,7 +490,7 @@
         <div class="wt-head"><span class="wt-no">${esc((L.d||'').replace(/^День\s*/i,'').split('·')[0].trim()||'·')}</span><div>
           <div class="wt-where">${esc(L.d||'')}</div><h3>${esc(L.t||'Образ')}</h3></div></div>
         <div class="wt-items">${(L.items||[]).map(n=>`<div class="wt-it">
-          <i class="wt-sw" style="background:${trSw(n)}"></i>
+          <i class="wt-sw" style="${trSw(n, d.take)}"></i>
           <span class="wt-nm">${esc(n)}</span><em class="wt-ok">✓</em></div>`).join('')}</div>
         ${L.why?`<p class="wt-why">${esc(L.why)}</p>`:''}
       </div></div>`).join('')}`;
