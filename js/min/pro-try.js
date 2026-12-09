@@ -198,7 +198,7 @@ picBusy = true; btn.disabled = true; btn.textContent = 'Рисую… 15–40 с
 box.innerHTML = '<div class="pt-wait"><i></i><span>Раскладываю вещи образа на одной картинке</span></div>';
 const man = typeof S !== 'undefined' && S && /муж/i.test(String(S.gender || ''));
 const prompt = 'Fashion outfit collage, Pinterest style, vertical 3:4. Separate product cut-outs of one complete ' + (man ? "men's" : "women's") + ' outfit arranged neatly on a plain light-grey background: ' +
-l.items.map(x => x.n).join('; ') + '. Show EVERY listed item exactly once, front view, whole and not cropped, realistic catalogue product photos with true colours and fabrics; top garments at the top, trousers or skirt below, shoes at the bottom, bag and accessories at the side, with air between items. ' +
+l.items.map(x => x.n).join('; ') + '. Show EVERY listed item exactly once, front view, whole and not cropped, realistic premium e-commerce product photos of modern, current-season fashion with true colours and rich fabric texture, styled like a luxury fashion magazine mood board; top garments at the top, trousers or skirt below, shoes at the bottom, bag and accessories at the side, with air between items. ' +
 'Do not add other items. No people, no mannequins, no hangers, no text, no prices, no brand logos, no watermark.';
 try{
 const src = await gen({ prompt, desc: l.t, board: true, cache: 1 });
