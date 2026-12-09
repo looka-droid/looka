@@ -10945,3 +10945,5 @@ body.st-open{overflow:hidden}body.st-open #tabBar{display:none}
 .tg-cta b{display:block;font-size:15.5px;font-weight:800;margin-bottom:2px}
 .tg-cta>em{flex:none;font-style:normal;font-size:20px}
 .tg-cta:hover{filter:brightness(1.06)}
+.tg-cta.tg-ch{margin-top:20px;background:linear-gradient(135deg,#2FBF8A,#3FA8D8 55%,#7E8BD9);box-shadow:0 10px 26px rgba(47,191,138,.25)}
+@media(max-width:480px){.tg-cta.tg-ch{padding:16px 18px}.tg-cta.tg-ch>i,.tg-cta.tg-ch>em{display:none}.tg-cta.tg-ch b{font-size:16px;margin-bottom:4px}}

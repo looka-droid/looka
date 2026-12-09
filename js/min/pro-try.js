@@ -570,4 +570,14 @@ storyOpen({ kind:'look', kicker:'мой образ от ИИ-стилиста', 
 photos: im ? [im.src] : [], lines: items.slice(0, im ? 4 : 6).map(n => ['✦', n]),
 cta:'Собрать свой образ: lookastyle.ru', hash:'', text:'Мой образ: ' + (w.dataset.t || '') + '. Соберите свой —' });
 };
+window.chStory = n => {
+n = Math.max(0, Math.min(7, Number(n) || 0));
+storyOpen({ kind:'challenge', kicker: n ? n + ' из 7 заданий' : 'челлендж пройден', title:'7 дней без сравнения', color:'#7CF0B2',
+sub:'Я сравнивала себя только с собой — вчерашней. И мне понравилось.',
+lines:[['✓', 'Нашла три вещи, которые мне в себе нравятся'], ['✓', 'Надела вещь «на особый случай»'], ['✓', 'Почистила ленту от чужих идеалов'], ['✓', 'Составила список: что идёт мне']],
+cta:'Попробуй: lookastyle.ru', hash:'challenge', text:'Я прошла челлендж «7 дней без сравнения» от LOOKA. Попробуй тоже —' });
+};
+const chm = location.hash.match(/^#ch7-([0-7])$/);
+if(chm) setTimeout(() => { try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} chStory(chm[1]); }, 1200);
+if(location.hash === '#challenge') setTimeout(() => { const c = document.getElementById('chCta'); if(c) c.scrollIntoView({ block:'center', behavior:'smooth' }); }, 1500);
 })();

@@ -2893,3 +2893,14 @@ header .nav-dd .dd,#topbar .nav-dd .dd{border:1px solid rgba(199,166,255,.7)!imp
 .tgs-btn{width:100%!important}
 .tgs-scr{font-size:13px}
 }
+.tg-cta{display:flex;align-items:center;gap:14px;margin:18px 0 0;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#2AABEE,#7E8BD9 60%,#C86BE8);color:#fff;text-decoration:none;box-shadow:0 10px 26px rgba(42,171,238,.25)}
+.tg-cta>i{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-style:normal;font-size:20px}
+.tg-cta>span{flex:1;min-width:0;font:500 13.5px/1.38 'Golos Text',sans-serif;opacity:.96}
+.tg-cta b{display:block;font-size:15.5px;font-weight:800;margin-bottom:2px}
+.tg-cta>em{flex:none;font-style:normal;font-size:20px}
+.tg-cta:hover{filter:brightness(1.06)}
+.tg-cta.tg-ch{margin-top:20px;background:linear-gradient(135deg,#2FBF8A,#3FA8D8 55%,#7E8BD9);box-shadow:0 10px 26px rgba(47,191,138,.25)}
+@media(max-width:480px){.tg-cta.tg-ch{padding:16px 18px}
+.tg-cta.tg-ch>i,.tg-cta.tg-ch>em{display:none}
+.tg-cta.tg-ch b{font-size:16px;margin-bottom:4px}
+}
