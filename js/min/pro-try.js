@@ -17,6 +17,7 @@ const r = await (window.imgFetch || fetch)(API() + '/tryon', { method:'POST', he
 let j = {}; try{ j = await r.json(); }catch(e){}
 if(r.status === 401) { const e = new Error(j.error || 'нужен вход'); e.login = true; throw e; }
 if(r.status === 402) { const e = new Error(j.error || 'подборы закончились'); e.pay = true; throw e; }
+if(r.ok && !j.image && /^https:\/\/([a-z0-9-]+\.)*polza\.ai\//.test(String(j.url || ''))) return j.url;
 if(!r.ok || !j.image){ const e = new Error((j.error || 'генератор не ответил') + (j.detail ? ' · ' + j.detail : '')); e.srv = !!j.error; throw e; }
 return 'data:' + (j.mime || 'image/png') + ';base64,' + j.image;
 }

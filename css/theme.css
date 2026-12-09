@@ -614,3 +614,9 @@ header .nav-dd .dd,#topbar .nav-dd .dd{border:1px solid rgba(199,166,255,.7)!imp
 #stBox .tip{color:#EDEBFA;font-size:15px}
 @media(max-width:640px){#stBox #stGo{width:100%}#stBox .to-q{width:100%;text-align:center}}
 body.to-open #tabBar{display:none!important}
+
+/* Утреннее окно: солнце встаёт из-за горизонта, а не висит под датой */
+.dl-sun{bottom:-30px}
+.dl-sky[data-tod="day"] .dl-sun{bottom:20px}
+.dl-sky[data-tod="night"] .dl-sun{bottom:34px}
+@media(max-height:820px){.dl-sun{bottom:-40px}.dl-sky[data-tod="day"] .dl-sun{bottom:4px}.dl-sky[data-tod="night"] .dl-sun{bottom:24px}}

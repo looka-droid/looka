@@ -4625,13 +4625,13 @@ if(!srvQuota() && quotaLeft().left<=0){ if(window.myToast) myToast('Лимит �
 T.busy = true; T.err = ''; renderTryOn();
 try{
 const refs = T.refs.map(d=>d.split(',')[1]);
-let img = null, mime = 'image/png';
+let img = null, mime = 'image/png', url = '';
 if(api){
 const r = await (window.imgFetch||fetch)(api.replace(/\/$/,'')+'/tryon', { method:'POST', headers:{'Content-Type':'application/json'},
 body: JSON.stringify({ face: S.photo, refs, desc: lookDesc(T.look), cache: fresh ? 0 : 1 }) }, 110000);
 const j = await r.json();
-if(!r.ok || !j.image) throw new Error((j.error||'ошибка генерации') + (j.detail ? ' · ' + j.detail : ''));
-img = j.image; mime = j.mime||mime;
+if(!r.ok || !(j.image || j.url)) throw new Error((j.error||'ошибка генерации') + (j.detail ? ' · ' + j.detail : ''));
+img = j.image; mime = j.mime||mime; if(!img && /^https:\/\/([a-z0-9-]+\.)*polza\.ai\//.test(String(j.url))) url = j.url;
 } else {
 const parts = [{inline_data:{mime_type:'image/jpeg',data:S.photo}}];
 refs.forEach(d=>parts.push({inline_data:{mime_type:'image/jpeg',data:d}}));
@@ -4649,7 +4649,7 @@ if(!out) throw new Error('модель не вернула изображени�
 const d = out.inlineData||out.inline_data; img = d.data; mime = d.mimeType||d.mime_type||mime;
 }
 quotaUse(); T.busy = false;
-renderTryOn(`data:${mime};base64,${img}`);
+renderTryOn(url || `data:${mime};base64,${img}`);
 }catch(e){
 T.busy = false; T.err = e && (e.pay || e.login) ? '' : String(failTxt(e)||'попробуйте ещё раз').replace(/[<>&]/g,''); renderTryOn();
 if(T.err && window.myToast) myToast(T.err);
@@ -8388,12 +8388,12 @@ ST.busy = true; renderStudio();
 try{
 const body = { prompt: M.prompt(outfit()), refs: ST.refs.map(d=>d.split(',')[1]), desc: outfit() };
 if((M.face || M.faceOpt) && S.photo) body.face = S.photo;
-let img=null, mime='image/png';
+let img=null, mime='image/png', src0='';
 if(LOOKA_API){
 const r = await (window.imgFetch||fetch)(LOOKA_API.replace(/\/$/,'')+'/tryon', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}, 110000);
 const j = await r.json();
-if(!r.ok || !j.image) throw new Error((j.error||'ошибка генерации')+(j.detail?' · '+j.detail:''));
-img=j.image; mime=j.mime||mime;
+if(!r.ok || !(j.image || j.url)) throw new Error((j.error||'ошибка генерации')+(j.detail?' · '+j.detail:''));
+img=j.image; mime=j.mime||mime; if(!img && /^https:\/\/([a-z0-9-]+\.)*polza\.ai\//.test(String(j.url))) src0=j.url;
 } else {
 const parts=[]; if(body.face) parts.push({inline_data:{mime_type:'image/jpeg',data:body.face}});
 body.refs.forEach(d=>parts.push({inline_data:{mime_type:'image/jpeg',data:d}}));
@@ -8404,7 +8404,7 @@ const j = await r.json(); const out=((((j.candidates||[])[0]||{}).content||{}).p
 if(!out) throw new Error('модель не вернула изображение');
 const d=out.inlineData||out.inline_data; img=d.data; mime=d.mimeType||d.mime_type||mime;
 }
-qUse(); ST.out.unshift({src:`data:${mime};base64,${img}`, mode:M.t, ts:Date.now()}); ST.out = ST.out.slice(0,8);
+qUse(); ST.out.unshift({src:src0||`data:${mime};base64,${img}`, mode:M.t, ts:Date.now()}); ST.out = ST.out.slice(0,8);
 ST.busy = false; renderStudio();
 }catch(e){ ST.busy = false; renderStudio(); myToast(failTxt(e)); }
 };
@@ -9993,8 +9993,8 @@ let img=null, mime='image/png';
 if(LOOKA_API){
 const r = await (window.imgFetch||fetch)(LOOKA_API.replace(/\/$/,'')+'/tryon', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ face:H.photo, prompt, cache:1 }) }, 110000);
 const j = await r.json();
-if(!r.ok || !j.image) throw new Error((j.error||'ошибка генерации')+(j.detail?' · '+j.detail:''));
-img=j.image; mime=j.mime||mime;
+if(!r.ok || !(j.image || j.url)) throw new Error((j.error||'ошибка генерации')+(j.detail?' · '+j.detail:''));
+img=j.image; mime=j.mime||mime; if(!img && /^https:\/\/([a-z0-9-]+\.)*polza\.ai\//.test(String(j.url))) img = j.url;
 } else {
 const r = await geminiCall(GEMINI_IMAGE, [{inline_data:{mime_type:'image/jpeg',data:H.photo}},{text:prompt}], {responseModalities:['IMAGE','TEXT']});
 if(!r.ok) throw new Error('генератор недоступен ('+r.status+')');
@@ -10003,7 +10003,7 @@ if(!o) throw new Error('модель не вернула картинку'); con
 }
 st.n++; localStorage.setItem('looka_hairlab', JSON.stringify(st));
 clearInterval(HT); H.busy=0;
-H.res.unshift({ img:'data:'+mime+';base64,'+img, c:C?C[0]:null, k:K?K[0]:null, ts:Date.now() });
+H.res.unshift({ img:/^https:/.test(img) ? img : 'data:'+mime+';base64,'+img, c:C?C[0]:null, k:K?K[0]:null, ts:Date.now() });
 H.res = H.res.slice(0,8);
 renderHairLab(); hlDrawRes();
 }catch(e){ clearInterval(HT); H.busy=0; renderHairLab(); const o=document.getElementById('hlOut'); if(o) o.innerHTML=`<div class="mr-warn">Не вышло: ${errTxt(e)}. Попробуйте фото, где лицо и волосы видно целиком и крупно.</div>`; }
@@ -10159,15 +10159,15 @@ let img=null, mime='image/png';
 if(LOOKA_API){
 const r = await (window.imgFetch||fetch)(LOOKA_API.replace(/\/$/,'')+'/tryon', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ face:H.photo, prompt, cache:1 }) }, 110000);
 const j = await r.json();
-if(!r.ok || !j.image) throw new Error(j.error||'ошибка');
-img=j.image; mime=j.mime||mime;
+if(!r.ok || !(j.image || j.url)) throw new Error(j.error||'ошибка');
+img=j.image; mime=j.mime||mime; if(!img && /^https:\/\/([a-z0-9-]+\.)*polza\.ai\//.test(String(j.url))) img = j.url;
 } else {
 const rr = await geminiCall(GEMINI_IMAGE,[{inline_data:{mime_type:'image/jpeg',data:H.photo}},{text:prompt}],{responseModalities:['IMAGE','TEXT']});
 const parts=((((rr||{}).candidates||[])[0]||{}).content||{}).parts||[];
 const o=parts.find(x=>x.inlineData||x.inline_data); if(!o) throw new Error('пусто');
 const d=o.inlineData||o.inline_data; img=d.data; mime=d.mimeType||d.mime_type||mime;
 }
-st[row][i] = 'data:'+mime+';base64,'+img; hgSave(st);
+st[row][i] = /^https:/.test(img) ? img : 'data:'+mime+';base64,'+img; hgSave(st);
 if(cell){ cell.classList.remove('busy'); cell.querySelector('.hg-ph').innerHTML = '<img src="'+st[row][i]+'" alt="">'; }
 }catch(e){ if(cell){ cell.classList.remove('busy'); cell.classList.add('fail'); cell.querySelector('.hg-ph').innerHTML = '<span>не вышло</span>'; } }
 }));
