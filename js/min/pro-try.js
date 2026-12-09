@@ -186,6 +186,7 @@ const list = (items || []).map(x => typeof x === 'string' ? x : (x && (x.n || [x
 if(list.length < 2) return '';
 return '<div class="lk-wrap" data-t="' + attr(title || 'Образ') + '" data-n="' + attr(list.join('|')) + '">' +
 '<button type="button" class="btn ghost to-btn lk-go" onclick="outfitPic(this)">▦ Показать картинкой · 1 подбор</button>' +
+'<button type="button" class="lk-story" onclick="lookStory(this)">📲 Образ в сторис</button>' +
 '<button type="button" class="lk-own" onclick="lkOwn(this)">＋ Нашли вещи сами? Вставьте ссылки — нарисую из них</button>' +
 '<div class="lk-refs"></div><div class="lk-pic"></div></div>';
 };
@@ -254,8 +255,9 @@ const fig = document.createElement('figure'), im = document.createElement('img')
 im.src = src; im.alt = 'Образ: ' + l.t;
 im.onerror = () => { cap.textContent = 'Картинка готова, но браузер не смог её открыть. Обновите страницу и попробуйте ещё раз — подбор повторно не спишется.'; };
 sv.type = 'button'; sv.className = 'btn ghost'; sv.textContent = 'Сохранить'; sv.onclick = () => ptShare(src, 'looka-obraz.png');
+const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'btn primary'; sb.textContent = '📲 В сторис'; sb.onclick = () => window.lookStory && lookStory(sb);
 cap.textContent = own.length ? 'Ваши вещи — с фото магазина, остальное нарисовано по описанию.' : 'Нарисовано по описанию: вещи в магазине могут немного отличаться.';
-fig.appendChild(im); fig.appendChild(cap); fig.appendChild(sv); box.appendChild(fig);
+fig.appendChild(im); fig.appendChild(cap); const fb = document.createElement('div'); fb.className = 'lk-fb'; fb.appendChild(sb); fb.appendChild(sv); fig.appendChild(fb); box.appendChild(fig);
 ok = true;
 }catch(e){
 box.innerHTML = '';
@@ -433,5 +435,139 @@ msg = 'Попытка вернулась ✓ ' + (c.kind === 'try' ? 'Попро
 }catch(e){ msg = 'нет связи — попытка пока не вернулась'; }
 draw('<div class="fb-t ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? 'Готово' : 'Не получилось') + '</b><span>' + String(msg).replace(/[<>&]/g, '') + '</span></div>');
 clearTimeout(hideT); hideT = setTimeout(close, 6000);
+};
+})();
+(function(){
+const W = 1080, H = 1920, P = 90;
+const UNB = "Unbounded, 'Golos Text', Arial, sans-serif", MAN = "Manrope, 'Golos Text', Arial, sans-serif";
+const goal = g => { try{ if(window.lkGoal) lkGoal(g); }catch(e){} };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+const ST = { url:'', blob:null, file:null, o:null };
+const load = src => new Promise(res => { if(!src) return res(null); const i = new Image();
+if(!/^(data|blob):/.test(src)) i.crossOrigin = 'anonymous';
+i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+async function draw(o, withPhotos){
+try{ if(document.fonts && document.fonts.load) await Promise.race([
+Promise.all(['800 80px Unbounded', '700 40px Manrope', '500 36px Manrope'].map(f => document.fonts.load(f, 'LOOKA Брать').catch(() => 0))),
+new Promise(z => setTimeout(z, 3000)) ]); }catch(e){}
+const ims = withPhotos ? (await Promise.all((o.photos || []).slice(0, 2).map(load))).filter(Boolean) : [];
+const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+const x = cv.getContext('2d');
+const lin = (x0, x1, cs) => { const g = x.createLinearGradient(x0, 0, x1, 0); cs.forEach((c, i) => g.addColorStop(i / (cs.length - 1), c)); return g; };
+const vg = (y0, y1, stops) => { const g = x.createLinearGradient(0, y0, 0, y1); stops.forEach(s => g.addColorStop(s[0], s[1])); return g; };
+const glow = (cx, cy, rad, hex, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, hex); g.addColorStop(1, hex + '00');
+x.globalAlpha = a; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; };
+const rr = (a, b, w, h, q) => { x.beginPath(); x.moveTo(a + q, b); x.arcTo(a + w, b, a + w, b + h, q); x.arcTo(a + w, b + h, a, b + h, q); x.arcTo(a, b + h, a, b, q); x.arcTo(a, b, a + w, b, q); x.closePath(); };
+const wrap = (t, max, lines) => { const out = []; let cur = '';
+String(t || '').split(/\s+/).forEach(w => { const n = cur ? cur + ' ' + w : w; if(x.measureText(n).width > max && cur){ out.push(cur); cur = w; } else cur = n; });
+if(cur) out.push(cur);
+for(let i = 0; i < out.length - 1; i++){ const m = out[i].match(/^(.*)\s(\S{1,2})$/); if(m){ out[i] = m[1]; out[i + 1] = m[2] + ' ' + out[i + 1]; } }
+if(out.length > lines){ out.length = lines; let l = out[lines - 1]; while(x.measureText(l + '…').width > max && l.length > 3) l = l.slice(0, -1); out[lines - 1] = l.replace(/[\s,.;:—-]+$/, '') + '…'; }
+return out; };
+const cover = (i, a, b, w, h) => { x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip();
+const k = Math.max(w / i.width, h / i.height), iw = i.width * k, ih = i.height * k;
+x.drawImage(i, a + (w - iw) / 2, b, iw, ih); x.restore(); };
+const pill = (t, a, b, font, bgc, fg, padX, hgt, right) => { x.font = font; const tw = x.measureText(t).width, w = tw + padX * 2;
+const left = right ? a - w : a; rr(left, b, w, hgt, hgt / 2); x.fillStyle = bgc; x.fill();
+x.fillStyle = fg; x.textAlign = 'left'; x.fillText(t, left + padX, b + hgt * .66); return w; };
+if(ims.length === 1) cover(ims[0], 0, 0, W, H);
+else if(ims.length === 2){ cover(ims[0], 0, 0, W / 2 - 4, H); cover(ims[1], W / 2 + 4, 0, W / 2 - 4, H); x.fillStyle = '#fff'; x.fillRect(W / 2 - 4, 0, 8, H); }
+else { const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#6A2BEA'); bg.addColorStop(.45, '#2B1270'); bg.addColorStop(1, '#0B4F80');
+x.fillStyle = bg; x.fillRect(0, 0, W, H); glow(W, 200, 900, '#FF2E9A', .55); glow(0, H, 900, '#00E5FF', .35); glow(W * .5, 900, 600, o.color || '#C79DF2', .2);
+x.globalAlpha = .08; x.fillStyle = '#fff'; x.font = '800 900px ' + UNB; x.textAlign = 'center'; x.fillText('✦', W / 2, 1150); x.globalAlpha = 1; }
+if(ims.length){
+x.fillStyle = vg(0, 380, [[0, 'rgba(10,6,28,.6)'], [1, 'rgba(10,6,28,0)']]); x.fillRect(0, 0, W, 380);
+}
+x.textBaseline = 'alphabetic';
+rr(P - 6, 130, 250, 84, 42); x.fillStyle = 'rgba(255,255,255,.16)'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.35)'; x.stroke();
+x.textAlign = 'left'; x.font = '800 44px ' + UNB; x.fillStyle = '#fff'; x.fillText('LOO', P + 26, 188);
+const lw = x.measureText('LOO').width; x.fillStyle = '#7FE6FF'; x.fillText('KA', P + 26 + lw, 188);
+if(o.kicker) pill(o.kicker, W - P + 6, 138, '700 30px ' + MAN, 'rgba(255,255,255,.92)', '#1B1238', 28, 68, true);
+if(ims.length === 2 && o.labels){ ['l', 'r'].forEach((s, k) => { if(o.labels[k]) pill(o.labels[k], k ? W / 2 + 34 : 34, 250, '800 34px ' + MAN, k ? (o.color || '#7FE6FF') : 'rgba(255,255,255,.92)', '#1B1238', 30, 70); }); }
+const CW = W - P * 2, hasScore = o.score != null && o.score !== '';
+x.font = '800 104px ' + UNB; let tfs = 104;
+while(tfs > 56){ x.font = '800 ' + tfs + 'px ' + UNB; const tl0 = wrap(o.title, CW, 9); if(tl0.length <= 2 && tl0.every(l => x.measureText(l).width <= CW)) break; tfs -= 4; }
+const tl = wrap(o.title, CW, 2);
+x.font = '600 40px ' + MAN; const sl = o.sub ? wrap(o.sub, CW, 3) : [];
+x.font = '500 38px ' + MAN; const LL = (o.lines || []).slice(0, 4).map(li => [li[0], wrap(li[1], CW - 66, 2)]);
+const chipH = hasScore ? 96 : 0;
+const linesH = l => l.reduce((s, li) => s + li[1].length * 48 + 18, 0);
+let use = LL.slice(), hTot;
+const calc = () => (chipH ? chipH + 28 : 0) + tl.length * tfs * 1.04 + (sl.length ? 18 + sl.length * 52 : 0) + (use.length ? 34 + linesH(use) : 0);
+hTot = calc(); while(hTot > 1460 - 560 && use.length){ use.pop(); hTot = calc(); }
+let y = ims.length ? 1470 - hTot : Math.max(420, (380 + 1470 - hTot) / 2);
+if(ims.length){ const y0 = Math.max(300, y - 380);
+x.fillStyle = vg(y0, H, [[0, 'rgba(14,8,40,0)'], [.3, 'rgba(14,8,40,.72)'], [.5, 'rgba(14,8,40,.9)'], [1, 'rgba(14,8,40,.97)']]); x.fillRect(0, y0, W, H - y0);
+}
+if(hasScore){
+x.font = '800 50px ' + UNB; const st = o.score + ' / 10', sw = x.measureText(st).width;
+rr(P, y, sw + 200, chipH, chipH / 2); x.fillStyle = o.color || '#7FE6FF'; x.fill();
+x.fillStyle = '#1B1238'; x.textAlign = 'left'; x.font = '700 30px ' + MAN; x.fillText('оценка', P + 34, y + 60);
+x.font = '800 50px ' + UNB; x.fillText(st, P + 160, y + 66);
+y += chipH + 28;
+}
+x.textAlign = 'left'; x.font = '800 ' + tfs + 'px ' + UNB;
+tl.forEach((l, i) => { x.fillStyle = i === 0 && o.color && !hasScore ? lin(P, P + x.measureText(l).width + 1, [o.color, '#FFFFFF']) : (hasScore && o.color ? o.color : '#fff');
+x.fillText(l, P, y + tfs * .86 + i * tfs * 1.04); });
+y += tl.length * tfs * 1.04;
+if(sl.length){ y += 18; x.font = '600 40px ' + MAN; x.fillStyle = '#FFFFFF'; sl.forEach(l => { y += 52; x.fillText(l, P, y - 10); }); }
+if(use.length){ y += 34;
+rr(P - 2, y - 14, CW + 4, linesH(use) + 14, 26); x.fillStyle = 'rgba(255,255,255,.1)'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.2)'; x.stroke();
+use.forEach(li => { const mk = li[0];
+x.fillStyle = mk === '✕' ? '#FF8FA8' : mk === '!' ? '#FFC768' : mk === '✦' ? '#7FE6FF' : '#5BEFA7'; x.font = '800 38px ' + MAN; x.fillText(mk, P + 24, y + 38);
+x.font = '500 38px ' + MAN; x.fillStyle = '#fff'; li[1].forEach((l, i) => x.fillText(l, P + 72, y + 38 + i * 48)); y += li[1].length * 48 + 18; });
+}
+rr(P, 1512, CW, 100, 50); x.fillStyle = lin(P, W - P, ['#FF3EA5', '#8A5BFF', '#19C6F7']); x.fill();
+const ct = o.cta || 'А вам? lookastyle.ru';
+x.textAlign = 'center'; let cfs = 36; x.font = '700 ' + cfs + 'px ' + UNB; while(x.measureText(ct).width > CW - 80 && cfs > 24){ cfs -= 2; x.font = '700 ' + cfs + 'px ' + UNB; }
+x.fillStyle = '#fff'; x.fillText(ct, W / 2, 1574);
+return cv;
+}
+const blobOf = cv => new Promise((res, rej) => { try{ cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'); }catch(e){ rej(e); } });
+function ov(){
+let el = document.getElementById('stOv');
+if(!el){ el = document.createElement('div'); el.id = 'stOv'; el.className = 'st-ov';
+el.onclick = e => { if(e.target === el) window.storyClose(); };
+document.body.appendChild(el); }
+return el;
+}
+const link = o => 'https://lookastyle.ru/?utm_source=story&utm_medium=' + encodeURIComponent(o.kind || 'card') + (o.hash ? '#' + o.hash : '');
+const inApp = () => /; wv\)/.test(navigator.userAgent);
+function paint(state){
+const o = ST.o || {}, el = ov();
+el.innerHTML = '<div class="st-box" role="dialog" aria-modal="true" aria-label="Карточка для сторис"><button type="button" class="st-x" onclick="storyClose()" aria-label="Закрыть">✕</button>' +
+'<div class="st-pic">' + (ST.url ? '<img src="' + ST.url + '" alt="Карточка для сторис">' : '<span>' + (state === 'err' ? 'Не получилось нарисовать карточку' : 'Рисую карточку…') + '</span>') + '</div>' +
+'<div class="st-side"><b>Карточка для сторис</b><span>' + (inApp() ? 'Нажмите и удерживайте картинку, чтобы сохранить, или сделайте скриншот.' : 'Выложите в сторис или отправьте подруге. Ссылка на сайт уже на карточке.') + '</span>' +
+(ST.url ? (ST.file ? '<button type="button" class="btn primary" onclick="storyShare()">Поделиться</button>' : '') +
+'<button type="button" class="btn ' + (ST.file ? 'ghost' : 'primary') + '" onclick="storySave()">Скачать картинку</button>' : '') +
+'<button type="button" class="btn ghost" onclick="storyLink()">Скопировать ссылку</button></div></div>';
+}
+window.storyOpen = async o => {
+ST.o = o; if(ST.url) URL.revokeObjectURL(ST.url); ST.url = ''; ST.file = null; ST.blob = null;
+const el = ov(); el.classList.add('on'); document.body.classList.add('st-open'); paint('busy');
+let blob = null;
+try{ blob = await blobOf(await draw(o, true)); }catch(e){ try{ blob = await blobOf(await draw(o, false)); }catch(e2){} }
+if(ST.o !== o) return;
+if(!blob){ paint('err'); return; }
+ST.blob = blob; ST.url = URL.createObjectURL(blob);
+try{ const f = new File([blob], 'LOOKA-' + (o.kind || 'card') + '.png', { type:'image/png' });
+if(navigator.share && navigator.canShare && navigator.canShare({ files:[f] })) ST.file = f; }catch(e){}
+paint('ok'); goal('story_' + (o.kind || 'card'));
+};
+window.storyClose = () => { const el = document.getElementById('stOv'); if(el) el.classList.remove('on'); document.body.classList.remove('st-open'); };
+window.storySave = () => { if(!ST.url) return; const a = document.createElement('a'); a.href = ST.url; a.download = 'LOOKA-' + ((ST.o || {}).kind || 'card') + '.png';
+document.body.appendChild(a); a.click(); a.remove(); goal('story_save'); };
+window.storyShare = async () => { if(!ST.file) return;
+try{ await navigator.share({ files:[ST.file], text:((ST.o || {}).text || 'Смотрите, что мне подсказала LOOKA') + ' ' + link(ST.o || {}) }); goal('story_share'); }
+catch(e){ if(!e || e.name !== 'AbortError') window.storySave(); } };
+window.storyLink = async () => { const u = link(ST.o || {}); let ok = false;
+try{ await navigator.clipboard.writeText(u); ok = true; }catch(e){}
+if(window.myToast) myToast(ok ? 'Ссылка скопирована' : u); };
+window.lookStory = btn => {
+const w = btn && btn.closest ? btn.closest('.lk-wrap') : null; if(!w) return;
+const im = w.querySelector('.lk-pic img'), items = String(w.dataset.n || '').split('|').filter(Boolean);
+storyOpen({ kind:'look', kicker:'мой образ от ИИ-стилиста', title: w.dataset.t || 'Мой образ', color:'#FF7AC6',
+photos: im ? [im.src] : [], lines: items.slice(0, im ? 4 : 6).map(n => ['✦', n]),
+cta:'Собрать свой образ: lookastyle.ru', hash:'', text:'Мой образ: ' + (w.dataset.t || '') + '. Соберите свой —' });
 };
 })();

@@ -39,10 +39,26 @@ card('made', 'Производство и бренд', R.made) + card('fit', 'Р
 '<a target="_blank" rel="noopener" href="https://www.lamoda.ru/catalogsearch/result/?q=' + q + '">Lamoda ↗</a>' +
 '<a target="_blank" rel="noopener" href="https://www.avito.ru/rossiya?q=' + q + '">Авито: то же дешевле б/у ↗</a></div></div>' : '') +
 (R.care ? '<div class="ck-care"><span>если берёте — чтобы прослужила</span><p>' + esc(R.care) + '</p></div>' : '') +
-'<div class="ck-next">' + (C.url ? '<button type="button" class="btn primary" onclick="ckTry()">Примерить эту вещь на себе →</button>' : '') +
+'<div class="ck-next"><button type="button" class="btn primary" onclick="ckStory()">📲 Вердикт в сторис</button>' + (C.url ? '<button type="button" class="btn primary" onclick="ckTry()">Примерить эту вещь на себе →</button>' : '') +
 '<button type="button" class="btn ghost" onclick="ckReset()">Проверить другую вещь</button>' +
 '<button type="button" class="btn ghost" onclick="lkCourse&&lkCourse(\'shop_free\')">Курс «Шопинг без ошибок»</button></div></div>';
 }
+window.ckStory = function(){
+var R = C.res; if(!R || !window.storyOpen) return;
+var v = String(R.verdict || '').toLowerCase();
+var cls = /не брать/.test(v) ? 'no' : /брать/.test(v) && !/подум/.test(v) ? 'yes' : 'maybe';
+var label = cls === 'yes' ? 'Брать' : cls === 'no' ? 'Не брать' : 'Подумать';
+var lines = [];
+[['Ткань', R.fabric], ['Отзывы', R.reviews], ['Качество', R.quality], ['Размер', R.fit], ['Прослужит', R.wear]].forEach(function(p){
+var o = p[1]; if(!o || !o.text || lines.length >= 3) return;
+var t = (String(o.text).match(/^[^.!?]*[.!?]?/) || [''])[0];
+lines.push([o.ok === true ? '✓' : o.ok === false ? '✕' : '!', p[0] + ': ' + t.charAt(0).toLowerCase() + t.slice(1)]); });
+var f = C.facts || {}, shot = C.shots[0];
+var photo = shot ? 'data:' + shot.type + ';base64,' + shot.data : (f.image || f.img || (f.images && f.images[0]) || '');
+storyOpen({ kind:'check', kicker:'проверка вещи' + (f.shop ? ' · ' + f.shop : ''), title: label, color: cls === 'yes' ? '#37E08A' : cls === 'no' ? '#FF8FA8' : '#FFC768',
+score: Math.max(0, Math.min(10, Math.round(+R.score || 0))), sub: R.headline || '', photos: photo ? [photo] : [], lines: lines,
+cta:'Проверьте свою вещь: lookastyle.ru', hash:'check', text:'LOOKA проверила вещь: «' + label.toLowerCase() + '». Проверьте свою —' });
+};
 function render(){
 var box = document.getElementById('ckBox'); if(!box) return;
 var hasInput = !!(C.url || C.shots.length);

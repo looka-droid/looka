@@ -10888,3 +10888,19 @@ body.to-open #tabBar{display:none!important}
 #payOv .pw-meth{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
 #payOv .pw-meth span{width:100%;font:600 14px/1.3 'Golos Text',sans-serif;color:#C9F7E0}
 #payOv .pw-meth i{padding:6px 12px;border-radius:10px;background:#fff;font:700 13px/1.2 'Golos Text',sans-serif;font-style:normal;color:#1B1530}
+.lk-story{display:block;width:100%;margin:10px 0 0;padding:12px 14px;border-radius:14px;border:0;background:linear-gradient(90deg,#FF3EA5,#8A5BFF);font:700 15px/1.3 'Golos Text',sans-serif;color:#fff;cursor:pointer}
+.lk-fb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.lk-fb .btn{margin:0;min-height:48px}
+.to-sv{display:grid;gap:10px;margin-top:12px}.to-sv .btn{margin:0}
+.st-ov{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,20,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.st-ov.on{display:flex}
+body.st-open{overflow:hidden}body.st-open #tabBar{display:none}
+.st-box{position:relative;display:grid;grid-template-columns:minmax(0,300px) minmax(0,280px);gap:26px;align-items:center;max-width:680px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:26px;border-radius:28px;border:1px solid rgba(199,166,255,.55);background:linear-gradient(150deg,#3A1A86,#1B1348 60%,#0F3A63)}
+.st-x{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:16px;cursor:pointer;z-index:2}
+.st-pic{aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center}
+.st-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.st-pic span{padding:20px;font:600 15px/1.4 'Golos Text',sans-serif;color:#EDEBFA;text-align:center}
+.st-side{display:grid;gap:12px}
+.st-side b{font:800 22px/1.25 'Golos Text',sans-serif;color:#fff;padding-right:40px}
+.st-side span{font:500 15px/1.45 'Golos Text',sans-serif;color:#EDEBFA}
+.st-side .btn{margin:0;min-height:52px}
+@media(max-width:640px){.st-box{grid-template-columns:1fr;gap:16px;padding:20px 18px}.st-pic{width:min(100%,250px);margin:0 auto}.st-side b{text-align:center;padding:0 40px}.st-side span{text-align:center}}

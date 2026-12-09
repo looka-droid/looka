@@ -5038,8 +5038,12 @@ window.openTryOn = idx=>{
   renderTryOn();
   ov.classList.add('open'); document.body.classList.add('to-open'); document.body.style.overflow='hidden';
 };
+window.toStory = ()=>{ if(!window.storyOpen || !T.look || !T.result) return;
+  storyOpen({ kind:'tryon', kicker:'примерка без примерочной', title:T.look.t, color:'#7FE6FF', photos:[S.photo?'data:image/jpeg;base64,'+S.photo:'', T.result].filter(Boolean), labels:['Было','Стало'],
+    lines:[], cta:'Примерить на себе: lookastyle.ru', hash:'', text:'Примерила образ, не выходя из дома. Попробуйте —' }); };
 window.closeTryOn = ()=>{ document.body.classList.remove('to-open'); const ov=document.getElementById('toOv'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; };
 function renderTryOn(result){
+  T.result = result || '';
   const ov = document.getElementById('toOv'); const {left} = quotaLeft();
   const hasPhoto = !!S.photo;
   const api = LOOKA_API || GEMINI_KEY;
@@ -5049,7 +5053,7 @@ function renderTryOn(result){
     <button class="to-x" onclick="closeTryOn()" aria-label="Закрыть">✕</button>
     <div class="to-top"><span>Примерка на себе</span><h3>${T.look.t}</h3>
     <p class="to-lead">${result?'Готово! Вот как образ смотрится на вас.':'Надену этот образ на ваше фото. Лицо, причёска и фигура останутся вашими.'}</p></div>
-    ${result?`<div class="to-res"><div><img src="${S.photo?'data:image/jpeg;base64,'+S.photo:''}" alt="Ваше фото"><em>Было</em></div><div><img src="${result}" alt="Вы в этом образе"><em>Стало</em></div></div><a class="btn ghost to-save" download="looka-tryon.png" href="${result}">Сохранить фото</a>`:`<div class="to-grid">
+    ${result?`<div class="to-res"><div><img src="${S.photo?'data:image/jpeg;base64,'+S.photo:''}" alt="Ваше фото"><em>Было</em></div><div><img src="${result}" alt="Вы в этом образе"><em>Стало</em></div></div><div class="to-sv"><button type="button" class="btn primary" onclick="toStory()">📲 Было / стало в сторис</button><a class="btn ghost to-save" download="looka-tryon.png" href="${result}">Сохранить фото</a></div>`:`<div class="to-grid">
       <div class="to-card">
         <div class="to-k"><i>1</i>Ваше фото</div>
         ${hasPhoto?`<div class="to-phw"><img class="to-ph" src="data:image/jpeg;base64,${S.photo}" alt="Ваше фото"><button onclick="toPickPhoto()">Заменить фото</button></div>`:`<button class="to-drop" onclick="toPickPhoto()"><i>＋</i><b>Загрузите фото в полный рост</b><span>При ровном свете, без фильтров</span></button>`}
