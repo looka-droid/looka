@@ -858,6 +858,18 @@ window.wtFromWd = key=>{
 };
 const _openWant0 = window.openWant;
 window.openWant = ()=>{ W.outId = 'wtOut'; _openWant0(); };
+/* Страница открывается не только кнопкой: после обновления, по ссылке #wantPage, кнопкой «назад».
+   Форма рисуется вручную — без этого виден только заголовок, а дальше сразу подвал. */
+(function(){
+  const draw = ()=>{ const b = document.getElementById('wtBox'); if(b && !b.children.length){ W.outId = 'wtOut'; try{ renderWant(); }catch(e){} } };
+  const isOn = ()=>{ const p = document.getElementById('wantPage'); return !!(p && p.classList.contains('active-page')); };
+  const orig = window.openPage;
+  if(typeof orig === 'function') window.openPage = function(id){ const r = orig.apply(this, arguments); if(id === 'wantPage') setTimeout(draw, 60); return r; };
+  const byHash = ()=>{ if(/^#wantPage/.test(location.hash || '')) setTimeout(draw, 60); };
+  window.addEventListener('hashchange', byHash); window.addEventListener('popstate', ()=>setTimeout(()=>{ if(isOn()) draw(); }, 200));
+  byHash();
+  [700, 1800].forEach(t=>setTimeout(()=>{ if(isOn()) draw(); }, t));
+})();
 
 function mount(){
   if(document.getElementById('wantPage')) return;
