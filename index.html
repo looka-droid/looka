@@ -40,9 +40,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/first.css?v=114fcb73">
-<link id="cssAll" rel="preload" as="style" href="css/site.min.css?v=a5969e5b" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="css/site.min.css?v=a5969e5b"></noscript>
+<link rel="stylesheet" href="css/first.css?v=faa12ace">
+<link id="cssAll" rel="preload" as="style" href="css/site.min.css?v=16060951" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="css/site.min.css?v=16060951"></noscript>
 <script>
 /* старые браузеры без preload — обычная загрузка стилей */
 (function(){ var l=document.getElementById('cssAll'); try{ if(!l.relList.supports('preload')) l.rel='stylesheet'; }catch(e){ l.rel='stylesheet'; }
@@ -185,6 +185,35 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){
   <p class="lead">Выберите пример — LOOKA прямо сейчас соберёт три образа по её параметрам, теми же правилами, что и для вас. Девушки условные, вещи — из магазинов вашего региона.</p>
   <div class="demo-people" id="demoPeople"></div>
   <div class="demo-out" id="demoOut"></div>
+</section>
+
+<section class="sec reveal" id="botSec">
+  <div class="tgs">
+    <div class="tgs-t">
+      <span class="tgs-pill"><i>✈</i>Telegram · бесплатно</span>
+      <h2>Стилист в Telegram — <em>каждое утро образ на день</em></h2>
+      <p>Бот знает погоду в вашем городе, ваши планы на завтра и вещи из гардероба LOOKA. Утром присылает готовый образ, а если что-то не так — просто напишите ему, как подруге-стилисту.</p>
+      <ul class="tgs-f">
+        <li><i>☀</i><span><b>По погоде</b>в вашем городе, по вашему времени</span></li>
+        <li><i>👗</i><span><b>Из ваших вещей</b>если подключить гардероб</span></li>
+        <li><i>🗓</i><span><b>Под ваши планы</b>работа, свидание, важный день</span></li>
+        <li><i>💬</i><span><b>Отвечает по-человечески</b>«а если без каблука?» — поймёт</span></li>
+      </ul>
+      <div class="tgs-go">
+        <a class="btn primary tgs-btn" href="https://t.me/looka_style_bot?start=d_site_home" target="_blank" rel="noopener" onclick="window.lkGoal&&lkGoal('bot_home')">✈ Открыть бота</a>
+        <span class="tgs-note">Здесь никого ни с кем не сравнивают —<br>есть только вы и то, что идёт вам</span>
+      </div>
+    </div>
+    <div class="tgs-ph" aria-hidden="true">
+      <div class="tgs-scr">
+        <div class="tgs-top"><b>LOOKA</b><span>бот</span></div>
+        <div class="tgs-m in">☀ <b>Доброе утро!</b><br>📍 Казань: от −9° до −4°, снег ❄<br><br><b>Из вашего гардероба:</b><br>· Свитер кремовый<br>· Джинсы прямые<br>· Пуховик<br>· Ботинки<br><br><i>💬 Стиль — не конкурс. Здесь никто не проигрывает.</i></div>
+        <div class="tgs-kb"><span>↻ Другой вариант</span><span>🗓 Что у меня завтра</span></div>
+        <div class="tgs-m out">а если без джинсов? есть кожаные брюки</div>
+        <div class="tgs-m in">Ещё лучше! Кожаные брюки + кремовый свитер навыпуск + ботинки — тепло и очень стильно 🖤</div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section class="sec" id="whySec">
@@ -1440,6 +1469,7 @@ setInterval(pgDraw, 4000);
 <section class="sec pageview" id="morningPage">
   <button class="btn ghost pg-back" onclick="closePage()">← Вернуться на главную</button>
   <div id="moBox"></div>
+  <a class="tg-cta" href="https://t.me/looka_style_bot?start=d_site_morning" target="_blank" rel="noopener" onclick="window.lkGoal&&lkGoal('bot_morning')"><i>✈</i><span><b>Пусть утро приходит само — в Telegram</b>Образ на день по погоде и вашим планам, а вечером бот спросит, что у вас завтра</span><em>→</em></a>
 </section>
 
 <section class="sec pageview" id="wardrobePage">
@@ -1449,6 +1479,7 @@ setInterval(pgDraw, 4000);
     <h2 class="big">Полный шкаф — <span class="holo">и есть что надеть</span></h2>
     <p class="lead">Добавьте вещи один раз — дальше LOOKA собирает образ на сегодня под погоду в вашем городе, планирует неделю без повторов, считает цену каждого выхода и показывает, какой одной вещи не хватает, чтобы образов стало вдвое больше. Всё хранится в вашем телефоне.</p>
   </div>
+  <a class="tg-cta" href="https://t.me/looka_style_bot?start=d_site_wardrobe" target="_blank" rel="noopener" onclick="window.lkGoal&&lkGoal('bot_wardrobe')"><i>✈</i><span><b>Образ из этих вещей — каждое утро в Telegram</b>Бот возьмёт погоду в вашем городе и ваши планы. Подключите гардероб прямо в боте</span><em>→</em></a>
   <div id="wtWdBox" style="margin-top:22px"></div>
   <div class="bt-form look mk-form"><h3>Добавить вещь</h3><p class="mo-note" style="margin:-4px 0 18px">Фото не нужно. Либо вставьте ссылку на товар из любого магазина — и карточка заполнится сама, либо три касания: что это, какая вещь, цвет.</p><div id="wdInbox"></div><div id="wdAdd"></div></div>
   <div class="looks" id="wdBox" style="margin-top:18px"></div>
