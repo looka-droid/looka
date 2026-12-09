@@ -1826,8 +1826,7 @@ function renderLooks(looks){
       <h3>${l.t}</h3><div class="vibe">${l.v}</div>${items}
       <div class="tips"><div class="tips-h">✦ СОВЕТЫ СТИЛИСТА</div><ul>${tips.map(x=>'<li>'+x+'</li>').join('')}</ul></div>
       <div class="total">✦ ${[lookSum(l.items)?'всего примерно '+lookSum(l.items).toLocaleString('ru-RU')+' ₽':'', S.budget?'бюджет: '+S.budget:'', S.event?String(S.event).toLowerCase():''].filter(Boolean).map(x=>'<span>'+x+'</span>').join(' · ')||'цены ориентировочные'}</div>
-      <button class="btn ghost to-btn" onclick="lookPic(${li},this)">▦ Показать картинкой · 1 подбор</button>
-      <div class="lk-pic"></div>
+      ${window.picBtn?picBtn(l.t, l.items):''}
       <button class="btn ghost to-btn" onclick="openTryOn(${li})">✦ Примерить на себе</button>
     </div></div>`;
   }).join('');
@@ -3526,15 +3525,15 @@ window.payDraw = ()=>{
   const st=window.PW||'plan', k=window.payGeoKey||'ru', P=PLANS[window.curPlan] || PLANS.big;
   const G=(PAY_GEO.find(x=>x[0]===k)||PAY_GEO[0]);
   const order=['plan','pay','geo','req'], idx=order.indexOf(st);
-  const bar=document.getElementById('pwBar'); if(bar) bar.style.width=(st==='code'?100:((idx+1)/4*100))+'%';
-  const nm=document.getElementById('payPlanName'); if(nm) nm.textContent = st==='code'?'АКТИВАЦИЯ КОДА':(P.n+' · '+String(P.p).replace(' ₽',' ₽'));
+  const bar=document.getElementById('pwBar'); if(bar) bar.style.width=(st==='plan'?50:100)+'%';
+  const nm=document.getElementById('payPlanName'); if(nm) nm.textContent = ({plan:'Шаг 1 из 2 · пакет', pay:'Шаг 2 из 2 · оплата', geo:'Оплата не из России', req:'Заявка на оплату', code:'Активация кода'})[st] || '';
   const cl=document.getElementById('pwCodeLink'); if(cl) cl.style.display = st==='code'?'none':'';
   const back = t=>`<button class="pw-back" onclick="payStep('${t}')">←</button>`;
   if(st==='plan'){
     const unlNow = window.lkUnlimUntil ? lkUnlimUntil() : 0; const why = window.__payWhy || ''; window.__payWhy = '';
     b.innerHTML=`${why ? `<div class="pw-why">${why} — выберите пакет, чтобы продолжить</div>` : ''}<div class="pw-h"><b>Сколько подборов?</b><span>${unlNow ? 'у вас безлимит до ' + new Date(unlNow).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}) + ' · пакеты пригодятся после' : 'подписки нет · ничего не продлевается само'}</span></div>
-      <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" data-plan="${kk}" onclick="pickPlan('${kk}');window.payGeoKey='ru';payStep('pay')"><small>${v.t}</small><b>${v.p}</b><span>${(window.PLAN_HINT||{})[kk]||''}</span></button>`).join('')}</div>
-      <div class="pw-tip">Подборы не сгорают. Кончились — купите ещё, когда понадобится.</div>
+      <div class="pw-pls">${Object.entries(PLANS).map(([kk,v])=>`<button class="pw-p ${window.curPlan===kk?'on':''}" data-plan="${kk}" onclick="pickPlan('${kk}');window.payGeoKey='ru';payStep('pay')">${({big:'<em class="pw-badge">Берут чаще всего</em>',max:'<em class="pw-badge g">Выгоднее всего</em>'})[kk]||''}<small>${v.t}</small><b>${v.p}</b>${(window.PLAN_FOR||{})[kk]?`<i class="pw-for">хватит на ${PLAN_FOR[kk][0]}</i>`:''}<span>${String((window.PLAN_HINT||{})[kk]||'').replace(/ · (берут чаще всего|лучшая цена)/,'')}</span></button>`).join('')}</div>
+      <div class="pw-trust"><span>✓ Подборы не сгорают</span><span>✓ Возврат 14 дней</span><span>✓ Без подписки</span></div>
       <button class="pw-code" onclick="openInvite()">Или бесплатно: приведи подругу — +10 подборов</button>`;
   }
   if(st==='geo'){
@@ -3551,9 +3550,11 @@ window.payDraw = ()=>{
         <div class="pw-tip">Нужна только почта. После входа окно оплаты откроется само — выбор пакета сохранится.</div>`;
       return;
     }
-    b.innerHTML=`${back('plan')}<div class="pw-h"><b>Оплата ${P.p}</b><span>${k==='ru' ? (window.__sbp ? 'Карта любого российского банка, СБП или Яндекс Пэй' : 'Карта любого российского банка или Яндекс Пэй') : G[2]}</span></div>
+    b.innerHTML=`${back('plan')}<div class="pw-h"><b>Остался один шаг</b><span>${k==='ru' ? (window.__sbp ? 'Карта любого российского банка, СБП или Яндекс Пэй' : 'Карта любого российского банка или Яндекс Пэй') : G[2]}</span></div>
+      <div class="pw-sum"><div><small>Ваш пакет</small><b>${P.t}</b>${(window.PLAN_FOR||{})[window.curPlan]?`<span>хватит на ${PLAN_FOR[window.curPlan][0]}</span>`:''}</div><div class="pw-sum-r"><b>${P.p}</b><button type="button" onclick="payStep('plan')">Изменить</button></div></div>
       <button class="btn primary pw-next" id="payOnlineBtn" data-label="Оплатить ${P.p}" style="margin:0 0 12px" onclick="payOnline()">Оплатить ${P.p}</button>
       <div class="pay-msg" id="payOnMsg"></div>
+      ${k==='ru' ? `<div class="pw-meth"><span>🔒 Защищённая оплата</span><i>Мир</i><i>Карты РФ</i><i>Яндекс Пэй</i>${window.__sbp ? '<i>СБП</i>' : ''}</div>` : ''}
       <ul class="pw-facts"><li>Зачислится на аккаунт ${String(ss.email||'').replace(/[<>&"]/g,'')||'вашего входа'} сразу после оплаты</li><li>Передумали — вернём деньги в течение 14 дней, причина не нужна</li><li>Подписки нет: ничего не продлевается и не списывается само</li></ul>
       <div class="pw-tip">Оплату принимает Robokassa — данные карты вводятся на её странице, мы их не видим. Чек из «Мой налог» придёт на почту. Оплачивая, вы принимаете <a href="#" onclick="event.preventDefault();openDocFromModal('offer')" style="color:inherit;text-decoration:underline">оферту</a>.</div>
       <button class="btn ghost pw-next" onclick="payStep('req')">Не получается оплатить?</button>

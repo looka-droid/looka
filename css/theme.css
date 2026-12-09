@@ -620,3 +620,76 @@ body.to-open #tabBar{display:none!important}
 .dl-sky[data-tod="day"] .dl-sun{bottom:20px}
 .dl-sky[data-tod="night"] .dl-sun{bottom:34px}
 @media(max-height:820px){.dl-sun{bottom:-40px}.dl-sky[data-tod="day"] .dl-sun{bottom:4px}.dl-sky[data-tod="night"] .dl-sun{bottom:24px}}
+
+/* Картинка образа из своих вещей по ссылке */
+.lk-wrap{margin-top:12px}
+.lk-wrap .to-btn{margin-top:0}
+.lk-own{display:block;width:100%;margin:10px 0 0;padding:12px 14px;border-radius:14px;border:1px dashed rgba(199,166,255,.7);background:rgba(150,110,255,.14);font:600 14.5px/1.35 'Golos Text',sans-serif;color:#fff;text-align:center;cursor:pointer;white-space:normal}
+.lk-own:hover{background:rgba(150,110,255,.26)}
+.lk-panel{margin-top:10px;padding:16px;border-radius:18px;border:1px solid rgba(199,166,255,.55);background:linear-gradient(140deg,rgba(123,44,255,.3),rgba(255,46,154,.14))}
+.lk-panel>b{display:block;font:700 16px/1.3 'Golos Text',sans-serif;color:#fff}
+.lk-panel>span{display:block;margin:4px 0 12px;font:500 14.5px/1.45 'Golos Text',sans-serif;color:#EDEBFA}
+.lk-add{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lk-add input{grid-column:1/-1}
+.lk-add input{box-sizing:border-box;width:100%;min-width:0;height:48px;padding:0 14px;border-radius:14px;border:1px solid rgba(199,166,255,.6);background:rgba(255,255,255,.1);font:500 15px/1 'Golos Text',sans-serif;color:#fff}
+.lk-add .btn{margin:0;min-height:48px;padding:0 18px;white-space:nowrap}
+.lk-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-bottom:12px}
+.lk-thumbs figure{position:relative;margin:0;min-width:0}
+.lk-thumbs img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#fff}
+.lk-thumbs button{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:#FF6B8A;color:#fff;font-size:12px;cursor:pointer}
+.lk-thumbs figcaption{margin-top:4px;font:500 12px/1.3 'Golos Text',sans-serif;color:#E0DCF6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lk-panel .pt-err{margin:10px 0 0}
+.lk-draw{display:block;width:100%;margin:12px 0 0!important;white-space:normal}
+
+
+/* Окно оплаты: просторные шаги, крупный текст, видно, на каком вы шаге */
+#payOv .pay-wiz{width:min(460px,100%)!important;padding:26px 26px 20px!important;border-radius:28px!important}
+#payOv .pw-top{display:block!important;margin:0 60px 22px 0!important;min-height:0!important}
+#payOv .pw-plan{display:block;margin:0 0 10px;padding:0;background:none!important;-webkit-text-fill-color:#fff!important;font:700 14px/1.3 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important;white-space:normal!important}
+#payOv .pw-track{display:block!important;width:100%!important;height:6px!important;border-radius:99px!important;background:rgba(255,255,255,.16)!important}
+#payOv .pw-track i{border-radius:99px!important;background:linear-gradient(90deg,#FF3EA5,#8A5BFF,#19C6F7)!important}
+#payOv .pay-x{top:20px!important;right:20px!important}
+#payOv .pw-back{margin:0 0 16px!important;height:40px!important;padding:0 16px!important;border-radius:99px!important;border:1px solid rgba(255,255,255,.35)!important;background:rgba(255,255,255,.1)!important;font:600 14px/1 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
+#payOv .pw-h{margin:0 0 20px!important}
+#payOv .pw-h b{display:block;margin:0 0 6px;font:800 24px/1.2 'Golos Text',sans-serif!important;color:#fff}
+#payOv .pw-h span{display:block;font:500 15.5px/1.45 'Golos Text',sans-serif!important;color:#EDEBFA!important}
+#payOv .pw-pls{display:grid;gap:12px!important}
+#payOv .pw-p{min-height:72px;padding:14px 18px!important;border-radius:18px!important}
+#payOv .pw-p small{font-size:16px!important}
+#payOv .pw-p span{font-size:14px!important;line-height:1.35!important;color:#E0DCF6!important}
+#payOv .pw-p b{font-size:20px!important}
+#payOv .pw-tip{margin:16px 0 0!important;font:500 14.5px/1.5 'Golos Text',sans-serif!important;color:#E0DCF6!important}
+#payOv .pw-facts{display:grid;gap:12px;margin:18px 0!important;padding:16px 18px!important;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(199,166,255,.3)}
+#payOv .pw-facts li{margin:0!important;font:500 15px/1.45 'Golos Text',sans-serif!important;color:#fff!important}
+#payOv .pw-next{min-height:56px!important;font-size:16px!important}
+#payOv #payOnlineBtn{margin:0 0 4px!important}
+#payOv .pw-next + .pw-next,#payOv .pw-tip + .pw-next{margin-top:16px!important}
+#payOv .pw-code{display:block;width:100%;margin:16px 0 0!important;padding:14px 0 2px!important;border-top:1px solid rgba(255,255,255,.14)!important;font:600 15px/1.35 'Golos Text',sans-serif!important;color:#fff!important}
+#payOv .pw-abroad{border-top:0!important;margin-top:6px!important;padding-top:6px!important;color:#D9D4F2!important}
+#payOv .pw-geo{gap:12px!important}
+#payOv .pw-g{min-height:56px!important;font-size:16px!important;border-radius:16px!important}
+#payOv .pw-in{height:54px!important;margin:0 0 12px!important;font-size:16px!important;border-radius:16px!important}
+#payOv .pw-two{display:grid!important;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+#payOv .pw-two .btn{min-height:54px;margin:0}
+#payOv label.pw-tip{font-size:14px!important}
+#payOv label.pw-tip input{width:20px;height:20px}
+@media(max-width:520px){#payOv .pay-wiz{padding:22px 18px 18px!important;border-radius:26px!important}#payOv .pw-top{margin-right:54px!important}#payOv .pay-x{top:16px!important;right:16px!important}#payOv .pw-h b{font-size:22px!important}#payOv .pw-two{grid-template-columns:1fr}}
+
+/* Оплата: метки пакетов, «на что хватит», сводка заказа, способы оплаты */
+#payOv .pw-pls{gap:16px!important;padding-top:6px}
+#payOv .pw-p{position:relative;grid-template-columns:1fr auto!important;row-gap:4px!important}
+#payOv .pw-badge{position:absolute;top:-11px;left:16px;padding:3px 10px;border-radius:99px;background:linear-gradient(90deg,#FF3EA5,#8A5BFF);font:700 11.5px/1.4 'Golos Text',sans-serif;font-style:normal;color:#fff;letter-spacing:.02em}
+#payOv .pw-badge.g{background:linear-gradient(90deg,#17B26A,#19C6F7)}
+#payOv .pw-for{grid-column:1/-1;font:600 14px/1.35 'Golos Text',sans-serif;font-style:normal;color:#fff}
+#payOv .pw-p span{grid-column:1/-1;white-space:normal!important}
+#payOv .pw-trust{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+#payOv .pw-trust span{padding:7px 12px;border-radius:99px;background:rgba(23,178,106,.16);border:1px solid rgba(64,220,150,.45);font:600 13.5px/1.2 'Golos Text',sans-serif;color:#C9F7E0}
+#payOv .pw-sum{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:16px 18px;border-radius:18px;background:linear-gradient(120deg,rgba(255,62,165,.22),rgba(138,91,255,.22));border:1px solid rgba(199,166,255,.55)}
+#payOv .pw-sum small{display:block;font:600 12.5px/1.3 'Golos Text',sans-serif;color:#D9D4F2;text-transform:uppercase;letter-spacing:.06em}
+#payOv .pw-sum b{display:block;font:800 18px/1.3 'Golos Text',sans-serif;color:#fff}
+#payOv .pw-sum span{display:block;font:500 14px/1.35 'Golos Text',sans-serif;color:#EDEBFA}
+#payOv .pw-sum-r{text-align:right;flex:none}
+#payOv .pw-sum-r b{font-size:22px}
+#payOv .pw-sum-r button{margin-top:4px;padding:0;border:0;background:none;font:600 14px/1.3 'Golos Text',sans-serif;color:#9FE3FF;text-decoration:underline;cursor:pointer}
+#payOv .pw-meth{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
+#payOv .pw-meth span{width:100%;font:600 14px/1.3 'Golos Text',sans-serif;color:#C9F7E0}
+#payOv .pw-meth i{padding:6px 12px;border-radius:10px;background:#fff;font:700 13px/1.2 'Golos Text',sans-serif;font-style:normal;color:#1B1530}

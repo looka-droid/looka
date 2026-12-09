@@ -208,37 +208,90 @@
   window.picBtn = (title, items) => {
     const list = (items || []).map(x => typeof x === 'string' ? x : (x && (x.n || [x.name, x.color].filter(Boolean).join(' '))) || '').map(cut).filter(Boolean);
     if(list.length < 2) return '';
-    return '<button type="button" class="btn ghost to-btn" data-t="' + attr(title || 'Образ') + '" data-n="' + attr(list.join('|')) + '" onclick="outfitPic(this)">▦ Показать картинкой · 1 подбор</button><div class="lk-pic"></div>';
+    return '<div class="lk-wrap" data-t="' + attr(title || 'Образ') + '" data-n="' + attr(list.join('|')) + '">' +
+      '<button type="button" class="btn ghost to-btn lk-go" onclick="outfitPic(this)">▦ Показать картинкой · 1 подбор</button>' +
+      '<button type="button" class="lk-own" onclick="lkOwn(this)">＋ Нашли вещи сами? Вставьте ссылки — нарисую из них</button>' +
+      '<div class="lk-refs"></div><div class="lk-pic"></div></div>';
   };
-  window.outfitPic = btn => drawPic({ t: btn.dataset.t, items: btn.dataset.n.split('|').map(n => ({ n })) }, btn);
-  window.lookPic = (i, btn) => drawPic((window._lastLooks || [])[i], btn);
-  async function drawPic(l, btn){
-    if(!l || !btn) return;
+  const wrapOf = btn => btn && btn.closest ? btn.closest('.lk-wrap') : null;
+  const lookOf = w => ({ t: w.dataset.t, items: String(w.dataset.n || '').split('|').filter(Boolean).map(n => ({ n })) });
+  window.outfitPic = btn => { const w = wrapOf(btn); if(w) drawPic(lookOf(w), w); };
+  window.lookPic = (i, btn) => { const w = wrapOf(btn); const l = (window._lastLooks || [])[i]; if(w && l) drawPic(l, w); };
+
+  /* ---- свои вещи по ссылке: настоящие фото товаров вместо нарисованных ---- */
+  const OWN_MAX = 4;
+  function ownRender(w){
+    const box = w.querySelector('.lk-refs'); if(!box) return;
+    const it = w._own || [];
+    box.innerHTML = '<div class="lk-panel"><b>Настоящие вещи на картинке</b>' +
+      '<span>Откройте вещь на Wildberries или Lamoda, скопируйте ссылку и вставьте сюда. Ozon ссылки не отдаёт — для него добавьте скриншот товара. До ' + OWN_MAX + ' вещей, остальное дорисую по описанию.</span>' +
+      (it.length ? '<div class="lk-thumbs">' + it.map((x, i) => '<figure><img src="data:' + x.mime + ';base64,' + x.b64 + '" alt="Вещь ' + (i + 1) + '"><button type="button" aria-label="Убрать вещь" onclick="lkDel(this,' + i + ')">✕</button>' + (x.name ? '<figcaption>' + esc(x.name.slice(0, 60)) + '</figcaption>' : '') + '</figure>').join('') + '</div>' : '') +
+      (it.length < OWN_MAX ? '<div class="lk-add"><input type="url" inputmode="url" placeholder="https://www.wildberries.ru/catalog/…" aria-label="Ссылка на вещь" onkeydown="if(event.key===\'Enter\')lkAdd(this)">' +
+        '<button type="button" class="btn primary" onclick="lkAdd(this)">' + (w._adding ? 'Беру фото…' : 'Добавить') + '</button>' +
+        '<button type="button" class="btn ghost" onclick="lkShot(this)">Скриншот</button></div>' : '') +
+      (w._err ? '<div class="pt-err" role="alert">' + esc(w._err) + '</div>' : '') +
+      (it.length ? '<button type="button" class="btn primary lk-draw" onclick="outfitPic(this)">▦ Нарисовать из этих вещей · 1 подбор</button>' : '') + '</div>';
+  }
+  window.lkOwn = btn => { const w = wrapOf(btn); if(!w) return; w._own = w._own || []; btn.style.display = 'none'; ownRender(w);
+    const i = w.querySelector('.lk-add input'); if(i) try{ i.focus({ preventScroll:true }); }catch(e){} };
+  window.lkDel = (btn, i) => { const w = wrapOf(btn); if(!w) return; w._own.splice(i, 1); ownRender(w); };
+  window.lkAdd = async btn => {
+    const w = wrapOf(btn); if(!w || w._adding) return;
+    const inp = w.querySelector('.lk-add input'); const u = (inp && inp.value || '').trim();
+    if(!/^https?:\/\//i.test(u)){ w._err = 'Вставьте ссылку целиком — она начинается с https://'; ownRender(w); return; }
+    w._adding = true; w._err = ''; ownRender(w);
+    try{
+      const r = await fetch(API() + '/img', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ url: u }) });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok || !j.b64) throw new Error(j.error || 'не удалось взять фото по ссылке');
+      const pic = await toJpeg(j.b64, j.mime || 'image/jpeg');
+      w._own.push({ b64: pic.b64, mime: pic.mime, name: j.name || '' });
+    }catch(e){ w._err = plain(e).replace(/[.\s]+$/, '') + '. Можно добавить скриншот товара.'; }
+    w._adding = false; ownRender(w);
+  };
+  window.lkShot = btn => { const w = wrapOf(btn); if(!w) return;
+    pickFile('image/*', async f => { try{ const b = await shrink(f, 900); w._own.push({ b64: b, mime: 'image/jpeg', name: '' }); w._err = ''; }catch(e){ w._err = 'Фото не принято: ' + plain(e); } ownRender(w); }); };
+
+  async function drawPic(l, w){
+    if(!l || !w) return;
     if(picBusy) return toast('Уже рисую — подождите полминуты');
     if(!tok()) return window.openAuth && openAuth('Войдите, чтобы увидеть образ картинкой');
-    const box = btn.nextElementSibling; if(!box || !box.classList.contains('lk-pic')) return;
-    const was = btn.textContent;
-    picBusy = true; btn.disabled = true; btn.textContent = 'Рисую… 15–40 секунд';
-    box.innerHTML = '<div class="pt-wait"><i></i><span>Раскладываю вещи образа на одной картинке</span></div>';
+    const box = w.querySelector('.lk-pic'), go = w.querySelector('.lk-go'), draw = w.querySelector('.lk-draw');
+    if(!box) return;
+    const own = (w._own || []).slice(0, OWN_MAX);
+    const btns = [go, draw].filter(Boolean), was = btns.map(b => b.textContent);
+    picBusy = true; btns.forEach(b => { b.disabled = true; b.textContent = 'Рисую… 15–40 секунд'; });
+    box.innerHTML = '<div class="pt-wait"><i></i><span>' + (own.length ? 'Раскладываю ваши вещи и дорисовываю остальное' : 'Раскладываю вещи образа на одной картинке') + '</span></div>';
     const man = typeof S !== 'undefined' && S && /муж/i.test(String(S.gender || ''));
-    const prompt = 'Fashion outfit collage, Pinterest style, vertical 3:4. Separate product cut-outs of one complete ' + (man ? "men's" : "women's") + ' outfit arranged neatly on a plain light-grey background: ' +
-      l.items.map(x => x.n).join('; ') + '. Show EVERY listed item exactly once, front view, whole and not cropped, realistic premium e-commerce product photos of modern, current-season fashion with true colours and rich fabric texture, styled like a luxury fashion magazine mood board; top garments at the top, trousers or skirt below, shoes at the bottom, bag and accessories at the side, with air between items. ' +
-      'Do not add other items. No people, no mannequins, no hangers, no text, no prices, no brand logos, no watermark.';
+    const real = own.length
+      ? (own.length === 1 ? 'IMAGE 1 is a photo of a REAL product she chose' : 'IMAGES 1-' + own.length + ' are photos of REAL products she chose') +
+        ': put exactly these garments into the collage as clean cut-outs — the same colour, fabric, cut, print and details, not similar ones. They replace the matching items from the list; draw only the remaining items. '
+      : '';
+    const prompt = 'Pinterest outfit board in the style of a Polyvore fashion collage, vertical 3:4, for one complete ' + (man ? "men's" : "women's") + ' look: ' +
+      l.items.map(x => x.n).join('; ') + '. ' + real +
+      'Layout like the most-saved Pinterest outfit collages: product cut-outs of DIFFERENT sizes in an artful asymmetric composition, the main piece (coat, dress or jacket) the largest, items slightly overlapping with soft natural drop shadows, generous breathing space, warm off-white or light cream background. ' +
+      'Add 2-3 small styling accents that suit the mood of this look — sunglasses, delicate gold jewellery, a lipstick or perfume bottle — placed between the items, never covering them. ' +
+      'Every listed item appears exactly once, whole and not cropped, as a realistic premium e-commerce product photo of modern, current-season fashion with true colours and rich fabric texture; cohesive colour story, editorial and expensive-looking. ' +
+      'No people, no mannequins, no hangers, no text, no words, no prices, no brand logos, no watermark.';
+    let ok = false;
     try{
-      const src = await gen({ prompt, desc: l.t, board: true, cache: 1 });
+      const src = await gen(Object.assign({ prompt, desc: l.t, board: true, cache: 1 }, own.length ? { refs: own.map(x => x.b64) } : {}));
       box.innerHTML = '';
       const fig = document.createElement('figure'), im = document.createElement('img'), cap = document.createElement('figcaption'), sv = document.createElement('button');
       im.src = src; im.alt = 'Образ: ' + l.t;
+      im.onerror = () => { cap.textContent = 'Картинка готова, но браузер не смог её открыть. Обновите страницу и попробуйте ещё раз — подбор повторно не спишется.'; };
       sv.type = 'button'; sv.className = 'btn ghost'; sv.textContent = 'Сохранить'; sv.onclick = () => ptShare(src, 'looka-obraz.png');
-      cap.textContent = 'Нарисовано по описанию: вещи в магазине могут немного отличаться.';
+      cap.textContent = own.length ? 'Ваши вещи — с фото магазина, остальное нарисовано по описанию.' : 'Нарисовано по описанию: вещи в магазине могут немного отличаться.';
       fig.appendChild(im); fig.appendChild(cap); fig.appendChild(sv); box.appendChild(fig);
-      btn.style.display = 'none';
+      ok = true;
     }catch(e){
       box.innerHTML = '';
       if(e.login && window.openAuth) openAuth('Войдите, чтобы увидеть образ картинкой');
       else if(!e.pay) box.innerHTML = '<div class="pt-err pt-fail" role="alert"><b>Картинка не получилась</b><span>' + esc(plain(e)) + '</span></div>';
     }
-    picBusy = false; btn.disabled = false; btn.textContent = was;
+    picBusy = false;
+    btns.forEach((b, i) => { b.disabled = false; b.textContent = was[i]; });
+    if(ok && go) go.style.display = 'none';
   }
   window.openTryLink = () => { if(window.openPage) openPage('tryLinkPage'); setTimeout(tlRender, 60); };
   window.tlRender = tlRender;

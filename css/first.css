@@ -2848,3 +2848,14 @@ header .nav-dd .dd,#topbar .nav-dd .dd{border:1px solid rgba(199,166,255,.7)!imp
 .dl-sun{bottom:-30px}
 @media(max-height:820px){.dl-sun{bottom:-40px}
 }
+#payOv .pay-wiz{width:min(460px,100%)!important;padding:26px 26px 20px!important;border-radius:28px!important}
+#payOv .pw-top{display:block!important;margin:0 60px 22px 0!important;min-height:0!important}
+#payOv .pw-plan{display:block;margin:0 0 10px;padding:0;background:none!important;-webkit-text-fill-color:#fff!important;font:700 14px/1.3 'Golos Text',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important;white-space:normal!important}
+#payOv .pw-track{display:block!important;width:100%!important;height:6px!important;border-radius:99px!important;background:rgba(255,255,255,.16)!important}
+#payOv .pw-track i{border-radius:99px!important;background:linear-gradient(90deg,#FF3EA5,#8A5BFF,#19C6F7)!important}
+#payOv .pay-x{top:20px!important;right:20px!important}
+#payOv .pw-code{display:block;width:100%;margin:16px 0 0!important;padding:14px 0 2px!important;border-top:1px solid rgba(255,255,255,.14)!important;font:600 15px/1.35 'Golos Text',sans-serif!important;color:#fff!important}
+@media(max-width:520px){#payOv .pay-wiz{padding:22px 18px 18px!important;border-radius:26px!important}
+#payOv .pw-top{margin-right:54px!important}
+#payOv .pay-x{top:16px!important;right:16px!important}
+}
