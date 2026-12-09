@@ -278,6 +278,7 @@ d.onclick = e => { if(e.target.tagName !== 'IMG') shut(); };
 addEventListener('keydown', esc2); addEventListener('hashchange', shut); addEventListener('popstate', shut);
 document.body.appendChild(d); d.querySelector('button').focus();
 };
+window.sfTg = () => goal('bot_style');
 const drawRes = () => {
 const r = F.res, s = ST[r.main], s2 = ST[r.sec];
 return '<div class="ys-res" style="--c1:' + s.c[0] + ';--c2:' + s.c[1] + '">' +
@@ -302,6 +303,8 @@ drawShare() +
 '<button type="button" class="btn ghost" onclick="sfGo(\'try\')">Примерить на себе</button>' +
 '<button type="button" class="btn ghost" onclick="sfGo(\'dna\')">Уточнить вкус</button>' +
 '</div>' +
+'<a class="ys-tg" href="https://t.me/looka_style_bot?start=d_style_' + r.main + '" target="_blank" rel="noopener" onclick="sfTg()">' +
+'<i>✈</i><span><b>Образ дня в Telegram</b>Каждое утро — один готовый образ в стиле «' + esc(s.n) + '». Бесплатно</span><em>→</em></a>' +
 '<p class="ys-again"><button type="button" onclick="sfAgain()">↻ Пройти тест заново</button></p>' +
 '</div>';
 };
