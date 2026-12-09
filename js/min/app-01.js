@@ -11292,6 +11292,17 @@ try{ const r=await fetch(api('/tg/link'),{method:'POST',headers:{'Authorization'
 window.open('https://t.me/'+j.bot+'?start='+j.code,'_blank'); myToast('Откройте бота и нажмите Start — код '+j.code+' подставится сам'); }
 catch(e){ myToast(failTxt(e)); }
 };
+window.tgLinkFromBot = async ()=>{
+try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+if(window.openWardrobe) openWardrobe();
+const t=tok();
+if(!t){ openAuth('Войдите — и гардероб подключится к Telegram');
+const iv=setInterval(()=>{ if(tok()){ clearInterval(iv); tgLinkFromBot(); } }, 1500); setTimeout(()=>clearInterval(iv), 600000); return; }
+try{ const r=await fetch(api('/tg/link'),{method:'POST',headers:{'Authorization':'Bearer '+t}}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'ошибка');
+myToast('Открываю Telegram — нажмите там «Старт»'); location.href='https://t.me/'+j.bot+'?start='+j.code; }
+catch(e){ myToast(failTxt(e)); }
+};
+if(location.hash==='#tglink') setTimeout(()=>tgLinkFromBot(), 1200);
 window.findsLoad = async ()=>{
 const box=document.getElementById('findsFeed'); if(!box) return;
 try{ const t=tok(); const r=await fetch(api('/finds'+(t?'':'?all=1')),{headers: t?{'Authorization':'Bearer '+t}:{}}); const j=await r.json();
