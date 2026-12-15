@@ -43,17 +43,58 @@ function loadYm(){
 }
 function hit(){ if(ymOn && window.ym) window.ym(YM_ID, 'hit', location.href, { title: document.title }); }
 
-/* цели воронки: вызываются из кода сайта, без согласия ничего не отправляют */
-window.lkGoal = name => { if(ymOn && window.ym) try{ window.ym(YM_ID, 'reachGoal', name); }catch(e){} };
+/* Цели воронки для Яндекс Метрики. Без согласия reachGoal не вызывается.
+   В счётчике создайте цели типа «JavaScript-событие» с этими идентификаторами:
+   try_start        — начат подбор, примерка, фотосессия или проверка вещи
+   result_received  — получен результат подбора или примерки
+   share_result     — поделилась результатом, стиль-паспортом, цветотипом или карточкой стиля
+   signup           — регистрация (уже уходит из формы аккаунта)
+   pay_start        — открыто окно оплаты
+   Рядом по-прежнему уходят частные события: quiz_start, pay_open, pay_click, paid,
+   tryon_link, photoshoot, item_check, cart_check, try_nails, try_makeup, try_brows,
+   try_lashes, style_share, style_link, story_share. */
+const RESULT_ALSO = { tryon_link:1, photoshoot:1, item_check:1, cart_check:1, try_nails:1, try_makeup:1, try_brows:1, try_lashes:1 };
+const SHARE_ALSO = { style_share:1, style_link:1, story_share:1 };
+function reach(name){ if(ymOn && window.ym) try{ window.ym(YM_ID, 'reachGoal', name); }catch(e){} }
+window.lkGoal = name => { reach(name); if(RESULT_ALSO[name]) reach('result_received'); if(SHARE_ALSO[name]) reach('share_result'); };
 
-const wrapGoal = (fn, goal)=>{
+const wrapGoal = (fn, goals)=>{
   const o = window[fn];
   if(typeof o !== 'function') return;
-  window[fn] = function(){ lkGoal(goal); return o.apply(this, arguments); };
+  const list = Array.isArray(goals) ? goals : [goals];
+  window[fn] = function(){ list.forEach(lkGoal); return o.apply(this, arguments); };
 };
-wrapGoal('openPay', 'pay_open');
+wrapGoal('openPay', ['pay_start', 'pay_open']);
 wrapGoal('payOnline', 'pay_click');
 wrapGoal('goQuiz', 'quiz_start');
+
+/* try_start — в момент вызова. Если не хватило фото или ссылки, событие тоже может уйти:
+   это клик «начать», ещё до проверки полей. result_received для подбора — когда образы нарисованы. */
+let lkTry = 0;
+function wrapStart(fn){
+  const o = window[fn];
+  if(typeof o !== 'function') return;
+  window[fn] = function(){
+    lkGoal('try_start');
+    if(fn === 'generate') lkTry = 1;
+    const p = o.apply(this, arguments);
+    if(fn === 'generate' && p && typeof p.then === 'function') p.then(()=>{ lkTry = 0; }, ()=>{ lkTry = 0; });
+    return p;
+  };
+}
+['generate', 'tlGo', 'glGo', 'shGo', 'ckGo'].forEach(wrapStart);
+if(typeof window.renderLooks === 'function'){
+  const _rl = window.renderLooks;
+  window.renderLooks = function(){
+    if(lkTry){ lkTry = 0; lkGoal('result_received'); }
+    return _rl.apply(this, arguments);
+  };
+}
+['sharePassport', 'shareProfile', 'ctShare', 'ptShare', 'storyLink'].forEach(fn=>{
+  const o = window[fn];
+  if(typeof o !== 'function') return;
+  window[fn] = function(){ lkGoal('share_result'); return o.apply(this, arguments); };
+});
 
 /* ---------- баннер согласия ---------- */
 function banner(){
@@ -63,7 +104,7 @@ function banner(){
   b.setAttribute('role', 'dialog');
   b.setAttribute('aria-label', 'Согласие на cookie');
   b.innerHTML = `<p>Мы используем cookie и Яндекс Метрику, чтобы понимать, какие разделы полезны. Без вашего согласия аналитика не включится.
-    <a href="#docsPage" onclick="event.preventDefault();openDocFromModal('privacy')">Подробнее</a></p>
+    <a href="/oferta/#doc-privacy" onclick="event.preventDefault();openDocFromModal('privacy')">Подробнее</a></p>
     <div><button class="btn primary" data-v="yes">Принять</button><button class="btn ghost" data-v="no">Отказаться</button></div>`;
   b.addEventListener('click', e=>{
     const v = e.target.closest('button') && e.target.closest('button').dataset.v;

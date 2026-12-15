@@ -1,7 +1,12 @@
-# Поисковикам можно всё — сайт публичный и ему нужны посетители
+# Поисковикам можно публичные страницы. Служебные адреса оплаты и кабинета закрыты.
 User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /partner/
+Disallow: /paid/
+Disallow: /payfail/
+
+# Одинаковые страницы с метками рекламы Яндекс склеивает в один адрес
+Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term
 
 Sitemap: https://lookastyle.ru/sitemap.xml
