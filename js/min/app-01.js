@@ -113,6 +113,9 @@ if(a && Date.now() - a.at < 6e5) return 'осталось подборов: ' + 
 try{ const s = JSON.parse(localStorage.getItem('looka_session')||'{}')||{}; if(typeof s.bal === 'number') return 'подборов на счету: ' + s.bal; }catch(e){}
 return 'один результат — один подбор';
 };
+window.lkGuestCost = what => (window.srvQuota && srvQuota())
+? (what + ' · ' + (window.quotaLine ? quotaLine() : ''))
+: (what + ' · первая попытка бесплатно, без регистрации');
 async function geminiCall(models, parts, gen){
 let last = null;
 for(const m of models){
@@ -5361,7 +5364,7 @@ box.innerHTML=`<div class="look badv mk-wide bt-form"><div class="look-in">
     <div class="grp"><label class="t">Фото в полный рост</label><div class="to-row"><label class="btn primary" style="cursor:pointer">📷 Загрузить фото<input type="file" accept="image/*" style="display:none" onchange="lcFile(this.files[0])"></label><span class="tip" style="margin:0">Свет из окна, без фильтров, обувь в кадре</span></div><img id="lcPrev" class="lc-prev" style="display:none" alt=""></div>
     <div class="grp"><label class="t">Куда идёте</label><div class="chips">${['работа','свидание','встреча с подругами','семейное событие','прогулка','вечеринка','фотосессия'].map(v=>`<button class="chip ${LC.where===v?'on':''}" onclick="lcPick('where','${v}')">${v}</button>`).join('')}</div></div>
     <div class="grp"><label class="t">Чего хотите от образа</label><div class="chips">${['выглядеть дороже','вытянуть силуэт','моложе','заметнее','спокойнее и собраннее','просто понять, что не так'].map(v=>`<button class="chip ${LC.want===v?'on':''}" onclick="lcPick('want','${v}')">${v}</button>`).join('')}</div></div>
-    <div class="to-row"><button class="btn primary" onclick="lookCheckGo()">Разобрать образ →</button></div><div class="ai-cost">${(window.srvQuota&&srvQuota()) ? '1 подбор · '+(window.quotaLine?quotaLine():'') : '1 подбор · первая попытка бесплатно после входа'}</div>
+    <div class="to-row"><button class="btn primary" onclick="lookCheckGo()">Разобрать образ →</button></div><div class="ai-cost">${lkGuestCost('1 подбор')}</div>
   </div></div><div id="lcOut"></div>`; };
 window.lookCheckGo=async ()=>{ if(!lcImg){ myToast('Сначала загрузите фото'); return; } const out=document.getElementById('lcOut'); out.innerHTML='<div class="tip">Смотрю образ…</div>';
 const prompt=`Ты — честный, но бережный стилист. Разбери образ на фото. ${ctx()} Куда идёт: ${LC.where||'-'}. Хочет: ${LC.want||'-'}. Ответь ТОЛЬКО JSON: {"score":"оценка 1-10 числом","verdict":"одна фраза — главное впечатление","works":["2-4 вещи, которые работают и почему"],"kills":["1-3 вещи, которые портят, и почему — про вещь, не про тело"],"one":{"what":"ОДНА замена, которая меняет всё","why":"почему","n":"что купить 2-4 слова","q":"поисковый запрос","price":"ориентир цены"},"fix_now":["3 приёма без покупок: заправить, подвернуть, сменить обувь, добавить/убрать деталь"],"expensive":"как этот же образ сделать «дороже» на вид одним ходом","items":[{"n":"вещь для этого образа","q":"запрос","why":"зачем","price":"цена"}]} Не обсуждай вес и тело — только вещи, посадку, цвет и пропорции.`;
@@ -5386,7 +5389,7 @@ box.innerHTML=`<div class="look badv mk-wide bt-form"><div class="look-in">
     <div class="grp"><label class="t">Где покупаете <span class="to-opt">несколько</span></label><div class="chips">${ch('where',['WB / Ozon','Lamoda','Zara / Massimo Dutti','Lime / 12storeez','H&M / Uniqlo','секонд и винтаж'],true)}</div></div>
     <div class="grp"><label class="t">Что уже есть <span class="to-opt">несколько</span></label><div class="chips">${ch('own',['чёрный жакет','белая рубашка','прямые джинсы','тренч','лоферы','белые кроссовки','базовая сумка','золотые серьги'],true)}</div></div>
     <div class="grp"><label class="t">Что мешает выглядеть дорого</label><div class="chips">${ch('pain',['вещи мнутся и катышки','всё сидит «как-то не так»','много цветов','обувь дешевит','нет «изюминки»','не знаю, в чём дело'])}</div></div>
-    <div class="to-row"><button class="btn primary" onclick="richGo()">Собрать правила и вещи →</button></div><div class="ai-cost">${(window.srvQuota&&srvQuota()) ? '1 подбор · '+(window.quotaLine?quotaLine():'') : '1 подбор · первая попытка бесплатно после входа'}</div>
+    <div class="to-row"><button class="btn primary" onclick="richGo()">Собрать правила и вещи →</button></div><div class="ai-cost">${lkGuestCost('1 подбор')}</div>
   </div></div><div id="rcOut"></div>`; };
 window.richGo=async ()=>{ const out=document.getElementById('rcOut'); out.innerHTML='<div class="tip">Считаю, что делает дорого именно вас…</div>';
 const prompt=`Ты — стилист, который умеет делать масс-маркет «дорогим». ${ctx()} Бюджет на вещь: ${RC.budget||'-'}. Покупает: ${RC.where.join(', ')||'-'}. Уже есть: ${RC.own.join(', ')||'-'}. Мешает: ${RC.pain||'-'}. Ответь ТОЛЬКО JSON: {"rules":[{"t":"приём 3-6 слов","d":"как применить именно ей, 1-2 предложения"}],"never":["4 вещи, которые дешевят её образ"],"items":[{"n":"вещь до её бюджета 2-4 слова","q":"поисковый запрос для маркетплейса","why":"почему выглядит дорого","price":"цена"}],"look":"один готовый образ из её вещей + 1-2 новых, который выглядит дороже 30 000 ₽"} Правил — 10, вещей — 5. Никаких люксовых брендов — только доступные.`;
@@ -5410,7 +5413,7 @@ box.innerHTML=`<div class="look badv mk-wide bt-form"><div class="look-in">
     <div class="grp"><label class="t">На каком этапе</label><div class="chips">${ch('stage',['только началось','в процессе','уже стабильно','вернусь к прежнему'])}</div></div>
     <div class="grp"><label class="t">Что сейчас особенно важно <span class="to-opt">несколько</span></label><div class="chips">${ch('mind',['удобство','свобода в талии','подчеркнуть талию','грудь изменилась','ничего не давит','быстро одеться','чувствовать себя красивой','доступ для кормления'],true)}</div></div>
     <div class="grp"><label class="t">Что из старого хочется спасти <span class="to-opt">несколько</span></label><div class="chips">${ch('keep',['джинсы','платья','жакеты','пальто','рубашки','юбки','ничего — начну заново'],true)}</div></div>
-    <div class="to-row"><button class="btn primary" onclick="bodyShiftGo()">Собрать гардероб на сейчас →</button></div><div class="ai-cost">${(window.srvQuota&&srvQuota()) ? '1 подбор · '+(window.quotaLine?quotaLine():'') : '1 подбор · первая попытка бесплатно после входа'}</div>
+    <div class="to-row"><button class="btn primary" onclick="bodyShiftGo()">Собрать гардероб на сейчас →</button></div><div class="ai-cost">${lkGuestCost('1 подбор')}</div>
   </div></div><div id="bsOut"></div>`; };
 window.bodyShiftGo=async ()=>{ const out=document.getElementById('bsOut'); out.innerHTML='<div class="tip">Собираю гардероб переходного периода…</div>';
 const prompt=`Ты — стилист, который специализируется на гардеробе в переходный период. Говори бережно, без оценок тела, без слов «скрыть недостатки» и «похудей». ${ctx()} Что изменилось: ${BS.what||'-'}, этап: ${BS.stage||'-'}. Важно: ${BS.mind.join(', ')||'-'}. Хочет спасти: ${BS.keep.join(', ')||'-'}. Ответь ТОЛЬКО JSON: {"mood":"2 предложения поддержки без сюсюканья — про то, что одежда должна служить ей сейчас","save":[{"t":"что из старого носить и как","d":"как адаптировать: ремень, навыпуск, слои"}],"buy_now":[{"n":"вещь на «сейчас» 2-4 слова","q":"поисковый запрос","why":"почему именно сейчас","price":"цена"}],"wait":["2-3 покупки, которые лучше отложить, и почему"],"formulas":[{"t":"формула образа","d":"верх + низ + обувь + деталь под её ситуацию"}],"tips":["3-4 приёма посадки и пропорций для этого периода"],"lingerie":"1-2 предложения про бельё для этого периода, если уместно"} buy_now — 5 вещей, formulas — 3.`;
@@ -9032,8 +9035,21 @@ window.openPro = ()=>{ if(window.openPage) openPage('proPage'); setTimeout(prDra
 if(location.hash === '#pro') setTimeout(prDraw, 300);
 })();
 (function(){
-const PL = [['5 подборов',149,0.5,'149 ₽'],['10 подборов',290,1/3,'290 ₽'],['30 подборов',690,1/6,'690 ₽'],['100 подборов',1790,1/12,'1 790 ₽']];
+const PL = [['5 подборов',149,'149 ₽'],['10 подборов',290,'290 ₽'],['30 подборов',690,'690 ₽'],['100 подборов',1790,'1 790 ₽']];
 const KEEP = [6, 4, 2, 1];
+function bgEarn(sub, cr, pi){
+const i = Math.max(0, Math.min(PL.length - 1, pi|0));
+const price = PL[i][1];
+const pct = (+cr || 0) / 10;
+const buyers = (+sub || 0) * pct / 100;
+const perPay = price * 0.9;
+const month = buyers * perPay * 0.2;
+const keep = KEEP[i];
+const year = buyers * 0.2 * (perPay + price * (keep - 1));
+const save = buyers * price * 0.1;
+return { buyers: buyers, perPay: perPay, month: month, year: year, save: save, keep: keep, price: price, pct: pct };
+}
+window.bgEarn = bgEarn;
 const fmt = n=>Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ');
 function plural(n,a,b,c){ const m=n%100; if(m>=11&&m<=14) return c; const k=n%10; return k===1?a:(k>=2&&k<=4?b:c); }
 window.plural = plural;
@@ -9083,22 +9099,18 @@ window.bgCalc = ()=>{
 const g=id=>document.getElementById(id);
 if(!g('bgSub')) return;
 const sub=+g('bgSub').value||0, cr=+g('bgCr').value||0, pi=+g('bgPl').value||0;
-const P=PL[pi]||PL[2];
+const e=bgEarn(sub, cr, pi);
 fillTrack(g('bgSub')); fillTrack(g('bgCr'));
 const pls=g('bgPls');
-if(pls) pls.innerHTML = PL.map((x,i)=>`<button class="bg-pl ${i===pi?'on':''}" onclick="bgPlan(${i})">${x[0]}<em>${x[3]}</em></button>`).join('');
-const pct=cr/10, buyers=sub*pct/100, perPay=P[1]*0.9;
-const month=buyers*perPay*0.2*P[2];
-const year=buyers*0.2*(perPay + P[1]*(KEEP[pi]-1));
-const save=buyers*P[1]*0.1;
-const set=(id,v)=>{ const e=g(id); if(e) e.textContent=v; };
+if(pls) pls.innerHTML = PL.map((x,i)=>`<button class="bg-pl ${i===pi?'on':''}" onclick="bgPlan(${i})">${x[0]}<em>${x[2]}</em></button>`).join('');
+const set=(id,v)=>{ const el=g(id); if(el) el.textContent=v; };
 set('bgSubV', fmt(sub));
-set('bgCrV', String(pct.toFixed(1)).replace('.0','').replace('.',',')+' %');
-num('bgOut1', month, ' ₽'); num('bgOut12', year, ' ₽'); num('bgSave', save, ' ₽');
-set('bgOutN', fmt(buyers)+' '+plural(Math.round(buyers),'покупательница','покупательницы','покупательниц')
-+' × '+fmt(perPay)+' ₽ (первая покупка со скидкой) × 20 % · в среднем '+KEEP[pi]+' '+plural(KEEP[pi],'покупка','покупки','покупок')+' в год');
+set('bgCrV', String(e.pct.toFixed(1)).replace('.0','').replace('.',',')+' %');
+num('bgOut1', e.month, ' ₽'); num('bgOut12', e.year, ' ₽'); num('bgSave', e.save, ' ₽');
+set('bgOutN', fmt(e.buyers)+' '+plural(Math.round(e.buyers),'покупательница','покупательницы','покупательниц')
++' × '+fmt(e.perPay)+' ₽ (первая покупка со скидкой) × 20 % · в среднем '+e.keep+' '+plural(e.keep,'покупка','покупки','покупок')+' в год');
 const bar=g('bgBar');
-if(bar) bar.style.width=Math.max(6,Math.min(100, Math.log10(Math.max(month,1))/Math.log10(400000)*100))+'%';
+if(bar) bar.style.width=Math.max(6,Math.min(100, Math.log10(Math.max(e.month,1))/Math.log10(400000)*100))+'%';
 };
 if(document.readyState!=='loading') setTimeout(bgCalc,120); else document.addEventListener('DOMContentLoaded',()=>setTimeout(bgCalc,120));
 })();
@@ -10603,7 +10615,7 @@ box.innerHTML = `
         <div class="tip" style="margin-top:10px">${S.figure?'Профиль подключён: '+[S.figure,S.clothSize?('RU '+S.clothSize):null,window.currentSeason&&currentSeason()].filter(Boolean).join(' · '):'Пройдите анкету — образ адаптируется под фигуру, размер и палитру, а не скопируется вслепую.'}</div>
       </div>
     </div>
-    <div class="to-row" style="margin-top:14px"><button class="btn primary" ${(!L.img||L.busy)?'disabled':''} onclick="lrGo()">${L.busy?'Разбираю образ… ~20 секунд':'✦ Собрать такой же — под меня'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?((window.srvQuota&&srvQuota())?'1 разбор — 1 подбор · '+quotaLine():'1 разбор — 1 подбор · первый бесплатно после входа'):'включится вместе с ИИ-мостом'}</span></div>
+    <div class="to-row" style="margin-top:14px"><button class="btn primary" ${(!L.img||L.busy)?'disabled':''} onclick="lrGo()">${L.busy?'Разбираю образ… ~20 секунд':'✦ Собрать такой же — под меня'}</button><span class="to-q">${(LOOKA_API||GEMINI_KEY)?lkGuestCost('1 разбор — 1 подбор'):'включится вместе с ИИ-мостом'}</span></div>
     ${L.busy?'<div class="st-load"><i></i><i></i><i></i></div>':''}
     <input type="file" id="lrInp" accept="image/*" style="display:none" onchange="lrPick(this.files[0])">
     <div class="b-priv">Фото уходит в ИИ только на время разбора. Каждая вещь придёт со ссылками на маркетплейсы вашего региона — и с вашими Instagram-бутиками ниже.</div>`;

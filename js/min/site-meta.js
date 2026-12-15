@@ -47,30 +47,111 @@ const b = document.createElement('div');
 b.id = 'ckBar';
 b.setAttribute('role', 'dialog');
 b.setAttribute('aria-label', 'Согласие на cookie');
-b.innerHTML = `<p>Мы используем cookie и Яндекс Метрику, чтобы понимать, какие разделы полезны. Без вашего согласия аналитика не включится.
-    <a href="#docsPage" onclick="event.preventDefault();openDocFromModal('privacy')">Подробнее</a></p>
-    <div><button class="btn primary" data-v="yes">Принять</button><button class="btn ghost" data-v="no">Отказаться</button></div>`;
+b.innerHTML = `<p>Cookie и Яндекс Метрика — только с вашего согласия. <a href="#docsPage" onclick="event.preventDefault();openDocFromModal('privacy')">Подробнее</a></p>
+    <div><button class="btn primary" data-v="yes">Принять</button><button class="btn ghost" data-v="no">Нет</button></div>`;
 b.addEventListener('click', e=>{
 const v = e.target.closest('button') && e.target.closest('button').dataset.v;
 if(!v) return;
 setConsent(v); b.remove();
+document.body.classList.remove('has-ck', 'ck-bar-bottom', 'ck-under-tb');
 if(v === 'yes') loadYm();
 });
 document.body.appendChild(b);
+document.body.classList.add('has-ck');
+place();
 }
 window.lkCookieReset = ()=>{
 try{ localStorage.removeItem(CONSENT_KEY); }catch(e){}
 if(ymOn){ location.reload(); return; }
 banner();
 };
+function mobile(){ return window.matchMedia('(max-width:767px)').matches; }
+function blocked(){
+return document.body.classList.contains('ov-open') || !!document.querySelector('#fbAsk.on, .pay-ov.on, .au-ov.open, .lk-ov.open');
+}
+function hitsButton(bar){
+const br = bar.getBoundingClientRect();
+if(br.width < 2 || br.height < 2) return false;
+const nodes = document.querySelectorAll('#next, .btn.primary, .h2n-a, #fbAsk.on button');
+for(let i = 0; i < nodes.length; i++){
+const el = nodes[i];
+if(el.closest && el.closest('#ckBar')) continue;
+const r = el.getBoundingClientRect();
+if(r.width < 8 || r.height < 8) continue;
+if(r.bottom < 4 || r.top > window.innerHeight - 4) continue;
+if(!(r.right < br.left + 2 || r.left > br.right - 2 || r.bottom < br.top + 2 || r.top > br.bottom - 2)) return true;
+}
+return false;
+}
+let placing = false;
+function place(){
+const b = document.getElementById('ckBar');
+if(!b){ document.body.classList.remove('has-ck', 'ck-bar-bottom', 'ck-under-tb'); return; }
+if(placing) return;
+placing = true;
+document.body.classList.add('has-ck');
+const tb = document.getElementById('topbar');
+const under = !!(mobile() && tb && tb.classList.contains('on'));
+document.body.classList.toggle('ck-under-tb', under);
+if(under) document.documentElement.style.setProperty('--tb-h', Math.round(tb.getBoundingClientRect().height) + 'px');
+if(blocked()){ b.classList.add('ck-hold'); placing = false; return; }
+b.classList.remove('ck-hold');
+const preferBottom = !mobile();
+const apply = bottom => { document.body.classList.toggle('ck-bar-bottom', !!bottom); };
+apply(preferBottom);
+requestAnimationFrame(()=>{
+const bar = document.getElementById('ckBar');
+if(!bar){ placing = false; return; }
+if(hitsButton(bar)){
+apply(!preferBottom);
+requestAnimationFrame(()=>{
+const bar2 = document.getElementById('ckBar');
+if(bar2) bar2.classList.toggle('ck-hold', hitsButton(bar2));
+if(bar2 && !bar2.classList.contains('ck-hold')) document.documentElement.style.setProperty('--ck-h', bar2.offsetHeight + 'px');
+placing = false;
+});
+return;
+}
+bar.classList.remove('ck-hold');
+document.documentElement.style.setProperty('--ck-h', bar.offsetHeight + 'px');
+placing = false;
+});
+}
+let placeWait = 0;
+function placeSoon(){ if(placeWait) return; placeWait = requestAnimationFrame(()=>{ placeWait = 0; place(); }); }
 const css = document.createElement('style');
-css.textContent = `#ckBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;
-  max-width:720px;margin:0 auto;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
-  padding:14px 16px;border-radius:16px;background:rgba(20,18,34,.96);border:1px solid rgba(200,170,255,.35);
-  box-shadow:0 18px 50px -12px rgba(0,0,0,.8);color:#ECE8FF;font:13.5px/1.45 'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
-#ckBar p{margin:0;flex:1 1 260px}#ckBar a{color:#E2C9FF;text-decoration:underline}
-#ckBar div{display:flex;gap:8px;flex:none}#ckBar .btn{padding:10px 16px;font-size:12.5px}`;
+css.textContent = `#ckBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1200;
+  max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:nowrap;
+  padding:8px 8px 8px 14px;border-radius:14px;background:rgba(20,18,34,.96);border:1px solid rgba(200,170,255,.35);
+  box-shadow:0 12px 32px -12px rgba(0,0,0,.75);color:#ECE8FF;font:12.5px/1.35 'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+#ckBar p{margin:0;flex:1 1 auto;min-width:0}#ckBar a{color:#E2C9FF;text-decoration:underline}
+#ckBar div{display:flex;gap:6px;flex:none}#ckBar .btn{padding:8px 12px;font-size:12.5px;white-space:nowrap}
+#ckBar.ck-hold{display:none!important}
+@media (max-width:767px){
+  #ckBar{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;left:8px;right:8px;max-width:none;padding:7px 7px 7px 12px}
+  body.ck-bar-bottom #ckBar{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+  body.ck-under-tb:not(.ck-bar-bottom) #ckBar{top:calc(var(--tb-h, 52px) + 6px)}
+  body.has-ck:not(.ck-bar-bottom){padding-top:calc(var(--ck-h, 48px) + 12px + env(safe-area-inset-top,0px))}
+}
+@media (min-width:768px){
+  body:not(.ck-bar-bottom) #ckBar{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
+}`;
 document.head.appendChild(css);
+window.addEventListener('scroll', placeSoon, { passive:true });
+window.addEventListener('resize', placeSoon);
+try{
+const watch = new MutationObserver(()=>{ arm(); placeSoon(); });
+watch.observe(document.body, { attributes:true, attributeFilter:['class'], childList:true });
+const tb = document.getElementById('topbar');
+if(tb) watch.observe(tb, { attributes:true, attributeFilter:['class'] });
+}catch(e){}
+let fbWatched = false;
+function arm(){
+const fb = document.getElementById('fbAsk');
+if(!fb || fbWatched) return;
+fbWatched = true;
+try{ new MutationObserver(placeSoon).observe(fb, { attributes:true, attributeFilter:['class'] }); }catch(e){}
+}
 if(consent() === 'yes') loadYm();
 const start = ()=>{ syncTitle(); setTimeout(banner, 1200); };
 if(document.readyState !== 'loading') start(); else document.addEventListener('DOMContentLoaded', start);

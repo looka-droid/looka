@@ -1876,7 +1876,8 @@ cursor:pointer;font:inherit;color:#8E96AC;background:none;border:0;-webkit-tap-h
 #tabBar button[data-k="try"] i{color:#F2A6C6}
 body.has-tabbar{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 body.has-tabbar .day-fab{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
-body.has-tabbar #ckBar{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+body.has-tabbar #ckBar{top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:auto!important}
+body.has-tabbar.ck-bar-bottom #ckBar{top:auto!important;bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
 body.has-tabbar header .nav-burger{display:none}
 }
 @media print{#tabBar{display:none!important}
