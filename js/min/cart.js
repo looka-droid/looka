@@ -4,7 +4,6 @@ var API = function(){ return String((typeof LOOKA_API !== 'undefined' && LOOKA_A
 var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
 var toast = function(t){ if(window.myToast) myToast(t); };
 var rub = function(n){ n = Math.round(+n || 0); return n.toLocaleString('ru-RU') + ' ₽'; };
-var signed = function(){ return !!(window.srvQuota && srvQuota()); };
 var K = { shots:[], links:'', budget:'', loading:'', res:null, err:null };
 var COOL = 'looka_cool', H48 = 48 * 3600 * 1000;
 var getCool = function(){ try{ return JSON.parse(localStorage.getItem(COOL) || '[]') || []; }catch(e){ return []; } };
@@ -57,7 +56,7 @@ box.innerHTML = '<div class="pt-steps">' +
 '<label>Что LOOKA знает о вас<span class="kt-know">' + esc([p.figure ? 'фигура' : '', p.colors ? 'цветотип' : '', p.wardrobe && p.wardrobe.length ? p.wardrobe.length + ' вещей в гардеробе' : ''].filter(Boolean).join(' · ') || 'пока ничего — разбор будет общим') + '</span></label></div></div>' +
 '<div class="pt-card pt-go"><div class="pt-n">3</div><h3>Разобрать: брать, подождать, удалить</h3>' +
 '<button type="button" class="btn primary pt-big"' + (has && K.loading !== 'ai' ? '' : ' disabled') + ' onclick="ktGo()">' + (K.loading === 'ai' ? (K.loading2 || 'Разбираю корзину…') : 'Разобрать корзину →') + '</button>' +
-'<div class="ai-cost">' + (signed() ? '1 подбор за всю корзину · ' + (window.quotaLine ? quotaLine() : '') : '1 подбор за всю корзину · первая попытка бесплатно после входа') + '</div>' +
+'<div class="ai-cost">' + (window.lkGuestCost ? lkGuestCost('1 подбор за всю корзину') : '1 подбор за всю корзину · первая попытка бесплатно, без регистрации') + '</div>' +
 (!(p.wardrobe && p.wardrobe.length) ? '<p class="pt-tip">Совет: добавьте пару вещей в <a href="#" onclick="event.preventDefault();openWardrobe()">гардероб</a> — тогда LOOKA скажет, с чем носить и что у вас уже есть похожее.</p>' : '') +
 '</div></div>' +
 (K.err ? (window.aiErrBox ? aiErrBox(K.err, 'ktGo()') : '<div class="pt-err">' + esc(String(K.err.message || K.err)) + '</div>') : '') +

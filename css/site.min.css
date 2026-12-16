@@ -7073,7 +7073,9 @@ body.nv-open #tabBar{transform:translateY(140%);opacity:0;pointer-events:none}
 body.has-tabbar{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 body.has-tabbar .day-fab{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
 body.has-tabbar #instHint{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-body.has-tabbar #ckBar{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+body.has-tabbar #ckBar{top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:auto!important}
+body.has-tabbar.ck-bar-bottom #ckBar{top:auto!important;bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+body.has-tabbar.ck-under-tb:not(.ck-bar-bottom) #ckBar{top:calc(var(--tb-h, 52px) + 6px)!important}
 body.has-tabbar #myToast{bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:1350}
 body.has-tabbar header .nav-burger{display:none}
 }
@@ -7363,7 +7365,7 @@ background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 8px 20px -8px 
 .ap-bal em{display:block;margin-top:2px;font-style:normal;font-size:12px;color:#C5CADB}
 .ap-bal button{flex:0 0 auto;margin-left:10px;padding:10px 14px;border-radius:12px;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:800;color:#0A0B12;background:linear-gradient(110deg,#19C6F7,#C79DF2)}
 @media (max-width:520px){ .acc-pop{left:10px!important;right:10px!important;width:auto!important} }
-body.ov-open #tabBar, body.ov-open #ckBar{display:none!important}
+body.ov-open #tabBar, body.ov-open #ckBar, body:has(#fbAsk.on) #ckBar{display:none!important}
 .pw-back{display:inline-flex!important;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 12px!important;margin-bottom:6px;border-radius:12px!important;
 background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.14)!important;color:#E6E9F2!important;font-size:12px!important}
 .pw-back:after{content:" Назад";margin-left:4px}
@@ -7453,6 +7455,7 @@ body:not(.subpage):not(.beauty-mode) #tools{display:none!important}
 .h2n{padding:8px 0 4px;text-align:left}
 .h2n-k{font:600 11px/1.3 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#C79DF2}
 .h2n-h{margin:10px 0 12px;font-size:clamp(32px,8.6vw,64px);line-height:1.02;letter-spacing:-.02em}
+@media (max-width:767px){ .h2n-h{font-size:clamp(26px,7.2vw,34px);line-height:1.08} }
 .h2n-p{margin:0 0 18px;max-width:620px;font-size:clamp(15px,4vw,18px);line-height:1.5;color:#C9CEDD}
 .h2n-acts{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;gap:10px}
 .h2n-a{--a:25,198,247;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:118px;padding:14px;border-radius:20px;cursor:pointer;text-align:left;font:inherit;color:#fff;

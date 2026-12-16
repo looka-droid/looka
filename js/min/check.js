@@ -3,7 +3,6 @@
 var API = function(){ return String((typeof LOOKA_API !== 'undefined' && LOOKA_API) || window.LOOKA_API || '').replace(/\/$/, ''); };
 var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
 var toast = function(t){ if(window.myToast) myToast(t); };
-var signed = function(){ return !!(window.srvQuota && srvQuota()); };
 var C = { url:'', shots:[], facts:null, factsErr:'', loading:'', res:null, err:null, price:'', wears:'' };
 var pickFile = function(cb){ var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true;
 i.onchange = function(){ if(i.files) cb([].slice.call(i.files)); }; i.click(); };
@@ -79,7 +78,7 @@ factsHtml(C.facts) +
 '</select></label></div></div>' +
 '<div class="pt-card pt-go"><div class="pt-n">3</div><h3>Вердикт: брать или ширпотреб</h3>' +
 '<button type="button" class="btn primary pt-big"' + (hasInput && C.loading !== 'ai' ? '' : ' disabled') + ' onclick="ckGo()">' + (C.loading === 'ai' ? 'Проверяю состав, отзывы и фото…' : 'Проверить вещь →') + '</button>' +
-'<div class="ai-cost">' + (signed() ? '1 подбор · ' + (window.quotaLine ? quotaLine() : '') : '1 подбор · первая попытка бесплатно после входа') + '</div>' +
+'<div class="ai-cost">' + (window.lkGuestCost ? lkGuestCost('1 подбор') : '1 подбор · первая попытка бесплатно, без регистрации') + '</div>' +
 '</div></div>' +
 (C.err ? (window.aiErrBox ? aiErrBox(C.err, 'ckGo()') : '<div class="pt-err">' + esc(String(C.err.message || C.err)) + '</div>') : '') +
 (C.res ? resHtml(C.res) : '');
