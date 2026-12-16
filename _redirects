@@ -1,0 +1,20 @@
+# Старые короткие адреса и адреса без слэша ведут на страницы, которые видит поиск.
+# Якоря /#about /#contacts /#terms /#docs по-прежнему открывает само приложение.
+/about              /o-proekte/   301
+/about/             /o-proekte/   301
+/o-proekte          /o-proekte/   301
+/contacts           /kontakty/    301
+/contacts/          /kontakty/    301
+/kontakty           /kontakty/    301
+/terms              /oferta/      301
+/terms/             /oferta/      301
+/payment            /oferta/      301
+/payment/           /oferta/      301
+/price              /oferta/      301
+/price/             /oferta/      301
+/docs               /oferta/      301
+/docs/              /oferta/      301
+/oferta             /oferta/      301
+/avtor              /avtor/       301
+/author             /avtor/       301
+/author/            /avtor/       301

@@ -111,6 +111,8 @@ function shell({ title, desc, url, body, ld, crumbs, colors }){
 <meta property="og:description" content="${E(desc)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${BASE}og-looka.jpg">
+<meta property="og:image:alt" content="LOOKA — ИИ-стилист">
+<meta property="og:locale" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0A0B12">
 <link rel="icon" href="/icon-192.png">
@@ -126,7 +128,7 @@ ${EXTRA}
 <nav class="crumbs">${crumbs}</nav>
 ${body}
 </main>
-<footer class="foot">© LOOKA · ИИ-стилист, визажист и косметолог в одном<br><a href="/">Главная</a><a href="/sovety/">Лайфхаки</a><a href="/brendy/">Российские бренды</a><a href="/articles/">Статьи</a><a href="/#termsPage">Условия</a><a href="/#contactsPage">Контакты</a></footer>
+<footer class="foot">© LOOKA · ИИ-стилист, визажист и косметолог в одном<br><a href="/">Главная</a><a href="/sovety/">Лайфхаки</a><a href="/brendy/">Российские бренды</a><a href="/articles/">Статьи</a><a href="/cvetotip/">Цветотипы</a><a href="/figura/">Тип фигуры</a><a href="/oferta/">Условия</a><a href="/kontakty/">Контакты</a></footer>
 </body>
 </html>
 `;
