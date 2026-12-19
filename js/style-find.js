@@ -7,7 +7,7 @@
   'use strict';
   const KEY = 'looka_findstyle';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const IMG = n => 'img/aest/' + n + '.jpg';
+  const IMG = n => '/img/aest/' + n + '.jpg';
   const goal = g => { try{ if(window.lkGoal) lkGoal(g); }catch(e){} };
 
   /* ---------- восемь стилей простыми словами ---------- */

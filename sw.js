@@ -3,8 +3,8 @@
    Стратегия — «сеть вперёд, кэш в запас»: всегда берём свежую страницу, а если
    сети нет, отдаём последнюю сохранённую. Так человек никогда не увидит старую
    версию при живом интернете. */
-const CACHE = 'looka-v5';  /* менять при релизах: старый кэш удалится при активации */
-const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'looka-v6';  /* менять при релизах: старый кэш удалится при активации */
+const SHELL = ['/', '/index.html', '/style/', '/style/index.html', '/manifest.json', '/favicon.ico', '/icon-120.png', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));
@@ -43,6 +43,6 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(fresh ? new Request(req, { cache: 'no-cache' }) : req)
       .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(()=>{}); return r; })
-      .catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+      .catch(() => caches.match(req).then(r => r || caches.match(url.pathname.indexOf('/style') === 0 ? '/style/index.html' : '/index.html')))
   );
 });

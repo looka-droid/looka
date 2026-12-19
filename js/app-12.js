@@ -4,7 +4,7 @@
 const swOk = location.protocol === 'https:' || ['localhost','127.0.0.1'].indexOf(location.hostname) >= 0;
 if ('serviceWorker' in navigator && swOk) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw не зарегистрирован:', e));
+    navigator.serviceWorker.register('/sw.js').catch(e => console.warn('sw не зарегистрирован:', e));
   });
 }
 
@@ -46,7 +46,7 @@ if ('serviceWorker' in navigator && swOk) {
     d.setAttribute('role', 'dialog');
     d.setAttribute('aria-label', 'Установить LOOKA');
     d.innerHTML =
-      '<div class="ih-row"><img src="icon-192.png" alt="" width="44" height="44"><div class="ih-t">' + html + '</div></div>' +
+      '<div class="ih-row"><img src="/icon-192.png" alt="" width="44" height="44"><div class="ih-t">' + html + '</div></div>' +
       '<div class="ih-btns"><button type="button" class="ih-no">Не сейчас</button>' +
       (onOk ? '<button type="button" class="ih-ok">Установить</button>' : '<button type="button" class="ih-ok">Понятно</button>') +
       '</div>';
