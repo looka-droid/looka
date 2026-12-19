@@ -3,45 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>LOOKA — честная соцсеть без масок</title>
-  <meta name="p:domain_verify" content="85afe3fffe8c03177e276551a54c0e77" />
-  <meta name="description" content="LOOKA — честная соцсеть без масок: «Честная победа», «Снять глянец», ностальгия «Как раньше» и бережный щит от обесценивания. Классический ИИ-стилист LOOKA — в разделе Style." />
-  <link rel="canonical" href="https://lookastyle.ru/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="LOOKA" />
-  <meta property="og:locale" content="ru_RU" />
-  <meta property="og:url" content="https://lookastyle.ru/" />
-  <meta property="og:title" content="LOOKA — честная соцсеть без масок" />
-  <meta property="og:description" content="Честная победа, снять глянец, ностальгия «Как раньше» и щит от обесценивания. Стиль и красота LOOKA — на lookastyle.ru/style/." />
-  <meta property="og:image" content="https://lookastyle.ru/og-looka.jpg" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="LOOKA — честная соцсеть без масок" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="LOOKA — честная соцсеть без масок" />
-  <meta name="twitter:description" content="Честная победа, снять глянец и ностальгия «Как раньше». Стиль и красота — lookastyle.ru/style/." />
-  <meta name="twitter:image" content="https://lookastyle.ru/og-looka.jpg" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="preload" as="image" href="/img/aero-bg-720.jpg" />
-  <meta name="theme-color" content="#06080f" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="LOOKA" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"LOOKA","alternateName":"LOOKA Core","url":"https://lookastyle.ru/","inLanguage":"ru","description":"Честная соцсеть LOOKA без масок. Классический ИИ-стилист — https://lookastyle.ru/style/."}</script>
+  <title>LOOKA Core — честная соцсеть без масок</title>
+  <meta name="p:domain_verify" content="85afe3fffe8c03177e276551a54c0e77">
+  <meta name="description" content="LOOKA Core — честная соцсеть без масок: снять глянец, честная победа, ностальгия «Как раньше» и защита от обесценивания. Стиль и бьюти LOOKA — в разделе Style.">
+  <link rel="canonical" href="https://lookastyle.ru/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LOOKA">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:url" content="https://lookastyle.ru/">
+  <meta property="og:title" content="LOOKA Core — честная соцсеть без масок">
+  <meta property="og:description" content="Снять глянец, отметить честную победу и вернуться в вайб «как раньше». Без счётчика подписчиков и без обесценивания. Стиль и бьюти — lookastyle.ru/style/.">
+  <meta property="og:image" content="https://lookastyle.ru/og-looka.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="LOOKA — честная соцсеть и ИИ-стилист">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LOOKA Core — честная соцсеть без масок">
+  <meta name="twitter:description" content="Снять глянец, честная победа и ностальгия «Как раньше». Стиль и бьюти LOOKA — в разделе Style.">
+  <meta name="twitter:image" content="https://lookastyle.ru/og-looka.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="120x120" href="/icon-120.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#06080f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LOOKA">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"LOOKA","alternateName":"LOOKA Core","url":"https://lookastyle.ru/","inLanguage":"ru"}</script>
   <script>
-  /* Старые ссылки стилиста (статьи, оплата, сертификаты) вели на главную.
-     Хэш на сервер не уходит, поэтому переносим их в /style/ до отрисовки. */
+  /* Старые ссылки стилиста, оплаты и статей вели на корень. Сохраняем их рабочими. */
   (function () {
-    var h = location.hash || '';
     var q = location.search || '';
-    var styleQuery = /[?&](paid|payfail|inv|ref|code)=/.test(q);
-    if (h.length > 1 || styleQuery) location.replace('/style/' + q + h);
+    var h = location.hash || '';
+    var styleQuery = /[?&](paid|payfail|inv|ref|code|pro|admin|diag|print|ava|b)=/.test(q);
+    var styleHash = /^#(go=|cert\/|pf\/|tglink|gift=|vote=|p=|beauty|docsPage|aboutPage|contactsPage|termsPage|tools|ask|learn|style|challenge|ch7-|articles|pro|myPage|check)/.test(h);
+    if (styleQuery || styleHash) location.replace('/style/' + q + h);
   })();
   </script>
+
   <style>
 /* =========================================================
    LOOKA // CORE PREMIUM — LUXURY DUAL-THEME DESIGN SYSTEM
@@ -298,14 +299,77 @@ body.theme-aero .topbar {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #19c6f7 0%, #5b6cff 100%);
+  background: transparent;
   color: #ffffff;
   box-shadow: 0 4px 14px rgba(25, 198, 247, 0.35);
   flex-shrink: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.brand-mark img {
+  width: 28px;
+  height: 28px;
+  display: block;
+  object-fit: cover;
 }
 body.theme-aero .brand-mark {
-  background: linear-gradient(180deg, #6ff7a7 0%, #00b8d4 52%, #0077cc 100%);
-  box-shadow: 0 4px 14px rgba(79, 209, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  background: transparent;
+  box-shadow: 0 4px 14px rgba(79, 209, 255, 0.45);
+}
+.tool-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border-card);
+  text-decoration: none;
+  color: inherit;
+}
+.tool-link:last-child { border-bottom: none; padding-bottom: 0; }
+.tool-link em {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 750;
+  flex-shrink: 0;
+}
+#ckBar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: calc(58px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  z-index: 90;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(10, 16, 30, 0.96);
+  border: 1px solid rgba(25, 198, 247, 0.35);
+  color: #f3f6ff;
+  font-size: 12.5px;
+  line-height: 1.35;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+#ckBar p { margin: 0; flex: 1 1 auto; min-width: 0; }
+#ckBar a { color: #7ceeff; }
+#ckBar div { display: flex; gap: 6px; flex: none; }
+#ckBar button {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#ckBar .ck-yes { background: #19c6f7; color: #041018; }
+#ckBar .ck-no { background: rgba(255,255,255,0.08); color: #f3f6ff; }
+body.theme-aero #ckBar {
+  background: rgba(5, 48, 98, 0.96);
+  border-color: rgba(124, 238, 255, 0.55);
 }
 .brand-name {
   font-size: 16px;
@@ -1577,57 +1641,6 @@ body.theme-aero .toast {
   color: var(--accent);
 }
 
-
-a.btn-primary, a.btn-ghost {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-}
-.tool-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#ckBar {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-  z-index: 1200;
-  max-width: 520px;
-  margin: 0 auto;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: 8px 8px 8px 14px;
-  border-radius: 14px;
-  background: rgba(12, 16, 28, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.75);
-  color: #f3f6ff;
-  font: 12.5px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-#ckBar p { margin: 0; flex: 1 1 auto; min-width: 0; }
-#ckBar a { color: #19c6f7; }
-#ckBar div { display: flex; gap: 6px; flex: none; }
-@media (max-width: 767px) {
-  #ckBar {
-    top: calc(68px + env(safe-area-inset-top, 0px));
-    bottom: auto;
-    left: 8px;
-    right: 8px;
-    max-width: none;
-  }
-}
-body.theme-aero #ckBar {
-  background: rgba(246, 252, 255, 0.96);
-  border-color: rgba(0, 118, 204, 0.28);
-  color: #07223b;
-}
-body.theme-aero #ckBar a { color: #007be0; }
   </style>
 </head>
 <body>
@@ -2356,7 +2369,7 @@ function renderTopbar() {
     <header class="topbar">
       <div class="topbar-inner">
         <button class="brand" data-action="goHome" aria-label="Looka Главная">
-          <span class="brand-mark">${ic('diamond', 16)}</span>
+          <span class="brand-mark"><img src="/icon-192.png" alt="" width="28" height="28" decoding="async"></span>
           <span class="brand-name">LOOKA</span>
           <span class="brand-tag">CORE</span>
         </button>
@@ -2894,18 +2907,15 @@ function renderProfileView() {
         </div>
       </div>
       <div class="card">
-        <div style="font-size:15px;font-weight:750;margin-bottom:6px;">LOOKA Style — стиль и красота</div>
-        <div class="setting-desc" style="margin-bottom:12px;">Классический ИИ-стилист: образ под фигуру и цветотип, примерка, проверка вещи и 15 помощников.</div>
-        <div class="tool-links">
-          <a class="btn-primary btn-sm" href="/style/">Открыть LOOKA Style</a>
-          <a class="btn-ghost btn-sm" href="/style/#tools">15 помощников</a>
-          <a class="btn-ghost btn-sm" href="/style/#go=quiz">Подобрать образ</a>
-          <a class="btn-ghost btn-sm" href="/style/#go=color">Цветотип</a>
-          <a class="btn-ghost btn-sm" href="/cvetotip/">Гид по цветотипам</a>
-          <a class="btn-ghost btn-sm" href="/figura/">Тип фигуры</a>
-          <a class="btn-ghost btn-sm" href="/ii-stilist/">ИИ-стилист</a>
-          <a class="btn-ghost btn-sm" href="/sovety/instrumenty/">Гид по помощникам</a>
-        </div>
+        <div style="font-size:15px;font-weight:750;margin-bottom:8px;">Стиль и бьюти LOOKA</div>
+        <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">Классический сервис, примерка и 15 помощников — в один клик.</div>
+        <a class="tool-link" href="/style/"><div><div class="setting-title">LOOKA Style</div><div class="setting-desc">ИИ-стилист, бьюти-разборы и гардероб</div></div><em>открыть →</em></a>
+        <a class="tool-link" href="/style/#go=quiz"><div><div class="setting-title">Подобрать образ</div><div class="setting-desc">Под фигуру, цветотип и бюджет</div></div><em>открыть →</em></a>
+        <a class="tool-link" href="/style/#go=check"><div><div class="setting-title">Проверить вещь</div><div class="setting-desc">Состав и отзывы до заказа</div></div><em>открыть →</em></a>
+        <a class="tool-link" href="/style/#go=tryon"><div><div class="setting-title">Примерить на себе</div><div class="setting-desc">Вещь из магазина — на вашем фото</div></div><em>открыть →</em></a>
+        <a class="tool-link" href="/ii-stilist/"><div><div class="setting-title">ИИ-стилист</div><div class="setting-desc">Как работает подбор LOOKA</div></div><em>открыть →</em></a>
+        <a class="tool-link" href="/style/#tools"><div><div class="setting-title">15 помощников</div><div class="setting-desc">Макияж, стрижка, уход и шопинг</div></div><em>открыть →</em></a>
+        <a class="tool-link" href="/sovety/instrumenty/"><div><div class="setting-title">Гид по помощникам</div><div class="setting-desc">Что умеет каждый раздел</div></div><em>открыть →</em></a>
       </div>
     `;
   }
@@ -3580,9 +3590,15 @@ render();
 
   </script>
 
+  <noscript>
+    <main style="max-width:640px;margin:24px auto;padding:0 16px;color:#f3f6ff;font-family:system-ui,sans-serif">
+      <h1>LOOKA Core — честная соцсеть без масок</h1>
+      <p>Снять глянец, отметить честную победу и вернуться в вайб «как раньше». Стиль и бьюти LOOKA открываются в разделе Style.</p>
+      <p><a href="/style/" style="color:#19c6f7">Открыть LOOKA Style</a></p>
+    </main>
+  </noscript>
+  <noscript><div><img src="https://mc.yandex.ru/watch/114776424" style="position:absolute;left:-9999px" alt=""></div></noscript>
   <script>
-  /* Яндекс Метрика 114776424 — тот же счётчик, что на LOOKA Style.
-     Загружается после согласия, как в js/site-meta.js. */
   (function () {
     var YM_ID = 114776424;
     var CONSENT_KEY = 'looka_cookie';
@@ -3604,11 +3620,11 @@ render();
       b.id = 'ckBar';
       b.setAttribute('role', 'dialog');
       b.setAttribute('aria-label', 'Согласие на cookie');
-      b.innerHTML = '<p>Cookie и Яндекс Метрика — только с вашего согласия. <a href="/oferta/#dokumenty">Подробнее</a></p>'
-        + '<div><button class="btn-primary btn-sm" data-v="yes">Принять</button><button class="btn-ghost btn-sm" data-v="no">Нет</button></div>';
+      b.innerHTML = '<p>Cookie и Яндекс Метрика — только с вашего согласия. <a href="/oferta/">Подробнее</a></p>' +
+        '<div><button type="button" class="ck-yes" data-v="yes">Принять</button><button type="button" class="ck-no" data-v="no">Нет</button></div>';
       b.addEventListener('click', function (e) {
         var btn = e.target.closest('button');
-        var v = btn && btn.dataset.v;
+        var v = btn && btn.getAttribute('data-v');
         if (!v) return;
         setConsent(v); b.remove();
         if (v === 'yes') loadYm();
@@ -3616,26 +3632,15 @@ render();
       document.body.appendChild(b);
     }
     if (consent() === 'yes') loadYm();
-    if (document.readyState !== 'loading') setTimeout(banner, 1200);
-    else document.addEventListener('DOMContentLoaded', function () { setTimeout(banner, 1200); });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(banner, 1200); });
+    else setTimeout(banner, 1200);
   })();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+  }
   </script>
-  <script>
-  (function () {
-    var swOk = location.protocol === 'https:' || ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0;
-    if ('serviceWorker' in navigator && swOk) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('/sw.js').catch(function (e) { console.warn('sw не зарегистрирован:', e); });
-      });
-    }
-  })();
-  </script>
-  <noscript>
-    <div style="padding:16px;text-align:center">
-      <p>LOOKA Core. Для ленты нужен JavaScript.</p>
-      <p><a href="/style/">Открыть LOOKA Style — ИИ-стилист и 15 помощников</a></p>
-    </div>
-    <div><img src="https://mc.yandex.ru/watch/114776424" style="position:absolute; left:-9999px;" alt="" /></div>
-  </noscript>
+
 </body>
 </html>
