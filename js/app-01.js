@@ -3773,7 +3773,7 @@ window.payNote = (kind, title, text, btn, act)=>{
     if(window.PW !== 'invite') return;
     if(!j || !j.code){ b.innerHTML = '<div class="pa-st">Не получилось загрузить ссылку. Проверьте интернет и попробуйте ещё раз.</div><button class="btn primary pw-next" onclick="openInvite()">Попробовать ещё раз</button>'; return; }
     try{ localStorage.setItem('looka_invme', j.code); }catch(e){}
-    const link = 'https://lookastyle.ru/?inv=' + j.code, full = j.n >= j.max;
+    const link = 'https://lookastyle.ru/style/?inv=' + j.code, full = j.n >= j.max;
     window.__invLink = link;
     let dots = ''; for(let i=0;i<j.max;i++) dots += '<i class="' + (i < j.n ? 'on' : '') + '">' + (i < j.n ? '✓' : i+1) + '</i>';
     b.innerHTML = '<div class="pa-now on"><span>' + (full ? '✓ все награды получены' : 'подарок за подругу') + '</span><b>' + (full ? 'Вам начислено ' + j.n*j.picks + ' подборов' : '+' + j.picks + ' подборов за каждую') + '</b><em>'
@@ -9959,7 +9959,7 @@ window.avaSet = u=>{ if(!u) return; FOUND=u; try{ localStorage.setItem(KEY,u); }
   document.querySelectorAll('.ct-av[data-ava] .ct-ph').forEach(i=>i.remove()); avaDraw(); };
 /* самопроверка: наберите в адресной строке ?ava=проверка или нажмите Ctrl+Shift+A */
 window.avaWhere = ()=>{
-  const base = location.href.replace(/[^/]*$/,'');
+  const base = location.origin + '/';
   const msg = FOUND
     ? 'Фото найдено: '+base+FOUND
     : 'Фото НЕ найдено. Проверено путей: '+TRIED+'.\nОткройте в браузере '+base+'img/anna.jpg — если там 404, файл лежит не в той папке или назван иначе.\nЕсли файл открывается, а аватарка всё равно буква — значит на сайте старый index.html.';

@@ -3,7 +3,7 @@
    Стратегия — «сеть вперёд, кэш в запас»: всегда берём свежую страницу, а если
    сети нет, отдаём последнюю сохранённую. Так человек никогда не увидит старую
    версию при живом интернете. */
-const CACHE = 'looka-v6';  /* менять при релизах: старый кэш удалится при активации */
+const CACHE = 'looka-v7';  /* менять при релизах: старый кэш удалится при активации */
 const SHELL = ['/', '/index.html', '/style/', '/style/index.html', '/manifest.json', '/favicon.ico', '/icon-120.png', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

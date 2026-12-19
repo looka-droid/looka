@@ -188,7 +188,7 @@
   /* ---------- карточка «Мой стиль» для сторис: 1080×1920 ----------
      Важное держим между 250 и 1580 px: сверху и снизу сторис закрыты именем и полем ответа.
      Картинку готовим заранее: телефон разрешает «Поделиться» только сразу после нажатия. */
-  const LINK = 'https://lookastyle.ru/?utm_source=share&utm_medium=style#style';
+  const LINK = 'https://lookastyle.ru/style/?utm_source=share&utm_medium=style#style';
   const CARD = { key:'', blob:null, url:'', file:null, busy:'', err:'' };
   /* в приложении Android (WebView) нет ни сохранения файлов, ни «Поделиться» — там показываем карточку на весь экран */
   const inApp = () => /; wv\)/.test(navigator.userAgent);
@@ -245,7 +245,7 @@
     s.col.forEach((c, i) => { x.beginPath(); x.arc(P + 34 + i * 88, 1428, 34, 0, Math.PI * 2); x.fillStyle = c[0]; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.4)'; x.stroke(); });
 
     rr(P, 1508, W - P * 2, 92, 46); x.fillStyle = lin(P, W - P, ['#19C6F7', '#C79DF2', '#F2A6C6']); x.fill();
-    const ct = 'А какой у вас? lookastyle.ru/#style';
+    const ct = 'А какой у вас? lookastyle.ru/style/#style';
     x.textAlign = 'center'; fit(ct, 700, 44, MAN, W - P * 2 - 80); x.fillStyle = '#0B0C12'; x.fillText(ct, W / 2, 1569);
     return cv;
   };
@@ -302,7 +302,7 @@
     try{ await navigator.clipboard.writeText(LINK); ok = true; }catch(e){
       try{ const t = document.createElement('textarea'); t.value = LINK; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
         document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e2){} }
-    if(window.myToast) myToast(ok ? 'Ссылка на тест скопирована' : 'Не скопировалось. Адрес теста: lookastyle.ru/#style');
+    if(window.myToast) myToast(ok ? 'Ссылка на тест скопирована' : 'Не скопировалось. Адрес теста: lookastyle.ru/style/#style');
     if(ok) goal('style_link');
   };
   window.sfCardOpen = () => {

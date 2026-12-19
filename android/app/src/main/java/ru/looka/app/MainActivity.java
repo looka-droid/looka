@@ -39,7 +39,7 @@ import androidx.core.view.WindowInsetsCompat;
 public class MainActivity extends AppCompatActivity {
 
     /** Адрес сайта. Если смените домен — меняется только эта строка. */
-    private static final String HOME = "https://lookastyle.ru/";
+    private static final String HOME = "https://lookastyle.ru/style/";
 
     /** Свои хосты: по ним ходим внутри приложения. Оплата тоже остаётся внутри. */
     private static final String[] INSIDE = {

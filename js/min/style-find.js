@@ -162,7 +162,7 @@ return bar() +
 const shopLinks = q => { const e = encodeURIComponent(q);
 return '<a class="ys-shop" href="https://www.wildberries.ru/catalog/0/search.aspx?search=' + e + '" target="_blank" rel="noopener">WB</a>' +
 '<a class="ys-shop" href="https://www.ozon.ru/search/?text=' + e + '" target="_blank" rel="noopener">Ozon</a>'; };
-const LINK = 'https://lookastyle.ru/?utm_source=share&utm_medium=style#style';
+const LINK = 'https://lookastyle.ru/style/?utm_source=share&utm_medium=style#style';
 const CARD = { key:'', blob:null, url:'', file:null, busy:'', err:'' };
 const inApp = () => /; wv\)/.test(navigator.userAgent);
 const cardKey = r => r.main + '+' + r.sec;
@@ -210,7 +210,7 @@ const nt = 'и нотка: ' + s2.n.toLowerCase();
 fit(nt, 500, 40, MAN, W - P * 2); x.fillStyle = '#EEE8FF'; x.fillText(nt, P, 1356);
 s.col.forEach((c, i) => { x.beginPath(); x.arc(P + 34 + i * 88, 1428, 34, 0, Math.PI * 2); x.fillStyle = c[0]; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.4)'; x.stroke(); });
 rr(P, 1508, W - P * 2, 92, 46); x.fillStyle = lin(P, W - P, ['#19C6F7', '#C79DF2', '#F2A6C6']); x.fill();
-const ct = 'А какой у вас? lookastyle.ru/#style';
+const ct = 'А какой у вас? lookastyle.ru/style/#style';
 x.textAlign = 'center'; fit(ct, 700, 44, MAN, W - P * 2 - 80); x.fillStyle = '#0B0C12'; x.fillText(ct, W / 2, 1569);
 return cv;
 };
@@ -264,7 +264,7 @@ let ok = false;
 try{ await navigator.clipboard.writeText(LINK); ok = true; }catch(e){
 try{ const t = document.createElement('textarea'); t.value = LINK; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
 document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e2){} }
-if(window.myToast) myToast(ok ? 'Ссылка на тест скопирована' : 'Не скопировалось. Адрес теста: lookastyle.ru/#style');
+if(window.myToast) myToast(ok ? 'Ссылка на тест скопирована' : 'Не скопировалось. Адрес теста: lookastyle.ru/style/#style');
 if(ok) goal('style_link');
 };
 window.sfCardOpen = () => {

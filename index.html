@@ -38,7 +38,7 @@
     var q = location.search || '';
     var h = location.hash || '';
     var styleQuery = /[?&](paid|payfail|inv|ref|code|pro|admin|diag|print|ava|b)=/.test(q);
-    var styleHash = /^#(go=|cert\/|pf\/|tglink|gift=|vote=|p=|beauty|docsPage|aboutPage|contactsPage|termsPage|tools|ask|learn)/.test(h);
+    var styleHash = /^#(go=|cert\/|pf\/|tglink|gift=|vote=|p=|beauty|docsPage|aboutPage|contactsPage|termsPage|tools|ask|learn|style|challenge|ch7-|articles|pro|myPage|check)/.test(h);
     if (styleQuery || styleHash) location.replace('/style/' + q + h);
   })();
   </script>
@@ -2914,7 +2914,8 @@ function renderProfileView() {
         <a class="tool-link" href="/style/#go=check"><div><div class="setting-title">Проверить вещь</div><div class="setting-desc">Состав и отзывы до заказа</div></div><em>открыть →</em></a>
         <a class="tool-link" href="/style/#go=tryon"><div><div class="setting-title">Примерить на себе</div><div class="setting-desc">Вещь из магазина — на вашем фото</div></div><em>открыть →</em></a>
         <a class="tool-link" href="/ii-stilist/"><div><div class="setting-title">ИИ-стилист</div><div class="setting-desc">Как работает подбор LOOKA</div></div><em>открыть →</em></a>
-        <a class="tool-link" href="/sovety/instrumenty/"><div><div class="setting-title">15 помощников</div><div class="setting-desc">Макияж, стрижка, уход и шопинг</div></div><em>открыть →</em></a>
+        <a class="tool-link" href="/style/#tools"><div><div class="setting-title">15 помощников</div><div class="setting-desc">Макияж, стрижка, уход и шопинг</div></div><em>открыть →</em></a>
+        <a class="tool-link" href="/sovety/instrumenty/"><div><div class="setting-title">Гид по помощникам</div><div class="setting-desc">Что умеет каждый раздел</div></div><em>открыть →</em></a>
       </div>
     `;
   }

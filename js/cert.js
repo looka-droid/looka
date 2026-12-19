@@ -1,8 +1,8 @@
 /* ================= СЕРТИФИКАТ ЗА КУРС И ПОРТФОЛИО =================
    Сертификат выдаётся за любой курс, когда пройдены все уроки и все проверки (crCertReady в app-01).
-   Номер выдаёт воркер (/cert/issue) — по нему любой может проверить сертификат: lookastyle.ru/#cert/<номер>.
+   Номер выдаёт воркер (/cert/issue) — по нему любой может проверить сертификат: lookastyle.ru/style/#cert/<номер>.
    Портфолио — фото своих работ в аккаунте (/pf/*). Закрыто, пока человек сам не откроет его по ссылке
-   lookastyle.ru/#pf/<публичный номер>. Почта и внутренний номер аккаунта наружу не уходят.
+   lookastyle.ru/style/#pf/<публичный номер>. Почта и внутренний номер аккаунта наружу не уходят.
    Код — ES2018: без ?. и ?? (старые телефоны). */
 (function(){
   'use strict';
@@ -20,8 +20,8 @@
   const ready = k => !!(window.crCertReady && crCertReady(k));
   const fmtDate = t => new Date(t || Date.now()).toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' });
   const clean = s => String(s || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
-  const checkUrl = num => SITE + '/#cert/' + num;
-  const pfUrl = pid => SITE + '/#pf/' + pid;
+  const checkUrl = num => SITE + '/style/#cert/' + num;
+  const pfUrl = pid => SITE + '/style/#pf/' + pid;
 
   /* выданные сертификаты помним и в телефоне: окно открывается сразу, без ожидания сервера */
   const LS = 'looka_certs';
@@ -105,7 +105,7 @@
       <label class="ct-lb"><span>Имя в сертификате</span>
         <input id="ctName" maxlength="60" autocomplete="name" value="${esc(S.name)}" placeholder="Например, Анна Смирнова" oninput="certName(this.value)"></label>
       ${S.err ? `<div class="ct-err">${esc(S.err)}</div>` : ''}
-      ${c && !changed ? `<div class="ct-chk">Любой может проверить подлинность по номеру: <a href="#cert/${esc(c.num)}" onclick="certClose();pfGo('cert/${esc(c.num)}');return false">lookastyle.ru/#cert/${esc(c.num)}</a></div>` : ''}
+      ${c && !changed ? `<div class="ct-chk">Любой может проверить подлинность по номеру: <a href="#cert/${esc(c.num)}" onclick="certClose();pfGo('cert/${esc(c.num)}');return false">lookastyle.ru/style/#cert/${esc(c.num)}</a></div>` : ''}
       <div class="ct-acts">${main}</div>
       ${c && !changed ? `<button class="ct-pf" onclick="certClose();openPf()"><i>❖</i><span><b>Добавьте работы в портфолио</b>Сертификат и фото работ — одной ссылкой для клиенток и соцсетей</span><em>→</em></button>` : ''}
       <p class="ct-note">Сертификат подтверждает, что вы прошли все уроки${quizzes(C) ? ' и все проверки' : ''} онлайн-курса LOOKA. Это не документ об образовании государственного образца и не лицензия на оказание услуг.</p>
@@ -247,7 +247,7 @@
     x.textAlign = 'center'; x.font = '800 21px ' + UNB; x.fillStyle = '#FFFFFF'; x.fillText('LOOKA', sx, sy + 4);
     x.font = '400 26px ' + MAN; x.fillStyle = holo(sx - 14, sx + 14); x.fillText('✦', sx, sy + 38);
     /* проверка и честная оговорка */
-    x.font = '500 20px ' + MAN; x.fillStyle = '#AEB4C8'; x.fillText('Проверить подлинность: lookastyle.ru/#cert/' + c.num, W / 2, 1012);
+    x.font = '500 20px ' + MAN; x.fillStyle = '#AEB4C8'; x.fillText('Проверить подлинность: lookastyle.ru/style/#cert/' + c.num, W / 2, 1012);
     x.font = '400 16px ' + MAN; x.fillStyle = '#6F7690';
     x.fillText('Сертификат сервиса LOOKA о прохождении онлайн-курса. Не является документом об образовании государственного образца.', W / 2, 1046);
     return cv;
