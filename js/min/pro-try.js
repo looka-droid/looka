@@ -531,7 +531,7 @@ el.onclick = e => { if(e.target === el) window.storyClose(); };
 document.body.appendChild(el); }
 return el;
 }
-const link = o => 'https://lookastyle.ru/?utm_source=story&utm_medium=' + encodeURIComponent(o.kind || 'card') + (o.hash ? '#' + o.hash : '');
+const link = o => 'https://lookastyle.ru/style/?utm_source=story&utm_medium=' + encodeURIComponent(o.kind || 'card') + (o.hash ? '#' + o.hash : '');
 const inApp = () => /; wv\)/.test(navigator.userAgent);
 function paint(state){
 const o = ST.o || {}, el = ov();

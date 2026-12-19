@@ -14,8 +14,8 @@ const quizzes = C => C.mods.filter(m => window.CR_QZ && window.CR_QZ[m.t]).lengt
 const ready = k => !!(window.crCertReady && crCertReady(k));
 const fmtDate = t => new Date(t || Date.now()).toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' });
 const clean = s => String(s || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
-const checkUrl = num => SITE + '/#cert/' + num;
-const pfUrl = pid => SITE + '/#pf/' + pid;
+const checkUrl = num => SITE + '/style/#cert/' + num;
+const pfUrl = pid => SITE + '/style/#pf/' + pid;
 const LS = 'looka_certs';
 const myCerts = () => { try{ return JSON.parse(localStorage.getItem(LS) || '{}') || {}; }catch(e){ return {}; } };
 const keepCert = c => { const m = myCerts(); m[c.ck] = c; try{ localStorage.setItem(LS, JSON.stringify(m)); }catch(e){} };
@@ -88,7 +88,7 @@ ov().innerHTML = `<div class="prz-card ct-card" style="--a:#19C6F7;--b:#C79DF2">
       <label class="ct-lb"><span>Имя в сертификате</span>
         <input id="ctName" maxlength="60" autocomplete="name" value="${esc(S.name)}" placeholder="Например, Анна Смирнова" oninput="certName(this.value)"></label>
       ${S.err ? `<div class="ct-err">${esc(S.err)}</div>` : ''}
-      ${c && !changed ? `<div class="ct-chk">Любой может проверить подлинность по номеру: <a href="#cert/${esc(c.num)}" onclick="certClose();pfGo('cert/${esc(c.num)}');return false">lookastyle.ru/#cert/${esc(c.num)}</a></div>` : ''}
+      ${c && !changed ? `<div class="ct-chk">Любой может проверить подлинность по номеру: <a href="#cert/${esc(c.num)}" onclick="certClose();pfGo('cert/${esc(c.num)}');return false">lookastyle.ru/style/#cert/${esc(c.num)}</a></div>` : ''}
       <div class="ct-acts">${main}</div>
       ${c && !changed ? `<button class="ct-pf" onclick="certClose();openPf()"><i>❖</i><span><b>Добавьте работы в портфолио</b>Сертификат и фото работ — одной ссылкой для клиенток и соцсетей</span><em>→</em></button>` : ''}
       <p class="ct-note">Сертификат подтверждает, что вы прошли все уроки${quizzes(C) ? ' и все проверки' : ''} онлайн-курса LOOKA. Это не документ об образовании государственного образца и не лицензия на оказание услуг.</p>
@@ -211,7 +211,7 @@ x.lineWidth = 5; x.strokeStyle = holo(sx - 76, sx + 76); x.stroke();
 x.beginPath(); x.arc(sx, sy, 63, 0, Math.PI * 2); x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,255,255,.18)'; x.stroke();
 x.textAlign = 'center'; x.font = '800 21px ' + UNB; x.fillStyle = '#FFFFFF'; x.fillText('LOOKA', sx, sy + 4);
 x.font = '400 26px ' + MAN; x.fillStyle = holo(sx - 14, sx + 14); x.fillText('✦', sx, sy + 38);
-x.font = '500 20px ' + MAN; x.fillStyle = '#AEB4C8'; x.fillText('Проверить подлинность: lookastyle.ru/#cert/' + c.num, W / 2, 1012);
+x.font = '500 20px ' + MAN; x.fillStyle = '#AEB4C8'; x.fillText('Проверить подлинность: lookastyle.ru/style/#cert/' + c.num, W / 2, 1012);
 x.font = '400 16px ' + MAN; x.fillStyle = '#6F7690';
 x.fillText('Сертификат сервиса LOOKA о прохождении онлайн-курса. Не является документом об образовании государственного образца.', W / 2, 1046);
 return cv;

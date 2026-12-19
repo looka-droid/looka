@@ -771,11 +771,11 @@ new MutationObserver(()=>{ const n=document.getElementById('next'); n.disabled =
 
 /* нарисованные фигуры анкеты (иллюстрации владельца) */
 const FIG_IMGS = {
- 'Песочные часы':'img/fig-1.webp',
- 'Груша':'img/fig-2.webp',
- 'Яблоко':'img/fig-3.webp',
- 'Прямоугольник':'img/fig-4.webp',
- 'Перевёрнутый треугольник':'img/fig-5.webp'
+ 'Песочные часы':'/img/fig-1.webp',
+ 'Груша':'/img/fig-2.webp',
+ 'Яблоко':'/img/fig-3.webp',
+ 'Прямоугольник':'/img/fig-4.webp',
+ 'Перевёрнутый треугольник':'/img/fig-5.webp'
 };
 /* живой силуэт: строится из ответов анкеты, пока нет фото */
 function liveAvatarSVG(){
@@ -2685,7 +2685,7 @@ window.cityDbLoad = ()=>{
   if(window.CITY_DB) return Promise.resolve();
   if(cityDbP) return cityDbP;
   const ln = document.getElementById('lkCities');
-  cityDbP = new Promise(res=>{ const sc = document.createElement('script'); sc.src = ln ? ln.getAttribute('href') : 'js/cities.js'; sc.async = true;
+  cityDbP = new Promise(res=>{ const sc = document.createElement('script'); sc.src = ln ? ln.getAttribute('href') : '/js/cities.js'; sc.async = true;
     sc.onload = ()=>res(); sc.onerror = ()=>{ cityDbP = null; res(); }; document.head.appendChild(sc); });
   return cityDbP;
 };
@@ -3773,7 +3773,7 @@ window.payNote = (kind, title, text, btn, act)=>{
     if(window.PW !== 'invite') return;
     if(!j || !j.code){ b.innerHTML = '<div class="pa-st">Не получилось загрузить ссылку. Проверьте интернет и попробуйте ещё раз.</div><button class="btn primary pw-next" onclick="openInvite()">Попробовать ещё раз</button>'; return; }
     try{ localStorage.setItem('looka_invme', j.code); }catch(e){}
-    const link = 'https://lookastyle.ru/?inv=' + j.code, full = j.n >= j.max;
+    const link = 'https://lookastyle.ru/style/?inv=' + j.code, full = j.n >= j.max;
     window.__invLink = link;
     let dots = ''; for(let i=0;i<j.max;i++) dots += '<i class="' + (i < j.n ? 'on' : '') + '">' + (i < j.n ? '✓' : i+1) + '</i>';
     b.innerHTML = '<div class="pa-now on"><span>' + (full ? '✓ все награды получены' : 'подарок за подругу') + '</span><b>' + (full ? 'Вам начислено ' + j.n*j.picks + ' подборов' : '+' + j.picks + ' подборов за каждую') + '</b><em>'
@@ -7465,7 +7465,7 @@ const arRelated = C=>{ const same = ARTS.filter(x=>x.k!==C.k && AR_TOPIC[x.k]===
   const rest = ARTS.filter(x=>x.k!==C.k && AR_TOPIC[x.k]!==AR_TOPIC[C.k] && !A.read[x.k]);
   return same.concat(rest, ARTS.filter(x=>x.k!==C.k)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3); };
 window.artShare = async k=>{ const C = ARTS.find(x=>x.k===k); if(!C) return;
-  const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'articles/' + k + '/';   /* отдельная страница статьи: её видят поисковики и превью в мессенджерах */
+  const url = location.origin + '/articles/' + k + '/';   /* отдельная страница статьи: её видят поисковики и превью в мессенджерах */
   try{ if(navigator.share){ await navigator.share({ title: C.t, text: C.lead, url }); return; } }catch(e){ if(e && e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(url); myToast('Ссылка на статью скопирована'); }catch(e){ myToast(url); } };
 /* время чтения считаем по тексту статьи (~180 слов в минуту), а не пишем на глаз */
@@ -8384,7 +8384,7 @@ window.crLesson = (c,mi,li,quiet)=>{
       ${k.tool?`<div class="cr-kt"><i>✎</i><div>${k.tool}</div></div>`:''}
       <div class="cr-kn">Это не реклама и не партнёрские ссылки: названия приведены как ориентир по цене и качеству. Подойдёт любое средство той же категории.</div></div>`:''; })()}
     <!-- фото урока: вернуть, когда появятся снимки в img/les/<курс>-<модуль>-<урок>.jpg
-    <figure class="cr-shot"><img src="img/les/${c}-${mi}-${li}.jpg" alt="" onerror="this.closest('.cr-shot').remove()"><figcaption>как это выглядит на самом деле</figcaption></figure> -->
+    <figure class="cr-shot"><img src="/img/les/${c}-${mi}-${li}.jpg" alt="" onerror="this.closest('.cr-shot').remove()"><figcaption>как это выглядит на самом деле</figcaption></figure> -->
     <div class="cr-voice" id="vo-${c}-${mi}-${li}"><span>послушать урок</span>
       <button class="btn ghost vo-btn" onclick="voSpeak('vo-${c}-${mi}-${li}')">▶ Включить голос</button>
       <em class="vo-note">читает голос вашего устройства · можно слушать, пока делаете</em></div>
@@ -9894,11 +9894,11 @@ if(document.readyState!=='loading') setTimeout(bgCalc,120); else document.addEve
 /* сначала самые вероятные адреса — чтобы фото нашлось с первой пачки */
 /* аватарка вшита прямо в файл: работает без загрузки картинок на хостинг.
    Если положить свой img/anna.jpg — он подхватится и заменит эту. */
-const AVA_EMBED = window.AVA_EMBED = 'img/ava-embed.webp';
-const PRIO = ['img/anna.jpg','img/aest/anna.jpg','img/anna.jpeg','img/anna.png',
-              'img/aest/anna.jpeg','img/aest/anna.png','images/anna.jpg','anna.jpg',
-              'img/avatar.jpg','img/ava.jpg','photo/anna.jpg','assets/img/anna.jpg'];
-const DIRS  = ['img','img/aest','images','Img','IMG','photo','assets/img','img/avatar',''];
+const AVA_EMBED = window.AVA_EMBED = '/img/ava-embed.webp';
+const PRIO = ['/img/anna.jpg','/img/aest/anna.jpg','/img/anna.jpeg','/img/anna.png',
+              '/img/aest/anna.jpeg','/img/aest/anna.png','/images/anna.jpg','/anna.jpg',
+              '/img/avatar.jpg','/img/ava.jpg','/photo/anna.jpg','/assets/img/anna.jpg'];
+const DIRS  = ['/img','/img/aest','/images','/Img','/IMG','/photo','/assets/img','/img/avatar',''];
 const NAMES = ['anna','Anna','ANNA','avatar','ava','me','foto','photo','анна'];
 const EXTS  = ['jpg','jpeg','png','webp','JPG','JPEG','PNG','WEBP'];
 const KEY = 'looka_ava_path';
@@ -9959,7 +9959,7 @@ window.avaSet = u=>{ if(!u) return; FOUND=u; try{ localStorage.setItem(KEY,u); }
   document.querySelectorAll('.ct-av[data-ava] .ct-ph').forEach(i=>i.remove()); avaDraw(); };
 /* самопроверка: наберите в адресной строке ?ava=проверка или нажмите Ctrl+Shift+A */
 window.avaWhere = ()=>{
-  const base = location.href.replace(/[^/]*$/,'');
+  const base = location.origin + '/';
   const msg = FOUND
     ? 'Фото найдено: '+base+FOUND
     : 'Фото НЕ найдено. Проверено путей: '+TRIED+'.\nОткройте в браузере '+base+'img/anna.jpg — если там 404, файл лежит не в той папке или назван иначе.\nЕсли файл открывается, а аватарка всё равно буква — значит на сайте старый index.html.';
@@ -13925,7 +13925,7 @@ window.aestInfo = n=>{ const A=(window.AESTH||[]).find(x=>x[0]===n)||[]; const p
   ov.classList.add('open'); };
 window.aestImgCheck = async ()=>{ const miss=[], ok=[];
   for(const a of (window.AESTH||[])){ const s=aestSlug(a[0]); let found=null;
-    for(const e of ['jpg','JPG','jpeg','png','webp']){ const u='img/aest/'+s+'.'+e; if(await new Promise(r=>{ const i=new Image(); i.onload=()=>r(true); i.onerror=()=>r(false); i.src=u; })){ found=u; break; } }
+    for(const e of ['jpg','JPG','jpeg','png','webp']){ const u='/img/aest/'+s+'.'+e; if(await new Promise(r=>{ const i=new Image(); i.onload=()=>r(true); i.onerror=()=>r(false); i.src=u; })){ found=u; break; } }
     (found?ok:miss).push(found?a[0]+' → '+found:a[0]+' → img/aest/'+s+'.jpg'); }
   const txt='НАЙДЕНО ('+ok.length+'):\n'+ok.join('\n')+'\n\nНЕ НАЙДЕНО ('+miss.length+') — ожидаемые имена:\n'+miss.join('\n');
   try{ await navigator.clipboard.writeText(txt); }catch(e){}
@@ -13945,7 +13945,7 @@ const PH_BUSY = {};
 window.aestSlug = n=>({'Y2K':'y2k','Old money':'old-money','Quiet luxury':'quiet-luxury','Clean girl':'clean-girl','Coquette':'coquette','Balletcore':'balletcore','Dark academia':'dark-academia','Light academia':'light-academia','Cottagecore':'cottagecore','Coastal':'coastal','Gorpcore':'gorpcore','Streetwear':'streetwear','Скандинавский минимализм':'scandi','Парижский шик':'parisian','Гранж':'grunge','Панк / рок':'punk','Готика':'gothic','E-girl / альт':'egirl','Soft girl':'soft-girl','Mob wife':'mob-wife','Бохо':'boho','Ретро 70-х':'retro-70s','80-е':'80s','90-е':'90s','Спорт-шик':'sport-chic','Preppy':'preppy','Романтика':'romantic','Классика / офис':'classic-office','Артистичный':'artsy','Бойфренд / oversize':'boyfriend','Бойфренд / андрогинный':'boyfriend','Glam / вечерний':'glam-evening','K-fashion':'k-fashion','Techwear / кибер':'techwear','Western':'cowgirl','Casual базовый':'casual','Mermaidcore':'mermaidcore','Тотал-блэк':'minimal-black','Office siren':'office-siren','Розовый глэм':'pink-glam'}[n]||n.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-'));
 /* какие фото лежат в img/aest (добавили файл — допишите имя): раньше сайт подбирал имена наугад и слал десятки пустых запросов */
 const AEST_FILES = '80s 90s artsy balletcore boho boyfriend casual classic-office clean-girl coastal coquette cottagecore cowgirl dark-academia egirl glam-evening gorpcore gothic grunge k-fashion light-academia mermaidcore minimal-black mob-wife office-siren old-money parisian pink-glam preppy punk quiet-luxury retro-70s romantic scandi soft-girl sport-chic streetwear techwear y2k'.split(' ');
-window.aestFile = n=>{ const s = aestSlug(n); return AEST_FILES.indexOf(s) >= 0 ? 'img/aest/'+s+'.jpg' : ''; };
+window.aestFile = n=>{ const s = aestSlug(n); return AEST_FILES.indexOf(s) >= 0 ? '/img/aest/'+s+'.jpg' : ''; };
 const probe = src=>new Promise(res=>{ const i=new Image(); i.onload=()=>res(true); i.onerror=()=>res(false); i.src=src; });
 window.aestPhoto = async n=>{
   if(AEST_IMG[n]) return { url:AEST_IMG[n] };

@@ -4,7 +4,7 @@
 const swOk = location.protocol === 'https:' || ['localhost','127.0.0.1'].indexOf(location.hostname) >= 0;
 if ('serviceWorker' in navigator && swOk) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw не зарегистрирован:', e));
+    navigator.serviceWorker.register('/sw.js').catch(e => console.warn('sw не зарегистрирован:', e));
   });
 }
 
