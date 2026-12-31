@@ -1,10 +1,25 @@
-/* Service worker LOOKA.
-   Задача скромная и честная: открыть сайт, даже если связи нет, и не мешать обновлениям.
-   Стратегия — «сеть вперёд, кэш в запас»: всегда берём свежую страницу, а если
-   сети нет, отдаём последнюю сохранённую. Так человек никогда не увидит старую
-   версию при живом интернете. */
-const CACHE = 'looka-v6';  /* менять при релизах: старый кэш удалится при активации */
-const SHELL = ['/', '/index.html', '/style/', '/style/index.html', '/manifest.json', '/favicon.ico', '/icon-120.png', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+/* Service worker Looka.
+   Сеть вперёд, кэш в запас. Офлайн открываются главная, фразы, Core и Style. */
+const CACHE = 'looka-travel-v1';
+const SHELL = [
+  '/',
+  '/index.html',
+  '/css/travel.css',
+  '/js/travel-data.js',
+  '/js/travel-app.js',
+  '/js/travel-landing.js',
+  '/travel/offline.html',
+  '/core/',
+  '/core/index.html',
+  '/style/',
+  '/style/index.html',
+  '/manifest.json',
+  '/favicon.ico',
+  '/icon-120.png',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png'
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));
@@ -18,21 +33,14 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET') return;                       /* запросы к ИИ и аккаунту не трогаем */
+  if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;             /* чужие домены — мимо кэша */
+  if (url.origin !== location.origin) return;
   if (url.pathname.indexOf('/ai') >= 0) return;
-  /* Саму страницу всегда сверяем с сервером (cache: no-cache — это «спроси, не
-     изменилось ли», а не «скачай заново»): иначе браузер и приложение до 10 минут
-     показывали прошлую версию сайта после обновления. */
-  /* Скрипты и стили с ?v=<хеш> не меняются никогда: при правке файла меняется сам адрес.
-     Поэтому их берём сразу из кэша, без похода в сеть. Повторное открытие сайта
-     не ждёт сервер (а он в России бывает медленным), страница сверяется как раньше. */
   if (url.searchParams.has('v') && /\.(js|css)$/.test(url.pathname)) {
     e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(r => {
       if (r.ok) {
         c.put(req, r.clone()).catch(()=>{});
-        /* прошлые версии того же файла больше не нужны */
         c.keys().then(ks => ks.forEach(k => { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) c.delete(k); })).catch(()=>{});
       }
       return r;
@@ -43,6 +51,12 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(fresh ? new Request(req, { cache: 'no-cache' }) : req)
       .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(()=>{}); return r; })
-      .catch(() => caches.match(req).then(r => r || caches.match(url.pathname.indexOf('/style') === 0 ? '/style/index.html' : '/index.html')))
+      .catch(() => caches.match(req).then(r => {
+        if (r) return r;
+        if (url.pathname.indexOf('/style') === 0) return caches.match('/style/index.html');
+        if (url.pathname.indexOf('/core') === 0) return caches.match('/core/index.html');
+        if (url.pathname.indexOf('/travel') === 0) return caches.match('/travel/offline.html');
+        return caches.match('/index.html');
+      }))
   );
 });
