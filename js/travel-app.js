@@ -41,7 +41,7 @@
       return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
     });
   }
-  function go(screen) {
+  function go(screen, silent) {
     state.screen = screen;
     state.more = false;
     if (screen !== "sos") { state.sosOpen = false; state.sosId = null; }
@@ -49,7 +49,7 @@
     if (screen === "fakecall") { state.screen = "safety"; state.safetyView = "call"; state.callStage = "incoming"; state.callLine = 0; }
     render();
     var phone = document.getElementById("demo");
-    if (phone && window.matchMedia("(max-width: 979px)").matches) phone.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!silent && phone && window.matchMedia("(max-width: 979px)").matches) phone.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   window.lookaGo = go;
 
@@ -273,6 +273,15 @@
     return html;
   }
 
+  function voice() {
+    var selected = D.voices.filter(function (v) { return v.id === state.voice; })[0] || D.voices[0];
+    return '<div style="text-align:center"><h2 class="screen-title">Я Капля</h2><p class="muted">Пример голосового ответа. Звук в демо не воспроизводится.</p></div>' +
+      '<div class="sos-orb"><button type="button" data-act="go:settings" aria-label="Выбрать голос"><small>голос</small>Капля</button></div>' +
+      card('<p class="muted">Ты</p><p class="line">Слушай, я только прилетела. Что сделать сначала?</p>') +
+      card('<p class="muted">Капля · ' + selected.label + '</p><p class="line">С добрым прибытием. Сначала связь и немного денег на такси. Остальное поменяем в городе, там курс обычно лучше.</p>') +
+      btn("Выбрать голос", "go:settings", "btn btn-block");
+  }
+
   function settings() {
     var selected = D.voices.filter(function (v) { return v.id === state.voice; })[0] || D.voices[0];
     return '<h2 class="screen-title">Настройки Капли</h2>' +
@@ -303,6 +312,7 @@
     if (state.screen === "wallet") return wallet();
     if (state.screen === "solo") return solo();
     if (state.screen === "safety") return safety();
+    if (state.screen === "voice") return voice();
     if (state.screen === "settings") return settings();
     if (state.screen === "more") return more();
     return home();

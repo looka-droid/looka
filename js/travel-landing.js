@@ -23,16 +23,6 @@
     document.querySelectorAll(".reveal").forEach(function (el) { el.classList.add("in"); });
   }
 
-  if (!reduce) {
-    var bubbles = document.querySelectorAll(".bubble");
-    window.addEventListener("scroll", function () {
-      var y = window.scrollY || 0;
-      bubbles.forEach(function (b, i) {
-        b.style.translate = "0 " + (y * (0.02 + (i % 4) * 0.01)) + "px";
-      });
-    }, { passive: true });
-  }
-
   var access = document.getElementById("wantAccess");
   var access2 = document.getElementById("wantAccess2");
   function want() {
@@ -48,6 +38,9 @@
   }
   if (access) access.addEventListener("click", want);
   if (access2) access2.addEventListener("click", want);
+  document.querySelectorAll(".cta-access").forEach(function (el) {
+    if (el !== access && el !== access2) el.addEventListener("click", want);
+  });
 
   var YM_ID = 114776424;
   var CONSENT_KEY = "looka_cookie";

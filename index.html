@@ -26,14 +26,14 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#7fd4fb">
+  <meta name="theme-color" content="#1aa7c8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Looka">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/travel.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Looka","alternateName":"Looka Travel","url":"https://lookastyle.ru/","inLanguage":"ru","description":"Подруга, которая спасает, когда в поездке всё пошло не так."}</script>
   <script>
@@ -47,43 +47,107 @@
   </script>
 </head>
 <body>
+  <canvas id="fx" class="fx" aria-hidden="true"></canvas>
   <div class="world" aria-hidden="true">
+    <div class="rays"></div>
     <div class="caustics"></div>
-    <div class="waterline"></div>
-    <span class="bubble" style="width:86px;height:86px;left:6%;top:18%"></span>
-    <span class="bubble" style="width:140px;height:140px;right:8%;top:12%;animation-delay:-3s"></span>
-    <span class="bubble" style="width:42px;height:42px;left:48%;top:8%;animation-delay:-6s"></span>
-    <span class="bubble" style="width:64px;height:64px;left:18%;top:62%;animation-delay:-2s"></span>
-    <span class="bubble" style="width:28px;height:28px;right:22%;top:48%"></span>
-    <span class="bubble" style="width:96px;height:96px;right:4%;bottom:12%;animation-delay:-4s"></span>
+    <span class="bubble b1"></span>
+    <span class="bubble b2"></span>
+    <span class="bubble b3"></span>
+    <span class="bubble b4"></span>
+    <span class="bubble b5"></span>
+    <span class="bubble b6"></span>
+    <span class="bubble b7"></span>
   </div>
 
   <div class="page">
     <header class="nav">
       <a class="brand" href="#top"><span class="orb-mini" aria-hidden="true"></span>Looka</a>
       <nav class="nav-links" aria-label="Разделы">
-        <a href="#demo">Демо</a>
-        <a href="#features">Возможности</a>
-        <a href="#price">Цена</a>
+        <a href="#story">Демо</a>
+        <a href="#traps-show">Ловушки</a>
+        <a href="#voice">Капля</a>
+        <a href="#price">Доступ</a>
       </nav>
       <button type="button" class="nav-cta cta-access" id="wantAccess">Хочу ранний доступ</button>
     </header>
 
     <section class="hero" id="top">
-      <div>
+      <div class="hero-copy">
         <div class="kicker">Демонстрация · пример данных · без оплаты</div>
-        <h1>Подруга, которая <em>спасает</em>, когда в поездке всё пошло не так</h1>
+        <h1 class="kinetic" id="heroTitle">
+          <span class="w">Подруга,</span>
+          <span class="w">которая</span>
+          <span class="w shimmer">спасает,</span>
+          <span class="w">когда в поездке</span>
+          <span class="w">всё пошло не так</span>
+        </h1>
         <p class="lead">Looka — пульт управления поездкой. Капля рядом: подскажет, предупредит и поможет сказать нужное.</p>
         <p class="sub">Для любых туристов. Начинаем с Дубая. Регистрации в демо нет. Настоящих покупок нет.</p>
         <div class="hero-actions">
-          <a class="cta cta-lg" href="#demo">Открыть пульт поездки</a>
-          <a class="cta cta-ghost cta-lg" href="#features">Как это работает</a>
+          <a class="cta cta-lg" href="#story">Смотреть поездку</a>
+          <a class="cta cta-ghost cta-lg" href="#demo">Открыть пульт</a>
         </div>
         <p class="thanks-slot thanks" hidden>Спасибо. Ранний доступ скоро откроем. Это статическая страница: заявка никуда не отправляется.</p>
       </div>
-      <div class="hero-stage" id="demo">
-        <div class="kaplya kaplya-hero" aria-hidden="true"></div>
-        <div class="phone-float">
+      <div class="hero-orb-wrap">
+        <div class="orb-stage" id="orbHero" aria-hidden="true">
+          <div class="orb-glow"></div>
+          <div class="orb-glass">
+            <div class="orb-iris"></div>
+            <div class="orb-core"></div>
+            <div class="orb-caustic"></div>
+            <div class="orb-spec"></div>
+            <div class="orb-spec2"></div>
+            <div class="orb-rim"></div>
+          </div>
+        </div>
+        <p class="orb-caption">Капля · голосовая подруга Looka</p>
+      </div>
+      <div class="skyline" id="skyline" aria-hidden="true">
+        <svg viewBox="0 0 1200 220" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="sea" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="#7fe7f4" stop-opacity=".2"/>
+              <stop offset="1" stop-color="#e9fbff" stop-opacity=".85"/>
+            </linearGradient>
+            <linearGradient id="glassTower" x1="0" x2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".96"/>
+              <stop offset=".45" stop-color="#9aebf8" stop-opacity=".82"/>
+              <stop offset="1" stop-color="#06708f" stop-opacity=".72"/>
+            </linearGradient>
+            <linearGradient id="towerShine" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/>
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <circle cx="980" cy="42" r="34" fill="#fff4c8" opacity=".95"/>
+          <circle cx="980" cy="42" r="52" fill="#fff8dc" opacity=".28"/>
+          <g fill="url(#glassTower)" stroke="rgba(255,255,255,.85)" stroke-width="1.4">
+            <path d="M40 170V108h46v62zM98 170V78l34-18v110zM146 170V118h52v52zM214 170V64h38v106zM266 170V96l46-12v86zM328 170V52h28v118zM372 170V88h54v82z"/>
+            <path d="M560 18l6 28 8 2 4 28 10 3 4 26 12 3 6 62H500l8-54 12-4 5-28 12-3 4-26 8-2 4-28z"/>
+            <path d="M640 170V104h48v66zM704 170V72q28-24 36 0v98zM756 170V112h58v58zM830 170V86l42 14v70zM888 170V58h26v112zM930 170V104h62v66zM1010 170V78h40v92zM1064 170V118h70v52z"/>
+          </g>
+          <g fill="url(#towerShine)" opacity=".55">
+            <path d="M336 58h8v112h-8zM568 46h6v124h-6zM896 66h7v104h-7z"/>
+          </g>
+          <path d="M0 168 C150 148, 280 188, 420 168 S700 148, 860 170 S1080 190, 1200 164 V220 H0Z" fill="url(#sea)"/>
+          <path d="M0 188 C180 172, 320 204, 500 186 S820 168, 1200 190 V220 H0Z" fill="#ffffff" opacity=".55"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="story" id="story">
+      <div class="story-pin">
+        <div class="story-copy">
+          <p class="kicker">Прокрути — экран меняется</p>
+          <h2 id="storyTitle">Пульт поездки</h2>
+          <p class="copy" id="storyText">Перелёт, трансфер, отель и выезд на одном экране. Большая кнопка «Капля, помоги» всегда рядом.</p>
+          <div class="story-dots" id="storyDots" aria-hidden="true">
+            <i class="on"></i><i></i><i></i><i></i>
+          </div>
+        </div>
+        <div class="phone-float" id="demo">
           <div class="phone">
             <div class="phone-screen">
               <div class="status"><span>Looka</span><span class="demo-label">Демонстрация</span></div>
@@ -99,66 +163,50 @@
           </div>
         </div>
       </div>
+      <div class="story-track" aria-hidden="true">
+        <div data-step="0"></div>
+        <div data-step="1"></div>
+        <div data-step="2"></div>
+        <div data-step="3"></div>
+      </div>
+    </section>
+
+    <section class="section traps-show" id="traps-show">
+      <div class="reveal">
+        <p class="kicker">До вылета</p>
+        <h2>17 ловушек Дубая</h2>
+        <p class="copy">Стеклянные карточки раскрываются веером. В демо первые три открыты бесплатно, остальные закрыты до полного путеводителя.</p>
+      </div>
+      <div class="fan" id="trapFan"></div>
+      <p style="margin-top:22px"><button type="button" class="cta" data-open="traps">Открыть ловушки в демо</button></p>
+    </section>
+
+    <section class="section voice-show" id="voice">
+      <div class="voice-stage">
+        <canvas id="waves" class="waves" aria-hidden="true"></canvas>
+        <div class="orb-stage orb-voice" id="orbVoice" aria-hidden="true">
+          <div class="orb-glow"></div>
+          <div class="orb-glass">
+            <div class="orb-iris"></div>
+            <div class="orb-core"></div>
+            <div class="orb-caustic"></div>
+            <div class="orb-spec"></div>
+            <div class="orb-spec2"></div>
+            <div class="orb-rim"></div>
+          </div>
+        </div>
+      </div>
+      <div class="reveal">
+        <p class="kicker">Капля голосом</p>
+        <h2>Слышит вопрос. Отвечает спокойно.</h2>
+        <p class="copy">Можно выбрать женский или мужской голос. В обычный день Капля говорит как подруга. Если страшно — без шуток.</p>
+        <p style="margin-top:16px"><button type="button" class="cta" data-open="voice">Послушать пример</button>
+        <button type="button" class="cta cta-ghost" data-open="settings">Выбрать голос</button></p>
+      </div>
     </section>
 
     <section class="section" id="features">
-      <div class="reveal">
-        <h2>С первого экрана — пульт поездки</h2>
-        <p class="copy">Не нужно каждый раз объяснять, где ты и что уже купила. На пульте видны перелёт, трансфер, отель и выезд, ловушки рядом и большая кнопка «Капля, помоги».</p>
-      </div>
-
-      <article class="feature reveal" style="margin-top:36px">
-        <div>
-          <h2>Пульт поездки</h2>
-          <p class="copy">Цепочка дня на одном экране. Нажми этап — увидишь, что сейчас важно. Тихий режим выключает лишние уведомления.</p>
-          <div class="chips"><span class="chip">Перелёт</span><span class="chip">Трансфер</span><span class="chip">Отель</span><span class="chip">Выезд</span></div>
-          <p style="margin-top:16px"><button type="button" class="cta" data-open="home">Показать пульт</button></p>
-        </div>
-        <div class="feature-card">
-          <div class="strong">Ловушки рядом</div>
-          <p class="copy">Неофициальное такси, плохой курс, платное фото. Коротко: что происходит и как пройти мимо.</p>
-        </div>
-      </article>
-
-      <article class="feature reverse reveal" style="margin-top:48px">
-        <div>
-          <h2>Ловушки города заранее</h2>
-          <p class="copy">До вылета вводишь город и даты. В демо открыты три ловушки Дубая бесплатно, остальные закрыты до полного путеводителя.</p>
-          <p style="margin-top:16px"><button type="button" class="cta" data-open="traps">Открыть ловушки</button></p>
-        </div>
-        <div class="feature-card">
-          <div class="strong">17 ситуаций · пример</div>
-          <p class="copy">Такси без счётчика, обмен в аэропорту, золотая карта nol, прогулочная абра вместо обычной.</p>
-        </div>
-      </article>
-
-      <article class="feature reveal" style="margin-top:48px">
-        <div>
-          <h2>Капля голосом</h2>
-          <p class="copy">Можно выбрать женский или мужской голос. В обычный день Капля говорит как подруга. Если страшно — спокойно и без шуток.</p>
-          <p style="margin-top:16px"><button type="button" class="cta" data-open="settings">Выбрать голос</button></p>
-        </div>
-        <div class="feature-card" style="text-align:center">
-          <div class="kaplya" style="width:120px;height:120px;margin:8px auto 12px"></div>
-          <div class="strong">Капля</div>
-          <p class="copy">Светящийся ориентир Looka. Без лиц, без давления, без рекламы.</p>
-        </div>
-      </article>
-
-      <article class="feature reverse reveal" style="margin-top:48px">
-        <div>
-          <h2>SOS и «Еду одна»</h2>
-          <p class="copy">Фразы на русском, английском и арабском с произношением. Номера ОАЭ: 999 полиция, 998 скорая. Звонок подтверждаешь ты. Приложение само в полицию не звонит.</p>
-          <p style="margin-top:16px"><button type="button" class="cta" data-open="sos">Открыть помощь</button>
-          <button type="button" class="cta cta-ghost" data-open="solo">Еду одна</button></p>
-        </div>
-        <div class="feature-card">
-          <div class="strong">Крупно на экране</div>
-          <p class="copy">Адрес и координаты, которые можно прочитать диспетчеру. В приложении Dubai Police есть SOS «Protect Child and Woman» — его отправляет сам человек.</p>
-        </div>
-      </article>
-
-      <article class="feature reveal" style="margin-top:48px">
+      <article class="feature reveal tilt-card">
         <div>
           <h2>Честные минусы</h2>
           <p class="copy">Не только красивые фото. У места сразу видны минусы: шум, очередь, цена у воды, дорога пешком.</p>
@@ -169,34 +217,54 @@
           <p class="copy">Заведение не может убрать минус за деньги. В Looka нет рекламы.</p>
         </div>
       </article>
-
-      <article class="feature reverse reveal" style="margin-top:48px">
+      <article class="feature reverse reveal tilt-card">
+        <div>
+          <h2>SOS и «Еду одна»</h2>
+          <p class="copy">Фразы на русском, английском и арабском. 999 — полиция, 998 — скорая. Звонок подтверждаешь ты. Приложение само в полицию не звонит.</p>
+          <p style="margin-top:16px"><button type="button" class="cta" data-open="sos">Открыть помощь</button>
+          <button type="button" class="cta cta-ghost" data-open="solo">Еду одна</button></p>
+        </div>
+        <div class="feature-card">
+          <div class="strong">Крупно на экране</div>
+          <p class="copy">Адрес и координаты для диспетчера. В Dubai Police есть SOS «Protect Child and Woman» — его отправляет сам человек.</p>
+        </div>
+      </article>
+      <article class="feature reveal tilt-card">
         <div>
           <h2>Кошелёк поездки</h2>
-          <p class="copy">Билеты, трансфер, бронь и страховка по порядку. Нужный документ открывается вовремя, в том числе без сети в полной версии.</p>
+          <p class="copy">Билеты, трансфер, бронь и страховка по порядку. В демо все документы вымышлены.</p>
           <p style="margin-top:16px"><button type="button" class="cta" data-open="wallet">Открыть кошелёк</button></p>
         </div>
         <div class="feature-card">
-          <div class="strong">Все документы в демо вымышлены</div>
-          <p class="copy">DEMO-0001, отель «Пример», посадочный талон-образец. Личных данных здесь нет.</p>
+          <div class="strong">DEMO-0001 · отель «Пример»</div>
+          <p class="copy">Личных данных здесь нет. Это показ идеи, не настоящая бронь.</p>
         </div>
       </article>
     </section>
 
-    <section class="section" id="price">
-      <div class="price reveal">
-        <p class="kicker">Гипотеза цены · продажи ещё нет</p>
-        <h2>Доступ на одну поездку</h2>
-        <strong>299–490 ₽</strong>
-        <div class="soon">скоро</div>
-        <p class="copy" style="margin:14px auto 0">Бесплатно остаются фразы, экстренные номера и первые ловушки. Полный список ловушек и Капля на время поездки — платный пропуск, когда продукт будет готов.</p>
-        <div class="hero-actions" style="justify-content:center">
-          <button type="button" class="cta cta-lg cta-access" id="wantAccess2">Хочу ранний доступ</button>
+    <section class="finale" id="price">
+      <div class="orb-stage orb-finale" id="orbFinale" aria-hidden="true">
+        <div class="orb-glow"></div>
+        <div class="orb-glass">
+          <div class="orb-iris"></div>
+          <div class="orb-core"></div>
+          <div class="orb-caustic"></div>
+          <div class="orb-spec"></div>
+          <div class="orb-spec2"></div>
+          <div class="orb-rim"></div>
         </div>
-        <p class="thanks-slot thanks" hidden>Спасибо. Мы отметили интерес к раннему доступу.</p>
-        <p class="todo">TODO: ссылка на Telegram для раннего доступа ещё не подключена.</p>
-        <p class="muted" style="margin-top:14px">iPhone: Safari → Поделиться → На экран «Домой». Android: меню браузера → Установить приложение.</p>
       </div>
+      <p class="kicker">Гипотеза цены · продажи ещё нет</p>
+      <h2>Доступ на одну поездку</h2>
+      <strong class="price-num">299–490 ₽</strong>
+      <div class="soon">скоро</div>
+      <p class="copy">Бесплатно остаются фразы, экстренные номера и первые ловушки. Полный список ловушек и Капля на время поездки — платный пропуск, когда продукт будет готов.</p>
+      <div class="hero-actions" style="justify-content:center">
+        <button type="button" class="cta cta-lg cta-access" id="wantAccess2">Хочу ранний доступ</button>
+      </div>
+      <p class="thanks-slot thanks" hidden>Спасибо. Мы отметили интерес к раннему доступу.</p>
+      <p class="todo">TODO: ссылка на Telegram для раннего доступа ещё не подключена.</p>
+      <p class="muted" style="margin-top:14px">iPhone: Safari → Поделиться → На экран «Домой». Android: меню браузера → Установить приложение.</p>
     </section>
 
     <footer class="footer">
@@ -214,6 +282,7 @@
   <noscript><div><img src="https://mc.yandex.ru/watch/114776424" style="position:absolute;left:-9999px" alt=""></div></noscript>
   <script src="/js/travel-data.js" defer></script>
   <script src="/js/travel-app.js" defer></script>
+  <script src="/js/travel-fx.js" defer></script>
   <script src="/js/travel-landing.js" defer></script>
 </body>
 </html>
