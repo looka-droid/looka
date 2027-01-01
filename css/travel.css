@@ -114,6 +114,7 @@ body.fx-on .caustics, body.fx-on .rays { opacity: .55; }
 }
 .nav-links { display: none; gap: 18px; }
 .nav-links a { color: var(--sub); text-decoration: none; font-size: 14px; font-weight: 700; }
+.nav-cta-short { display: none; }
 .nav-cta, .cta {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 11px 16px; color: #fff; text-decoration: none; font: inherit; font-weight: 800;
@@ -475,7 +476,11 @@ input[type="text"], input[type="date"] {
   .phone { border-radius: 36px; }
   .phone-screen { min-height: 580px; border-radius: 28px; }
   .section { padding: 56px 16px; }
-  .nav-cta { padding: 10px 12px; font-size: 13px; }
+  .nav { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .brand { font-size: 18px; gap: 8px; }
+  .nav-cta { padding: 9px 12px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; max-width: calc(100vw - 132px); }
+  .nav-cta-full { display: none; }
+  .nav-cta-short { display: inline; }
   .fan {
     height: auto; display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 16px;
     scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
@@ -485,6 +490,10 @@ input[type="text"], input[type="date"] {
     transform: none !important; scroll-snap-align: center;
   }
   .feature-card, .tilt-card .feature-card, .feature.reverse .feature-card { transform: none; }
+}
+@media (max-width: 379px) {
+  .nav-cta { padding: 8px 10px; font-size: 12px; }
+  .brand { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

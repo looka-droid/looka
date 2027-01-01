@@ -1,6 +1,6 @@
 /* Service worker Looka.
    Сеть вперёд, кэш в запас. Офлайн открываются главная, фразы, Core и Style. */
-const CACHE = 'looka-travel-v3';
+const CACHE = 'looka-travel-v4';
 const SHELL = [
   '/',
   '/index.html',

@@ -33,7 +33,8 @@
       el.hidden = false;
     });
     document.querySelectorAll(".cta-access").forEach(function (el) {
-      el.textContent = "Заявка отмечена";
+      var narrow = el.id === "wantAccess" && window.matchMedia("(max-width: 979px)").matches;
+      el.textContent = narrow ? "Отмечено" : "Заявка отмечена";
     });
   }
   if (access) access.addEventListener("click", want);
